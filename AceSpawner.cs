@@ -40,11 +40,11 @@ internal static class AceSpawner
     /// <paramref name="speed"/> override the spawn distance setting and the fast-cruise spawn speed (record mode uses them).
     /// </summary>
     internal static ActiveEncounter SpawnAt(SquadronDef def, GlobalPosition anchor, NuclearOption.Networking.Player targetPlayer,
-        FactionHQ targetHQ, int encounterIndex, float? distance, float? speed)
+        FactionHQ targetHQ, int encounterIndex, float? distance, float? speed, bool stagger = false)
     {
         try
         {
-            return SpawnInner(def, anchor, targetPlayer, targetHQ, encounterIndex, distance, speed);
+            return SpawnInner(def, anchor, targetPlayer, targetHQ, encounterIndex, distance, speed, stagger);
         }
         catch (Exception ex)
         {
@@ -78,9 +78,11 @@ internal static class AceSpawner
     }
 
     private static ActiveEncounter SpawnInner(SquadronDef def, GlobalPosition anchor, NuclearOption.Networking.Player targetPlayer,
-        FactionHQ targetHQ, int encounterIndex, float? distanceOverride, float? speedOverride)
+        FactionHQ targetHQ, int encounterIndex, float? distanceOverride, float? speedOverride, bool stagger = false)
     {
         if (targetHQ == null) return null;
+        var stage = System.Diagnostics.Stopwatch.StartNew(); var stages = new System.Collections.Generic.List<string>();
+        void Mark(string what) { stages.Add($"{what} {stage.ElapsedMilliseconds}"); stage.Restart(); }
         FactionHQ enemy = AceSideFor(def, targetHQ);
         if (enemy == null)
         {
@@ -90,6 +92,7 @@ internal static class AceSpawner
         Side side = Factions.Of(enemy);
 
         AircraftDefinition airframe = PickAirframe(def);
+        Mark("airframe");
         if (airframe == null)
         {
             Plugin.Log.LogWarning(def.Handmade
@@ -113,6 +116,7 @@ internal static class AceSpawner
             ? NamingScheme.Classic
             : Nomenclature.ResolveScheme(naming, side);
         SquadronIdentity id = Nomenclature.Create(scheme, enemy, memberCount);
+        Mark("naming");
 
         var enc = new ActiveEncounter
         {
@@ -140,6 +144,7 @@ internal static class AceSpawner
         enc.Shape = shape;
         enc.NetId = NetSync.NewEncounterId();
         enc.Emblem = def.LoadedEmblem ?? Emblem.Generate(enc.SquadronName, enc.Colour, shape, side);
+        Mark("emblem");
 
         CardStyle card = Variants.IsRandom(cardText) ? Variants.Any<CardStyle>()
             : Variants.TryParse(cardText, out CardStyle cs) && cs != CardStyle.Match ? cs : Plugin.CardStyleSetting.Value;
@@ -153,6 +158,7 @@ internal static class AceSpawner
         bool helo = Helos.Is(airframe);
         enc.FormationHeld = Plugin.HoldFormation.Value && members.Count > 1 && !helo;
         LiveryKey livery = ResolveLivery(def, airframe, enemy);
+        Mark("members+livery");
 
         // Come from the enemy's side of the map: the direction of their nearest airbase, else anywhere.
         GlobalPosition playerPos = anchor;
@@ -165,6 +171,7 @@ internal static class AceSpawner
         float altitude = TestAltitude ?? Mathf.Clamp(playerPos.y + 1000f, 3000f, 9000f);
         // Not on top of the hunted side's ships, air defences, bases or aircraft (a set test distance is left alone).
         if (distanceOverride == null) SafeSpawn(targetHQ, playerPos, ref fromDir, ref distance);
+        Mark("spawn point");
         GlobalPosition leadPos = playerPos + fromDir * distance;
         leadPos = new GlobalPosition(leadPos.x, altitude, leadPos.z);
         Quaternion heading = Quaternion.LookRotation(placement is { faceAway: true } ? fromDir : -fromDir, Vector3.up);
@@ -186,15 +193,28 @@ internal static class AceSpawner
                                string.Join(", ", members.Select((m, i) => $"{m.Callsign} {Roles.Describe(roles[i])}")) + ".");
 
         var spawner = NetworkSceneSingleton<Spawner>.i;
+        Mark("mission+roles");
         int wingman = 0;
         var sw = System.Diagnostics.Stopwatch.StartNew();
         double tLoadout = 0, tSpawn = 0, tFlares = 0;
-        for (int i = 0; i < members.Count; i++)
+        // Formation slots in squadron order: the lead in slot 0, wingmen after it.
+        var slots = new int[members.Count];
+        for (int i = 0; i < members.Count; i++) slots[i] = members[i].Lead ? 0 : ++wingman;
+
+        // One ace into the world. A late one (a wingman spawned a frame or more after the lead) takes its slot off the
+        // lead where it is now, at its speed, so the flight still appears in formation.
+        AceMember SpawnOne(int i, bool late)
         {
             MemberDef m = members[i];
-            // Spawn already in formation: the lead in slot 0, wingmen in squadron order after it.
-            int slot = m.Lead ? 0 : ++wingman;
-            GlobalPosition pos = Formations.SlotPosition(leadPos, heading * Vector3.forward, Formations.Offset(enc.Formation, slot));
+            int slot = slots[i];
+            GlobalPosition basePos = leadPos;
+            Vector3 baseVel = velocity;
+            if (late && enc.LeadMember?.Aircraft is { disabled: false } leadNow)
+            {
+                basePos = leadNow.GlobalPosition();
+                if (leadNow.rb != null) baseVel = leadNow.rb.velocity;
+            }
+            GlobalPosition pos = Formations.SlotPosition(basePos, heading * Vector3.forward, Formations.Offset(enc.Formation, slot));
             // A pilot may fly its own airframe (first installed of its list); otherwise the squadron's.
             AircraftDefinition frame = frames[i];
             LiveryKey memberLivery = m.Livery == null && frame == airframe ? livery : ResolveLivery(def, frame, enemy, m);
@@ -205,18 +225,33 @@ internal static class AceSpawner
             float skill = (m.Skill ?? TierSkill[tier - 1]) * Plugin.SkillMultiplier.Value;
             float bravery = Mathf.Clamp01(TierBravery[tier - 1] * Plugin.SkillMultiplier.Value);
 
-            Aircraft aircraft = spawner.SpawnAircraft(null, frame.unitPrefab, loadout, fuel, memberLivery, pos, heading, velocity,
+            Aircraft aircraft = spawner.SpawnAircraft(null, frame.unitPrefab, loadout, fuel, memberLivery, pos, heading, baseVel,
                 null, enemy, m.Callsign, skill, bravery);
             double t2 = sw.Elapsed.TotalMilliseconds;
             tSpawn += t2 - t1;
-            if (aircraft == null) continue;
+            if (aircraft == null) return null;
             AceFlight.BoostFlares(aircraft, Plugin.FlareMultiplier.Value);
             tFlares += sw.Elapsed.TotalMilliseconds - t2;
-            enc.Members.Add(new AceMember { Aircraft = aircraft, Callsign = m.Callsign, PilotName = m.Name, Lead = m.Lead, Role = roles[i] });
+            var member = new AceMember { Aircraft = aircraft, Callsign = m.Callsign, PilotName = m.Name, Lead = m.Lead, Role = roles[i] };
+            enc.Members.Add(member);
             Roles.Set(aircraft, roles[i]);
+            return member;
         }
 
-        Plugin.Log.LogInfo($"Spawn timing: {members.Count} aces, loadouts {tLoadout:0} ms, SpawnAircraft {tSpawn:0} ms, flares {tFlares:0} ms.");
+        // Spawning a whole flight in one frame froze the game for a few hundred ms at every launch (each new aircraft
+        // costs the game 15-20 ms to make, and more again to set up on its first frame). Staggered: the lead now, a
+        // wingman a frame (the encounter spawns them as it ticks; record-mode tests still get the whole flight at once).
+        int leadIndex = Mathf.Max(0, members.FindIndex(x => x.Lead));
+        SpawnOne(leadIndex, false);
+        for (int i = 0; i < members.Count; i++)
+        {
+            if (i == leadIndex) continue;
+            int index = i;
+            if (stagger) enc.PendingSpawns.Add(() => SpawnOne(index, true));
+            else SpawnOne(index, false);
+        }
+
+        Plugin.Log.LogInfo($"Spawn timing: {members.Count} aces, loadouts {tLoadout:0} ms, SpawnAircraft {tSpawn:0} ms, flares {tFlares:0} ms; before that (ms): {string.Join(", ", stages)}.");
         if (enc.Members.Count == 0) return null;
         if (!enc.Members.Any(x => x.Lead)) enc.Members[0].Lead = true;
         return enc;

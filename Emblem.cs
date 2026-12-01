@@ -100,28 +100,30 @@ internal sealed class Emblem
     /// <summary>Size of a generated emblem once its sharp version is painted (the cards draw them up to ~56% of the screen height).</summary>
     private const int SharpSize = 1024;
 
-    private static readonly List<(Emblem emblem, System.Threading.Tasks.Task<Color32[]> job, string name)> Painting = new();
+    private static readonly List<(Emblem emblem, System.Threading.Tasks.Task<Color32[]> job, string name, int size)> Painting = new();
 
     /// <summary>Called every frame: swaps in sharp emblems painted in the background.</summary>
     internal static void Tick()
     {
         for (int i = Painting.Count - 1; i >= 0; i--)
         {
-            var (emblem, job, name) = Painting[i];
+            var (emblem, job, name, size) = Painting[i];
             if (!job.IsCompleted) continue;
             Painting.RemoveAt(i);
-            if (job.IsFaulted || job.Result == null) { Plugin.Log.LogWarning($"Emblem {name}: sharp version failed: {job.Exception?.GetBaseException().Message}"); continue; }
+            if (job.IsFaulted || job.Result == null) { Plugin.Log.LogWarning($"Emblem {name}: {size} px version failed: {job.Exception?.GetBaseException().Message}"); continue; }
+            // The quick version never replaces a sharp one that finished first.
+            if (size < SharpSize && emblem.Frames is { Length: > 0 } now && now[0] != null && now[0].width >= SharpSize) continue;
             try
             {
-                var tex = new Texture2D(SharpSize, SharpSize, TextureFormat.RGBA32, mipChain: true) { name = "emblem:" + name };
+                var tex = new Texture2D(size, size, TextureFormat.RGBA32, mipChain: true) { name = "emblem:" + name };
                 tex.SetPixels32(job.Result);
                 tex.Apply(updateMipmaps: true, makeNoLongerReadable: true);
                 tex.wrapMode = TextureWrapMode.Clamp;
                 tex.filterMode = FilterMode.Trilinear;
                 tex.mipMapBias = SharpBias;
                 UnityEngine.Object.DontDestroyOnLoad(tex);
-                emblem.Frames = new[] { tex }; // the quick 256 px version stays alive for anything still holding it
-                Plugin.Log.LogInfo($"Emblem {name}: sharp {SharpSize} px version ready.");
+                emblem.Frames = new[] { tex }; // earlier versions stay alive for anything still holding them
+                Plugin.Log.LogInfo($"Emblem {name}: {size} px version ready.");
             }
             catch (Exception ex) { Plugin.Log.LogWarning($"Emblem {name}: could not upload the sharp version: {ex.Message}"); }
         }
@@ -145,22 +147,20 @@ internal sealed class Emblem
         string key = squadronName + "|" + ColorUtility.ToHtmlStringRGB(colour) + "|" + shape + "|" + side;
         if (GeneratedCache.TryGetValue(key, out var cached)) return cached;
 
-        const int size = 256;
-        var tex = new Texture2D(size, size, TextureFormat.RGBA32, mipChain: true) { name = "emblem:" + squadronName };
-        int seed = Seed(squadronName);
-        var px = Paint(seed, colour, shape, side, size);
-        tex.SetPixels32(px);
-        tex.Apply(updateMipmaps: true, makeNoLongerReadable: true);
-        tex.wrapMode = TextureWrapMode.Clamp;
-        tex.filterMode = FilterMode.Trilinear;
-        tex.mipMapBias = SharpBias;
+        // Nothing is painted on the main thread (the 256 px version took over 100 ms there, a stutter at every
+        // launch): a clear placeholder at once, then a 256 px version and a sharp 1024 px one from worker threads,
+        // each swapped in by Tick as it finishes. The title card comes a second or two after the launch.
+        var tex = new Texture2D(4, 4, TextureFormat.RGBA32, mipChain: false) { name = "emblem:" + squadronName + " (painting)" };
+        tex.SetPixels32(new Color32[16]);
+        tex.Apply(false, true);
         UnityEngine.Object.DontDestroyOnLoad(tex);
 
         var emblem = new Emblem { Frames = new[] { tex }, Generated = true };
         GeneratedCache[key] = emblem;
-        // The quick version shows at once; a 1024 px one is painted on a worker thread and swapped in (Tick).
+        int seed = Seed(squadronName);
         var s = shape; var sd = side; var col = colour;
-        Painting.Add((emblem, System.Threading.Tasks.Task.Run(() => Paint(seed, col, s, sd, SharpSize)), squadronName));
+        Painting.Add((emblem, System.Threading.Tasks.Task.Run(() => Paint(seed, col, s, sd, 256)), squadronName, 256));
+        Painting.Add((emblem, System.Threading.Tasks.Task.Run(() => Paint(seed, col, s, sd, SharpSize)), squadronName, SharpSize));
         return emblem;
     }
 

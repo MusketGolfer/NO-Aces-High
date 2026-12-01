@@ -121,6 +121,7 @@ internal static class Music
 
     private static IEnumerator LoadAll(ActiveEncounter enc)
     {
+        HitchWatch.Note("music loading");
         foreach (string slot in Slots)
         {
             var track = Find(enc, slot);

@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Linq;
@@ -39,6 +40,7 @@ internal sealed class ActiveEncounter
     public Aircraft AITarget;
     /// <summary>Debug spawns: no intro (and so no holding fire), for close-range tests.</summary>
     public bool SkipIntro;
+    public readonly List<System.Func<AceMember>> PendingSpawns = new(); // wingmen still to spawn, one a frame
     public ActiveEncounter Supporting; // a friendly flight come to fight this hostile one (its aces are its targets)
     public Player TargetPlayer;
     public float NextRetarget;
@@ -830,7 +832,7 @@ internal static class Encounters
         var enc = Launch(target, side, def);
         return enc == null
             ? "Spawn failed; see the BepInEx log."
-            : $"Launched {enc.SquadronName} ({Factions.Short(enc.EnemyHQ)}): {string.Join(", ", enc.Members.GroupBy(m => m.Aircraft.definition.unitName).Select(g => $"{g.Count()} x {g.Key}"))}, tier {enc.Tier}, " +
+            : $"Launched {enc.SquadronName} ({Factions.Short(enc.EnemyHQ)}): {string.Join(", ", enc.Members.GroupBy(m => m.Aircraft.definition.unitName).Select(g => $"{g.Count()} x {g.Key}"))}{(enc.PendingSpawns.Count > 0 ? $" (+{enc.PendingSpawns.Count} wingmen on the way)" : "")}, tier {enc.Tier}, " +
               $"{Formations.Label(enc.Formation)}, hunting {Session.PlayerName(enc.TargetPlayer)}.{note}";
     }
 
@@ -838,7 +840,10 @@ internal static class Encounters
         bool skipIntro = false, List<Aircraft> units = null, bool huntAny = false)
     {
         SquadronDef def = chosen ?? PickSquadron(Factions.Opponent(targetHQ));
-        var encounter = target == null ? null : AceSpawner.SpawnAt(def, target.GlobalPosition(), target.Player, targetHQ, _count, distance, speed);
+        HitchWatch.Begin("squadron launch starting");
+        var launchClock = System.Diagnostics.Stopwatch.StartNew();
+        var encounter = target == null ? null : AceSpawner.SpawnAt(def, target.GlobalPosition(), target.Player, targetHQ, _count, distance, speed, stagger: true);
+        HitchWatch.Note($"aces spawned ({launchClock.ElapsedMilliseconds} ms)");
         if (encounter == null) return null;
 
         encounter.SkipIntro = skipIntro;
@@ -846,15 +851,43 @@ internal static class Encounters
         if (units != null) encounter.TargetUnits.AddRange(units);
         _active = encounter;
         _count++;
-        foreach (var m in encounter.Members)
-        {
-            AceAircraft.Add(m.Aircraft);
-            EncByAce[m.Aircraft] = encounter;
-            LossLog.Track(m.Aircraft);
-            var member = m;
-            m.Aircraft.onDisableUnit += _ => OnAceDown(encounter, member);
-        }
+        foreach (var m in encounter.Members.ToList()) Register(encounter, m);
+        // The radio, music, intro (and the copy sent to multiplayer clients) wait for the whole flight to be up.
+        if (encounter.PendingSpawns.Count > 0) Plugin.Instance.StartCoroutine(SpawnRest(encounter, () => AnnounceLaunch(encounter, launchClock)));
+        else AnnounceLaunch(encounter, launchClock);
+        return encounter;
+    }
 
+    /// <summary>Makes an ace one of ours: tracked, its loss reported, its flight known.</summary>
+    private static void Register(ActiveEncounter enc, AceMember m)
+    {
+        if (m?.Aircraft == null) return;
+        AceAircraft.Add(m.Aircraft);
+        EncByAce[m.Aircraft] = enc;
+        LossLog.Track(m.Aircraft);
+        m.Aircraft.onDisableUnit += _ => OnAceDown(enc, m);
+    }
+
+    /// <summary>Spawns a flight's remaining wingmen, one a frame, then carries on with the launch.</summary>
+    private static IEnumerator SpawnRest(ActiveEncounter enc, System.Action then)
+    {
+        while (enc.PendingSpawns.Count > 0)
+        {
+            yield return null;
+            if (enc.Ended) { enc.PendingSpawns.Clear(); yield break; }
+            var next = enc.PendingSpawns[0];
+            enc.PendingSpawns.RemoveAt(0);
+            AceMember m = null;
+            try { m = next(); }
+            catch (System.Exception ex) { Plugin.Log.LogWarning("Wingman spawn failed: " + ex.Message); }
+            if (m != null) { Register(enc, m); HitchWatch.Note($"{m.Callsign} spawned"); }
+        }
+        yield return null; // the radio, music and intro set-up get a frame of their own
+        if (!enc.Ended) then();
+    }
+
+    private static void AnnounceLaunch(ActiveEncounter encounter, System.Diagnostics.Stopwatch launchClock)
+    {
         // The first AWACS line carries the encounter to modded clients on the hunted side, who play the intro themselves.
         Chatter.Say(encounter, "awacs", null, 0f, announce: true);
         Chatter.Say(encounter, "allied", null, 1f);
@@ -875,11 +908,11 @@ internal static class Encounters
         Plugin.Log.LogInfo($"Launched '{encounter.SquadronName}' for {Factions.Short(encounter.EnemyHQ)} ({encounter.Scheme} naming) tier {encounter.Tier}, " +
                            $"{Formations.Label(encounter.Formation)}, hunting {Session.PlayerName(encounter.TargetPlayer)} ({Session.Label}): " +
                            string.Join(", ", encounter.Members.Select(x => $"{x.Callsign} [{x.Aircraft.definition.unitName}]")));
+        HitchWatch.Note($"launch done: radio, music, intro set up ({launchClock.ElapsedMilliseconds} ms in all)");
         float supportRoll = Random.value;
         if (Plugin.FriendlySupportChance.Value > 0f)
             Plugin.Log.LogInfo($"Friendly support roll {supportRoll:0.000} vs {Plugin.FriendlySupportChance.Value:0.000}: {(supportRoll < Plugin.FriendlySupportChance.Value ? "launch" : "none")}");
         if (supportRoll < Plugin.FriendlySupportChance.Value) LaunchSupport(encounter);
-        return encounter;
     }
 
     // ---- friendly support ----------------------------------------------------------------------------
@@ -918,26 +951,26 @@ internal static class Encounters
         var anchorAc = TargetAircraft(hostile) ?? Session.LocalAircraft;
         GlobalPosition anchor = anchorAc != null ? anchorAc.GlobalPosition() : hostile.Members.First().Aircraft.GlobalPosition();
         // The hostile side is "hunted" for this flight, so it flies for the player's side.
-        var support = AceSpawner.SpawnAt(def, anchor, null, hostile.EnemyHQ, _count, distance ?? Plugin.SpawnDistanceKm.Value * 1000f * 0.6f, null);
+        var support = AceSpawner.SpawnAt(def, anchor, null, hostile.EnemyHQ, _count, distance ?? Plugin.SpawnDistanceKm.Value * 1000f * 0.6f, null, stagger: true);
         def.Mission = savedMission;
         if (support == null) { Plugin.Log.LogWarning("Friendly support spawn failed."); return null; }
+        HitchWatch.Begin($"friendly support {support.SquadronName} spawned");
         support.SkipIntro = true;
         support.Supporting = hostile;
         support.TargetUnits.AddRange(hostile.Members.Where(m => m.Alive && m.Aircraft != null).Select(m => m.Aircraft));
         _others.Add(support);
-        foreach (var m in support.Members)
-        {
-            AceAircraft.Add(m.Aircraft);
-            EncByAce[m.Aircraft] = support;
-            LossLog.Track(m.Aircraft);
-            var member = m;
-            m.Aircraft.onDisableUnit += _ => OnAceDown(support, member);
-        }
+        foreach (var m in support.Members.ToList()) Register(support, m);
+        if (support.PendingSpawns.Count > 0) Plugin.Instance.StartCoroutine(SpawnRest(support, () => AnnounceSupport(support, hostile)));
+        else AnnounceSupport(support, hostile);
+        return support;
+    }
+
+    private static void AnnounceSupport(ActiveEncounter support, ActiveEncounter hostile)
+    {
         Chatter.Say(support, "allied", null, 6f);
         Plugin.Log.LogInfo($"Friendly support: '{support.SquadronName}' for {Factions.Short(support.EnemyHQ)} tier {support.Tier} against '{hostile.SquadronName}' " +
                            $"(tier {hostile.Tier}): {string.Join(", ", support.Members.Select(x => $"{x.Callsign} [{x.Aircraft.definition.unitName}]"))} " +
                            $"vs {string.Join(", ", hostile.Members.Select(x => $"{x.Callsign} [{x.Aircraft.definition.unitName}]"))}.");
-        return support;
     }
 
     /// <summary>Secondary flights: kept up to date, ended when shot down, sent home when nothing is left to fight.</summary>

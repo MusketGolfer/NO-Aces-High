@@ -383,6 +383,7 @@ public class Plugin : BaseUnityPlugin
     {
         try
         {
+            HitchWatch.Tick();
             Encounters.Tick();
             AcePilotStart.Tick();
             global::NOAcesHigh.TerrainTactics.Tick();

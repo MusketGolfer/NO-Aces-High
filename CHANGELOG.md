@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Less stutter when aces launch.** The launch froze the game for 420-450 ms. Squadron emblems are now painted
+  entirely off the main thread (that alone was 115 ms), and the flight spawns one aircraft a frame with the radio,
+  music and intro set up a frame after the last; the worst frame is now 130-270 ms, most of it the game's own cost
+  of creating an aircraft. A log line now lists any frame over 40 ms in the 25 s after a launch, with what came just
+  before it, for chasing what is left.
 - **Ground missions: close air support, air-defence suppression and strike packages.** Aces no longer only hunt
   pilots. A flight whose jets can attack the ground may come for your side's forces instead (*1. Encounters →
   AttackMissionChance*, 30% by default; bombers always do):

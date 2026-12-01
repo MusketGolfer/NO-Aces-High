@@ -459,9 +459,12 @@ internal static class RecordMode
             else Log(outDir, $"{clip}: no handmade squadron matching '{wantSquadron}'; using the test one");
         }
 
+        // -noahHitch: real frame timing (no fixed capture rate, no frames written) and a random squadron, to find spawn stutter.
+        bool hitchTest = Environment.GetCommandLineArgs().Any(a => a.Equals("-noahHitch", StringComparison.OrdinalIgnoreCase));
+        if (hitchTest && wantSquadron.Length == 0) def = new SquadronDef();
         string frames = Path.Combine(outDir, clip);
         Directory.CreateDirectory(frames);
-        Time.captureFramerate = Fps;
+        if (hitchTest) _noVideoForced = true; else Time.captureFramerate = Fps;
         var tex = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
         int total = Fps * 75, frame = 0;
         bool launched = false;
