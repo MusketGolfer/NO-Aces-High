@@ -30,7 +30,8 @@ internal static class AirframeChecklist
         new(s.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()), StringComparer.OrdinalIgnoreCase);
 
     internal static bool IsDefaultAirframe(AircraftDefinition a) =>
-        a.unitPrefab != null && a.unitPrefab.GetComponentInChildren<HeloControlsFilter>(true) == null && a.roleIdentity.antiAir > 0f;
+        a.unitPrefab != null && a.unitPrefab.GetComponentInChildren<HeloControlsFilter>(true) == null &&
+        (a.roleIdentity.antiAir > 0f || a.roleIdentity.antiSurface >= 0.8f); // bombers fly ground missions
 
     internal static bool IsAirframeAllowed(AircraftDefinition a)
     {

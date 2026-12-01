@@ -20,9 +20,9 @@ internal static class SquadronCheck
     private static readonly string[] TopLevel =
     {
         "squadron", "faction", "title", "emblem", "emblemFps", "color", "introStyle", "introShots", "naming", "unit",
-        "designation", "emblemShape", "formation", "tier", "aircraft", "livery", "loadout", "members", "lines", "music", "voice",
+        "designation", "emblemShape", "formation", "tier", "aircraft", "livery", "loadout", "members", "lines", "music", "voice", "mission",
     };
-    private static readonly string[] MemberKeys = { "callsign", "name", "lead", "skill", "aircraft", "loadout", "livery" };
+    private static readonly string[] MemberKeys = { "callsign", "name", "lead", "skill", "aircraft", "loadout", "livery", "role" };
 
     internal static List<string> Validate(SquadronDef def, JObject raw)
     {
@@ -46,6 +46,13 @@ internal static class SquadronCheck
         CheckEnum<IntroShots>(p, "introShots", def.IntroShots);
         CheckEnum<EmblemShape>(p, "emblemShape", def.EmblemShape);
         CheckEnum<FormationKind>(p, "formation", def.Formation);
+        foreach (var entry in Variants.Entries(def.Mission))
+            if (!Variants.IsRandom(entry) && !Roles.TryParseMission(entry, out _))
+                p.Add($"\"mission\": \"{entry}\" is not a mission; use \"hunt\", \"cas\", \"strike\" or \"random\".");
+        if (def.Members != null)
+            foreach (var m in def.Members.Where(x => !string.IsNullOrWhiteSpace(x?.Role)))
+                if (!Roles.TryParseRole(m.Role, out _))
+                    p.Add($"Member {m.Callsign ?? "?"}: \"role\": \"{m.Role}\" is not a role; use \"fighter\", \"escort\", \"cas\", \"sead\" or \"strike\".");
 
         if (!string.IsNullOrWhiteSpace(def.Faction) && Factions.Parse(def.Faction) == Side.Unknown)
             p.Add($"\"faction\": \"{def.Faction}\" is not a side; use \"BDF\" or \"PALA\" (or leave it out for either side).");

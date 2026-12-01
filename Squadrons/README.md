@@ -80,6 +80,7 @@ the message gives the line where the mistake is (often a missing or extra comma 
 | `aircraft` | The jet they fly, as a priority list: the first one installed is used, so later names are backups (`["Su-30VXN Gandiva", "Revoker"]` flies the modded jet when it is installed, the Revoker when it is not). | A list of names: the short name is enough (`"Revoker"`, `"Ifrit"`), the full name (`"FS-12 Revoker"`) also works, and so do modded aircraft names. Left out: any allowed airframe. If none is installed, the squadron does not fly. |
 | `loadout` | Their weapons. | A loadout name (one of the jet's standard loadouts as the game's loadout menu shows it, or a preset you saved in the F1 loadout editor), or a loadout built station by station. See [Loadouts](#loadouts). Left out: the best air-to-air loadout. |
 | `livery` | Their paint. | `{ "builtin": 2 }` (by number) or `{ "builtin": "name" }`, `{ "appdata": "folder" }` for a livery in your liveries folder, `{ "workshop": 123456 }` for a Steam Workshop livery (the number in its Workshop page address; subscribe to it first). Or a list, one per jet: `[ { "workshop": 3841481598 }, { "workshop": 3414171937 } ]`. Each jet wears the livery made for it (Workshop liveries say which jet they are for; add `"aircraft": "Revoker"` to an entry to say it yourself, which appdata liveries need). Members can have their own `livery`. Left out: a random one for their side. |
+| `mission` | What they come to do. | `hunt` (hunt a pilot, the classic encounter), `cas` (close air support against the hunted side's forces near the fight), `strike` (the hunted side's objective nearest their way in: a base, its ships and buildings), `random`, or a list to pick from at each launch (`"hunt, strike"`). Left out: a ground mission at the *AttackMissionChance* setting when their jets can attack the ground, always one for bombers. See [Ground missions](#ground-missions). |
 | `members` | The pilots, 1 to 16 (more than 4 is fine), lead first. | See below. Left out: 2 to 4 generated pilots. |
 | `lines` | What they say on the radio. | See below. |
 | `music` | Their own music. | See below. |
@@ -116,6 +117,36 @@ entry is reported in the squadron menu; if it is picked, that flight uses your s
   use the squadron's.
 - `livery` gives that pilot its own paint, written like the squadron's `livery` (one, or a list with one per jet).
   Leave it out to use the squadron's.
+- `role` sets that pilot's part on a ground mission: `fighter`, `escort`, `cas`, `sead` (radar hunter; `wild weasel`
+  works too) or `strike` (`bomber` works too). Leave it out to let the jet, its loadouts and the mission decide.
+
+### Ground missions
+
+On a `cas` or `strike` mission the flight is a package, each pilot with a role:
+
+- **Radar hunters** (`sead`) carry anti-radiation missiles and jammers. They go for air-defence radars that are switched
+  on, the ones on the way in first, from as far out as their missiles reach, then turn off and drop low.
+- **Close air support** (`cas`) carries guns, rockets, short-range missiles and bombs. It works the area of the fight:
+  first what is fighting its own side's troops, then the guns and SAMs that can shoot back.
+- **Strikers** (`strike`) carry stand-off missiles and bombs for the objective: ships, buildings and valuable units,
+  air defences in their way first. Bombers (Darkreach, Trident) are always strikers.
+- **Escorts** (`escort`) fly above and behind the attackers. They turn on any of your aircraft that comes within 15 km
+  of one, and hunt you like a fighter once the attackers are gone.
+
+Attackers leave once their ground weapons are spent. Without a `role`, the lead attacks, one wingman hunts radars
+when a jet can carry anti-radiation missiles (three or more pilots), and a fighter-capable wingman escorts. Each
+pilot gets the standard loadout that best suits its role (never a nuclear one) unless you give it a `loadout`.
+
+```json
+"mission": "strike",
+"aircraft": ["Alkyon"],
+"members": [
+  { "callsign": "Hammer 1", "lead": true },
+  { "callsign": "Hammer 2", "role": "sead" },
+  { "callsign": "Hammer 3" },
+  { "callsign": "Hammer 4", "role": "escort", "loadout": "Missile Truck" }
+]
+```
 
 ### Radio lines
 

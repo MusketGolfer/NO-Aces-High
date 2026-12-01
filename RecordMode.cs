@@ -61,6 +61,9 @@ internal static class RecordMode
         public bool BanditNoFlares;     // staged: the bandit carries no flares, so the shot lands
         public bool OverSea;            // start over open sea (the first patch of sea found), AltitudeAgl above the water
         public float KillBanditAfter;   // remove the bandit this many seconds in: what do the aces do with nothing left to fight?
+        public string Mission;          // a ground mission (cas, strike): builds a defended target area at GroundAt
+        public string MemberRoles;      // comma-separated roles for the members (blank entries: decided by the plan)
+        public Vector2 GroundAt = new(8000f, 28000f);
     }
 
     private static readonly Scenario[] Scenarios =
@@ -109,6 +112,15 @@ internal static class RecordMode
         new() { Name = "Target-gone", Aces = 2, AceSpeed = 230f, BanditOffset = new Vector3(0f, 0f, 8000f), BanditYaw = 180f, BanditSpeed = 230f, Seconds = 45f,
                 KillBanditAfter = 4f,
                 Expect = "the bandit vanishes 4 s in; after the game's 15 s with no target the aces leave for the edge instead of trying to land and ejecting" },
+        new() { Name = "Strike-package", Aces = 4, Mission = "strike", At = new Vector2(8000f, 6000f), Heading = Vector3.forward, AltitudeAgl = 3000f, AceSpeed = 230f,
+                BanditOffset = new Vector3(0f, 1500f, 30000f), BanditYaw = 180f, BanditSpeed = 230f, Seconds = 150f,
+                Expect = "a four-ship strike package: radar hunter on the SAM first, attackers on the target area, an escort turning on the bandit" },
+        new() { Name = "CAS-run", Aces = 2, Mission = "cas", At = new Vector2(8000f, 6000f), Heading = Vector3.forward, AltitudeAgl = 2000f, AceSpeed = 220f,
+                BanditOffset = new Vector3(0f, 4000f, 60000f), BanditYaw = 180f, BanditSpeed = 200f, Seconds = 150f,
+                Expect = "two aces on close air support: the armour fighting their own troops and the guns first" },
+        new() { Name = "SEAD-lead", Aces = 1, Mission = "strike", MemberRoles = "sead", At = new Vector2(8000f, 6000f), Heading = Vector3.forward, AltitudeAgl = 3500f, AceSpeed = 230f,
+                BanditOffset = new Vector3(0f, 4000f, 60000f), BanditYaw = 180f, BanditSpeed = 200f, Seconds = 120f,
+                Expect = "one radar hunter: anti-radiation shots at the SAM from stand-off range" },
         new() { Name = "Winchester-retreat", AceSpeed = 230f, BanditOffset = new Vector3(0f, 0f, -2500f), BanditYaw = 0f, BanditSpeed = 250f, Seconds = 15f, EmptyWeapons = true,
                 Expect = "winchester call and a run for the edge" },
         // Staged for film: a Revoker closing on the ace's tail low over the ground; the ace Kulbits as it closes, the
@@ -169,6 +181,15 @@ internal static class RecordMode
         if (Environment.GetCommandLineArgs().Any(a => a.Equals("-noahSurvey", StringComparison.OrdinalIgnoreCase)))
         {
             yield return FlightTest.Survey(outDir, line => Log(outDir, line), only);
+            Log(outDir, $"finished {DateTime.Now:O}");
+            File.WriteAllText(Path.Combine(outDir, "ALL-DONE.txt"), DateTime.Now.ToString("O"));
+            yield return new WaitForSecondsRealtime(1f);
+            Application.Quit();
+            yield break;
+        }
+        if (Environment.GetCommandLineArgs().Any(a => a.Equals("-noahAirframes", StringComparison.OrdinalIgnoreCase)))
+        {
+            DumpAirframes(line => Log(outDir, line));
             Log(outDir, $"finished {DateTime.Now:O}");
             File.WriteAllText(Path.Combine(outDir, "ALL-DONE.txt"), DateTime.Now.ToString("O"));
             yield return new WaitForSecondsRealtime(1f);
@@ -574,6 +595,32 @@ internal static class RecordMode
             Log(outDir, $"terrain: x {s.i * step:0}, z {s.j * step:0}: relief {s.relief:0} m within 4 km, mean ground {s.mean:0} m, here {h[s.i + half, s.j + half]:0} m");
     }
 
+    /// <summary>Every aircraft: key, role ratings, speeds, and its standard loadouts with what each weapon is rated against.</summary>
+    private static void DumpAirframes(Action<string> log)
+    {
+        static string R(RoleIdentity r) => $"air {r.antiAir:0.##} surf {r.antiSurface:0.##} radar {r.antiRadar:0.##} msl {r.antiMissile:0.##}";
+        foreach (var a in Encyclopedia.i.aircraft)
+        {
+            if (a == null || a.unitPrefab == null) continue;
+            bool helo = a.unitPrefab.GetComponentInChildren<HeloControlsFilter>(true) != null;
+            var p = a.aircraftParameters;
+            log($"AIRFRAME {AirframeChecklist.Key(a)} = {a.unitName}{(helo ? " (helicopter)" : "")}; role {R(a.roleIdentity)}; " +
+                $"max {p.maxSpeed * 3.6f:0} km/h, corner {p.cornerSpeed * 3.6f:0} km/h, g {p.aircraftGLimit:0.#}, min radar alt {p.minimumRadarAlt:0} m; " +
+                $"allowed for aces: {AirframeChecklist.IsAirframeAllowed(a)}, default: {AirframeChecklist.IsDefaultAirframe(a)}");
+            if (p.StandardLoadouts == null) continue;
+            foreach (var sl in p.StandardLoadouts)
+            {
+                if (sl?.loadout?.weapons == null) continue;
+                var parts = sl.loadout.weapons.Where(w => w?.info != null).GroupBy(w => w.info)
+                    .Select(g => $"{g.Key.weaponName} x{g.Sum(w => Mathf.Max(1, w.ammo))} [{R(g.Key.effectiveness)}" +
+                                 $"{(g.Key.bomb ? ", bomb" : "")}{(g.Key.missile ? ", missile" : "")}{(g.Key.gun ? ", gun" : "")}" +
+                                 $"{(g.Key.nuclear ? ", NUCLEAR" : "")}, range {g.Key.targetRequirements.maxRange / 1000f:0.#} km" +
+                                 $"{(g.Key.targetRequirements.minRadar > 0f ? ", needs radar emission" : "")}{(g.Key.targetRequirements.lineOfSight ? ", LOS" : "")}]");
+                log($"  loadout '{sl.Name}'{(sl.disabled ? " (disabled)" : "")}, fuel {sl.FuelRatio:P0}: {string.Join("; ", parts)}");
+            }
+        }
+    }
+
     /// <summary>A point with sea (ground at or below the water) for 4 km all round it.</summary>
     private static bool TryFindSea(out GlobalPosition at)
     {
@@ -621,7 +668,9 @@ internal static class RecordMode
             Aircraft = new List<string> { AirframeChecklist.Key(aceFrame) },
             Tier = tierOverride > 0 ? tierOverride : sc.Tier,
             Naming = "classic",
-            Members = Enumerable.Range(1, Mathf.Max(1, sc.Aces)).Select(i => new MemberDef { Callsign = $"Ace {i}", Name = i == 1 ? "Test Pilot" : null, Lead = i == 1 }).ToList(),
+            Members = Enumerable.Range(1, Mathf.Max(1, sc.Aces)).Select(i => new MemberDef { Callsign = $"Ace {i}", Name = i == 1 ? "Test Pilot" : null, Lead = i == 1,
+                Role = Variants.Entries(sc.MemberRoles ?? "").ElementAtOrDefault(i - 1) }).ToList(),
+            Mission = sc.Mission,
             Formation = "echelonright",
         };
         var anchor = sc.At.HasValue ? new GlobalPosition(sc.At.Value.x, 3000f, sc.At.Value.y) : new GlobalPosition(index * 5000f - 12000f, 3000f, index * 3500f - 9000f);
@@ -649,6 +698,15 @@ internal static class RecordMode
             yield break;
         }
         _ace = enc.Members[0].Aircraft;
+        if (sc.Mission != null)
+        {
+            var area = new GlobalPosition(sc.GroundAt.x, 0f, sc.GroundAt.y);
+            GroundTest.Build(area, banditHQ, enc.EnemyHQ, line => Log(outDir, line));
+            enc.MissionPoint = area;
+            enc.MissionName = "the test area";
+            Log(outDir, $"{clip}: mission {enc.Mission}, roles {string.Join(", ", enc.Members.Select(m => $"{m.Callsign} {Roles.Describe(m.Role)}"))}; " +
+                        $"target area {(area - _ace.GlobalPosition()).magnitude / 1000f:0} km ahead; {GroundTest.Census()}");
+        }
         if (baseline)
         {
             // Same place, heading and speed; a plain AI jet instead of the ace.
@@ -772,6 +830,14 @@ internal static class RecordMode
         {
             EnsureCamera();
             if (frame % 60 == 0) HideUi();
+            if (sc.Mission != null && frame % (Fps * 10) == Fps)
+            {
+                GroundTest.Reveal(banditHQ, enc?.EnemyHQ);
+                Log(outDir, $"{clip} t={frame / Fps}s ground: {GroundTest.Census()}; " + string.Join("; ", (enc?.Members ?? new List<AceMember>()).Select(m =>
+                    m.Aircraft == null || m.Aircraft.disabled ? $"{m.Callsign} down" :
+                    $"{m.Callsign} {Roles.Describe(m.Role)} {m.Aircraft.radarAlt:0} m, {(m.Aircraft.GlobalPosition() - enc.MissionPoint).magnitude / 1000f:0.0} km out" +
+                    $"{(Encounters.IsEgressing(m.Aircraft) ? ", leaving" : "")}, {AceTargetName(m.Aircraft)}")));
+            }
             bool aceUp = _ace != null && !_ace.disabled;
             if (aceUp && _ace.radarAlt < lowestAlt) lowestAlt = _ace.radarAlt;
             foreach (var m in enc?.Members ?? new List<AceMember>())
@@ -921,6 +987,11 @@ internal static class RecordMode
                     (minSeparation < float.MaxValue ? $" Closest two aces came: {minSeparation:0} m ({minSepAt})." : ""));
         File.WriteAllText(Path.Combine(frames, "done.txt"), frame.ToString());
 
+        if (sc.Mission != null)
+        {
+            Log(outDir, $"{clip} GROUND RESULT: {GroundTest.Census()}");
+            GroundTest.Clear();
+        }
         Encounters.TestTarget = null;
         Encounters.TestAces.Clear();
         Encounters.DespawnActiveForTest();
@@ -928,6 +999,16 @@ internal static class RecordMode
         Despawn(_bandit);
         _ace = _bandit = null;
         _missile = null;
+    }
+
+    private static string AceTargetName(Aircraft a)
+    {
+        try
+        {
+            var state = a.pilots != null && a.pilots.Length > 0 ? a.pilots[0]?.currentState : null;
+            return state is AIPilotCombatModes cm ? (AiTarget(cm) is { } t ? "on " + t.unitName : "no target") : state?.GetType().Name ?? "no pilot";
+        }
+        catch { return "?"; }
     }
 
     private static readonly HarmonyLib.AccessTools.FieldRef<AIPilotCombatModes, Unit> AiTarget =

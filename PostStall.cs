@@ -497,6 +497,10 @@ internal static class PostStall
     private static bool TryTrigger(Aircraft a)
     {
         if (!EligibleBase(a, out bool capable, out bool postStall, out int tier) || a.radarAlt < 600f) return false;
+        // Attackers are there for the ground, and an escort only fights once someone goes for the attackers.
+        var role = Roles.Of(a);
+        if (Roles.IsAttacker(role)) return false;
+        if (role == AceRole.Escort && Encounters.Current is { Mission: not AceMission.Hunt } ge && GroundWar.ThreatToAttackers(ge) == null) return false;
         // Never spend energy on a showpiece with a missile in the air at it.
         var warning = a.GetMissileWarningSystem();
         if (warning != null && warning.IsWarning()) return false;

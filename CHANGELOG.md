@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- **Ground missions: close air support, air-defence suppression and strike packages.** Aces no longer only hunt
+  pilots. A flight whose jets can attack the ground may come for your side's forces instead (*1. Encounters →
+  AttackMissionChance*, 30% by default; bombers always do):
+  - *Close air support* works the area of the fight, first what is fighting its own side's troops, then the guns
+    and SAMs that can shoot back. *Strikes* go for your side's objective nearest their way in (a base, its ships and
+    buildings).
+  - The flight flies as a package. Radar hunters (SEAD) go after air-defence radars that are on, the ones on the way
+    in first, firing anti-radiation missiles from stand-off range, then turning off and dropping low. Attackers follow.
+    Fighters escort them from above and behind, and turn on any of your aircraft that comes within 15 km of one.
+  - Each pilot gets the standard loadout that suits its part (never a nuclear one): the Alkyon's SEAD and Tusko
+    loadouts, a Brawler's AGMs and rockets, a Darkreach's cruise missiles. Attackers leave once their ground weapons
+    are spent.
+  - Squadrons can set it: `"mission": "cas"`, `"strike"`, `"hunt"` or `"random"` (or a list), and a pilot's `"role"`
+    (`fighter`, `escort`, `cas`, `sead`, `strike`). See *Ground missions* in the squadron guide.
+  - Bombers such as the Darkreach and Trident are now in the default airframe list; *3. Tactics → GroundAttack*
+    turns the whole feature off for random flights.
 - **Fix: aces ejecting for no reason.** With nothing left to fight (say, after shooting you down), the game sends an
   AI pilot home to land after 15 s, and if no airbase can take its jet the pilot simply ejects. Aces now leave for
   the map edge instead of trying to land. Aces also no longer eject from an intact jet for "flying backwards" (a

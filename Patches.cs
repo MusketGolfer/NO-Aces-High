@@ -194,7 +194,11 @@ internal static class Patches
                 return false;
             }
             bool egress = Encounters.TryGetEgressDestination(aircraft, out var destination, out float throttle);
-            if (!egress && !Encounters.TryGetFormationDestination(aircraft, out destination, out throttle)) return true;
+            if (!egress && !Encounters.TryGetFormationDestination(aircraft, out destination, out throttle) &&
+                !GroundWar.TryGetCrank(aircraft, out destination, out throttle) &&
+                !GroundWar.TryGetHold(aircraft, out destination, out throttle) &&
+                !GroundWar.TryGetEscortDestination(aircraft, out destination, out throttle) &&
+                !GroundWar.TryGetIngress(aircraft, CurrentTarget(__instance), out destination, out throttle)) return true;
             if (egress) CurrentTarget(__instance) = null;
             StateDestination(__instance) = destination;
             AimVelocity(__instance) = false;
@@ -258,6 +262,12 @@ internal static class Patches
                 evadeDestination = cover;
                 FollowTerrain(__instance) = true;
                 TargetHeight(__instance) = h;
+            }
+            else if (GroundWar.TryGetLowIngress(a, out float low))
+            {
+                // An attacker near a SAM it cannot outrange comes in below the radar, the game's terrain following holding it.
+                FollowTerrain(__instance) = true;
+                TargetHeight(__instance) = low;
             }
             else if (a != null && Encounters.IsAce(a) && !Encounters.IsEgressing(a) && IsNoTarget(__instance))
             {
@@ -327,7 +337,16 @@ internal static class Patches
         try
         {
             if (!Encounters.IsAce(searcher)) return;
+            var role = Roles.Of(searcher as Aircraft);
+            // Attackers pick their ground target by mission; escorts turn on whoever goes for the attackers.
+            if (Roles.IsAttacker(role))
+            {
+                if (GroundWar.TryPickTarget(searcher as Aircraft, stationList, __result, out var picked)) __result = picked;
+                return;
+            }
             Aircraft player = Encounters.ActiveTarget;
+            if (role == AceRole.Escort && Encounters.Current is { Mission: not AceMission.Hunt } escortEnc)
+                player = GroundWar.ThreatToAttackers(escortEnc) ?? (System.Linq.Enumerable.Any(GroundWar.Attackers(escortEnc)) ? null : player);
             if (player == null || player.disabled) return;
             if (__result.target == player) return;
 

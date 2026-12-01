@@ -44,14 +44,13 @@ internal static class FormationFlying
     internal static bool FlyLead(Aircraft a)
     {
         if (!Encounters.IsFormationLead(a) || a.rb == null) { LeadPlan.Remove(a); return false; }
-        var target = Encounters.FormationTarget();
-        if (target == null) return false;
+        if (!Encounters.TryGetFormationGoal(out Vector3 goal)) return false;
         if (!LeadPlan.TryGetValue(a, out var plan))
         {
             plan = (Mathf.Max(a.speed, 150f), a.transform.position.y);
             LeadPlan[a] = plan;
         }
-        Vector3 to = target.transform.position - a.transform.position;
+        Vector3 to = goal - a.transform.position;
         to.y = 0f;
         if (to.sqrMagnitude < 1f) return false;
         float climb = Mathf.Clamp((plan.alt - a.transform.position.y) * 0.08f, -15f, 15f);

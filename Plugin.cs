@@ -49,7 +49,8 @@ public class Plugin : BaseUnityPlugin
     internal static ConfigEntry<float> PostStallMaxG;
     internal static ConfigEntry<bool> AceHunt;
     internal static ConfigEntry<float> FlareMultiplier;
-    internal static ConfigEntry<bool> UnlimitedPower, AlwaysJam, BeamRadarMissiles, TerrainTactics, CounterMissiles, Retreat, GoDark, ParthianShots;
+    internal static ConfigEntry<bool> UnlimitedPower, AlwaysJam, BeamRadarMissiles, TerrainTactics, CounterMissiles, Retreat, GoDark, ParthianShots, GroundAttack;
+    internal static ConfigEntry<float> AttackMissionChance;
     internal static ConfigEntry<float> RetreatFuel;
     internal static ConfigEntry<float> FormationSpacing;
     internal static ConfigEntry<bool> IntroPrewarm, IntroFadeCuts, IntroHoldFire;
@@ -135,6 +136,11 @@ public class Plugin : BaseUnityPlugin
             new ConfigDescription("Threat a side gains when it captures an airbase.", new AcceptableValueRange<float>(0f, 500f), Attr(70)));
         RollChance = Config.Bind(enc, "RollChance", 0.35f,
             new ConfigDescription("Chance per roll that aces launch, once unlocked.", new AcceptableValueRange<float>(0f, 1f), Attr(60)));
+        AttackMissionChance = Config.Bind(enc, "AttackMissionChance", 0.3f,
+            new ConfigDescription("Chance that a random flight whose jets can attack the ground flies a ground mission instead of hunting a pilot: close air " +
+                                  "support against the hunted side's forces near the fight, or a strike on its bases, depots and ships. The flight becomes a package: " +
+                                  "radar hunters, attackers and escorts, by jet and loadout. Bombers always fly a ground mission. A squadron.json can set its " +
+                                  "\"mission\" (and a pilot's \"role\") instead.", new AcceptableValueRange<float>(0f, 1f), Attr(55)));
         RollInterval = Config.Bind(enc, "SecondsBetweenRolls", 90f,
             new ConfigDescription("Seconds between rolls once unlocked.", new AcceptableValueRange<float>(15f, 600f), Attr(50)));
         Cooldown = Config.Bind(enc, "CooldownSeconds", 300f,
@@ -188,6 +194,10 @@ public class Plugin : BaseUnityPlugin
             "Aces' capacitors never run down: radar, jammers and energy weapons always have power."));
         AlwaysJam = Config.Bind(tac, "AlwaysJam", true, Order(5,
             "Aces run their jammers all the time while fighting: self-protection ECM against radar missiles (an un-locked radar seeker cannot acquire them inside 5 km), and any jamming pod on the pilot they are hunting. Off while the flight runs dark."));
+        GroundAttack = Config.Bind(tac, "GroundAttack", true, Order(5,
+            "Aces on ground missions fly them like aces: radar hunters go for the air-defence radars first with anti-radiation missiles from stand-off range, " +
+            "close air support picks on what is fighting its own side, strikers go for objectives and leave once their weapons are gone, and escorts stay " +
+            "with them and turn on anyone who goes for them. Off: random flights only hunt pilots (squadrons that set a mission still fly it)."));
         TerrainTactics = Config.Bind(tac, "TerrainTactics", true, Order(5,
             "Aces use the ground (tier 2 and up): with a missile coming or someone behind them, they dive for cover and fly low behind ridges where missiles and guns cannot see them; from tier 3, with someone close on their tail down low, they may lead them at a ridge and pull up late. Only over hills and mountains."));
         BeamRadarMissiles = Config.Bind(tac, "BeamRadarMissiles", true, Order(5,

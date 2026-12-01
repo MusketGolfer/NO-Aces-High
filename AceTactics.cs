@@ -273,6 +273,13 @@ internal static class AceTactics
             Encounters.RetreatMember(a, "bingo", $"fuel at {fuel:P0}");
             return;
         }
+        // An attacker is done when its ground weapons are (its one self-defence missile does not keep it there).
+        var role = Roles.Of(a);
+        if (Roles.IsAttacker(role))
+        {
+            if (!GroundWar.AttackWeaponsLeft(a, role)) Encounters.RetreatMember(a, "winchester", $"{Roles.Describe(role)} weapons gone");
+            return;
+        }
         if (Winchester(a, out string why)) Encounters.RetreatMember(a, "winchester", why);
     }
 

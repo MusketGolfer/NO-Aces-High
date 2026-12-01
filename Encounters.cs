@@ -14,6 +14,7 @@ internal sealed class AceMember
     public string Callsign;
     public string PilotName;
     public bool Lead;
+    public AceRole Role;
     public bool Alive = true;
 }
 
@@ -27,6 +28,9 @@ internal sealed class ActiveEncounter
     public Side Side;
     /// <summary>The side being hunted, and the pilot the aces are after (re-picked if that pilot stops flying).</summary>
     public FactionHQ TargetHQ;
+    public AceMission Mission;
+    public GlobalPosition MissionPoint;
+    public string MissionName = "";
     /// <summary>Debug spawns: particular aircraft to hunt (the player's selected targets), nearest first.</summary>
     public readonly List<Aircraft> TargetUnits = new();
     /// <summary>Debug spawns: AI aircraft of the hunted side count as targets too, not only players.</summary>
@@ -159,6 +163,18 @@ internal static class Encounters
     /// <summary>The target of a flight holding formation (the lead flies its ingress toward it).</summary>
     internal static Aircraft FormationTarget() => _active is { Ended: false, FormationHeld: true } ? TargetAircraft(_active) : null;
 
+    /// <summary>Where a flight holding formation heads: its target pilot on a hunt, the target area on a ground mission.</summary>
+    internal static bool TryGetFormationGoal(out Vector3 goal)
+    {
+        goal = default;
+        if (_active is not { Ended: false, FormationHeld: true } enc) return false;
+        if (enc.Mission != AceMission.Hunt) { goal = enc.MissionPoint.ToLocalPosition(); return true; }
+        var target = TargetAircraft(enc);
+        if (target == null) return false;
+        goal = target.transform.position;
+        return true;
+    }
+
     /// <summary>The leader and slot offset of a wingman holding formation (on the way in); false otherwise.</summary>
     internal static bool TryGetFormationSlot(Aircraft aircraft, out Aircraft leader, out Vector3 offset)
     {
@@ -215,6 +231,9 @@ internal static class Encounters
                 if (!IntroGate.Holding && hunters.Any(h => (m.Aircraft.GlobalPosition() - h.GlobalPosition()).magnitude < breakRange)) { reason = "in range"; break; }
                 var mw = m.Aircraft.GetMissileWarningSystem();
                 if (mw != null && mw.IsWarning()) { reason = "missile inbound"; break; }
+                // A ground mission splits up near the target area (radar hunters and stand-off weapons reach far).
+                if (enc.Mission != AceMission.Hunt && !IntroGate.Holding &&
+                    (m.Aircraft.GlobalPosition() - enc.MissionPoint).magnitude < Mathf.Max(breakRange, 30000f)) { reason = "target area"; break; }
             }
         }
         if (reason == null) return;
@@ -393,6 +412,8 @@ internal static class Encounters
         SquadronHealth.Reset();
         LiveryForge.Reset();
         PostStall.Reset();
+        Roles.Reset();
+        GroundWar.Reset();
         IntroDirector.Abort();
         Music.Stop();
         AceAircraft.Clear();
@@ -574,6 +595,7 @@ internal static class Encounters
                 return;
             }
             AceTactics.Tick(_active, TargetAircraft(_active));
+            GroundWar.Tick();
             AmbientChatter.Tick(_active, TargetAircraft(_active));
             TickActive(_active, TargetAircraft(_active));
             return;
@@ -1025,6 +1047,16 @@ internal static class Encounters
         if (Egressing.ContainsKey(aircraft)) return true;
         bool lowFuel = false;
         try { lowFuel = aircraft.GetFuelLevel() < 0.25f; } catch { /* unknown */ }
+        // On a ground mission, nothing to shoot at yet is no reason to go home: an attacker with weapons left that
+        // is not yet over the target area flies on to it, and an escort stays with attackers still working.
+        var enc = _active;
+        if (!lowFuel && enc is { Ended: false } && enc.Mission != AceMission.Hunt && AceAircraft.Contains(aircraft))
+        {
+            var role = Roles.Of(aircraft);
+            if (Roles.IsAttacker(role) && GroundWar.AttackWeaponsLeft(aircraft, role) &&
+                (aircraft.GlobalPosition() - enc.MissionPoint).magnitude > 6000f) return true;
+            if (role == AceRole.Escort && GroundWar.Attackers(enc).Any()) return true;
+        }
         string why = lowFuel ? "low on fuel" : "nothing left to fight";
         RetreatMember(aircraft, lowFuel ? "bingo" : null, why + " (instead of landing)");
         if (!Egressing.ContainsKey(aircraft))

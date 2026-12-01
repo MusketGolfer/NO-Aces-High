@@ -167,6 +167,15 @@ internal static class AceSpawner
         Quaternion heading = Quaternion.LookRotation(placement is { faceAway: true } ? fromDir : -fromDir, Vector3.up);
         Vector3 velocity = heading * Vector3.forward * (speedOverride ?? SpawnSpeed);
 
+        // The mission, and each ace's part in it.
+        var frames = members.Select(m => MemberAirframe(m) ?? airframe).ToList();
+        enc.Mission = Roles.ResolveMission(def, frames);
+        var roles = Roles.Plan(enc.Mission, members, frames);
+        GroundWar.SetUp(enc, playerPos, leadPos);
+        if (enc.Mission != AceMission.Hunt || roles.Any(Roles.IsAttacker))
+            Plugin.Log.LogInfo($"{enc.SquadronName}: going for {enc.MissionName}, {(enc.MissionPoint - leadPos).magnitude / 1000f:0} km away. " +$"{enc.SquadronName}: mission {enc.Mission}; roles " +
+                               string.Join(", ", members.Select((m, i) => $"{m.Callsign} {Roles.Describe(roles[i])}")) + ".");
+
         var spawner = NetworkSceneSingleton<Spawner>.i;
         int wingman = 0;
         var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -178,10 +187,10 @@ internal static class AceSpawner
             int slot = m.Lead ? 0 : ++wingman;
             GlobalPosition pos = Formations.SlotPosition(leadPos, heading * Vector3.forward, Formations.Offset(enc.Formation, slot));
             // A pilot may fly its own airframe (first installed of its list); otherwise the squadron's.
-            AircraftDefinition frame = MemberAirframe(m) ?? airframe;
+            AircraftDefinition frame = frames[i];
             LiveryKey memberLivery = m.Livery == null && frame == airframe ? livery : ResolveLivery(def, frame, enemy, m);
             double t0 = sw.Elapsed.TotalMilliseconds;
-            Loadout loadout = PickLoadout(def, frame, enemy, out float fuel, m);
+            Loadout loadout = PickLoadout(def, frame, enemy, out float fuel, m, roles[i]);
             double t1 = sw.Elapsed.TotalMilliseconds;
             tLoadout += t1 - t0;
             float skill = (m.Skill ?? TierSkill[tier - 1]) * Plugin.SkillMultiplier.Value;
@@ -194,7 +203,8 @@ internal static class AceSpawner
             if (aircraft == null) continue;
             AceFlight.BoostFlares(aircraft, Plugin.FlareMultiplier.Value);
             tFlares += sw.Elapsed.TotalMilliseconds - t2;
-            enc.Members.Add(new AceMember { Aircraft = aircraft, Callsign = m.Callsign, PilotName = m.Name, Lead = m.Lead });
+            enc.Members.Add(new AceMember { Aircraft = aircraft, Callsign = m.Callsign, PilotName = m.Name, Lead = m.Lead, Role = roles[i] });
+            Roles.Set(aircraft, roles[i]);
         }
 
         Plugin.Log.LogInfo($"Spawn timing: {members.Count} aces, loadouts {tLoadout:0} ms, SpawnAircraft {tSpawn:0} ms, flares {tFlares:0} ms.");
@@ -358,7 +368,7 @@ internal static class AceSpawner
         if (def.Members is { Count: > 0 })
         {
             foreach (var m in def.Members.OrderByDescending(x => x.Lead).Take(count)) // the lead always flies
-                list.Add(new MemberDef { Callsign = m.Callsign, Name = m.Name, Lead = m.Lead, Skill = m.Skill, Aircraft = m.Aircraft, Loadout = m.Loadout, Livery = m.Livery });
+                list.Add(new MemberDef { Callsign = m.Callsign, Name = m.Name, Lead = m.Lead, Skill = m.Skill, Aircraft = m.Aircraft, Loadout = m.Loadout, Livery = m.Livery, Role = m.Role });
         }
         else
         {
@@ -427,7 +437,8 @@ internal static class AceSpawner
     }
 
     /// <summary>A named or random standard loadout whose weapons are all allowed; otherwise one built from allowed options.</summary>
-    private static Loadout PickLoadout(SquadronDef def, AircraftDefinition airframe, FactionHQ enemy, out float fuel, MemberDef member = null)
+    private static Loadout PickLoadout(SquadronDef def, AircraftDefinition airframe, FactionHQ enemy, out float fuel, MemberDef member = null,
+        AceRole role = AceRole.Fighter)
     {
         // Written by hand: the pilot's own, then the squadron's (a name, or built by station).
         string who = $"Squadron '{def.Squadron}'" + (member?.Callsign != null ? $", {member.Callsign}" : "");
@@ -457,6 +468,22 @@ internal static class AceSpawner
         var usable = def.Handmade ? standards : standards.Where(s => LoadoutAllowed(airframe, s.loadout)).ToList();
         // The best air-to-air loadouts: scored on real air-to-air missiles (the game rates bombs above zero
         // against air too, so "any anti-air" let strike loadouts through), then any within 85% of the best.
+        // Never a nuclear loadout, whoever chose the jet.
+        usable = usable.Where(s => !s.loadout.weapons.Any(w => w?.info != null && w.info.nuclear)).ToList();
+        // Attack roles: the loadouts that suit the role best (any within 85% of the best).
+        if (role != AceRole.Fighter && role != AceRole.Escort && usable.Count > 0)
+        {
+            float bestRole = usable.Max(s => Roles.Score(s.loadout, role));
+            if (bestRole > 1f)
+            {
+                var rolePool = usable.Where(s => Roles.Score(s.loadout, role) >= bestRole * 0.85f).ToList();
+                var rolePick = rolePool[Random.Range(0, rolePool.Count)];
+                fuel = rolePick.FuelRatio;
+                Plugin.Log.LogInfo($"Ace loadout for {airframe.unitName} ({Roles.Describe(role)}): {rolePick.Name} (score {Roles.Score(rolePick.loadout, role):0.0}, best {bestRole:0.0}).");
+                return rolePick.loadout;
+            }
+            return BuildLoadout(airframe, wm, role);
+        }
         if (usable.Count > 0)
         {
             float best = usable.Max(s => AirToAirScore(s.loadout));
@@ -493,6 +520,8 @@ internal static class AceSpawner
     }
 
     /// <summary>Air-to-air missiles carried, weighted toward range (a 35 km radar missile counts double a 10 km one); bombs count against it.</summary>
+    internal static float AirToAirScoreOf(Loadout loadout) => AirToAirScore(loadout);
+
     private static float AirToAirScore(Loadout loadout)
     {
         float score = 0f;
@@ -509,7 +538,7 @@ internal static class AceSpawner
     private static bool LoadoutAllowed(AircraftDefinition airframe, Loadout loadout) =>
         loadout.weapons.All(w => w == null || AirframeChecklist.IsWeaponAllowed(airframe, w));
 
-    private static Loadout BuildLoadout(AircraftDefinition airframe, WeaponManager wm)
+    private static Loadout BuildLoadout(AircraftDefinition airframe, WeaponManager wm, AceRole role = AceRole.Fighter)
     {
         var loadout = new Loadout();
         foreach (var set in wm.hardpointSets)
@@ -517,6 +546,9 @@ internal static class AceSpawner
             var options = set.weaponOptions
                 .Where(w => w != null && w.info != null && !w.info.nuclear && AirframeChecklist.IsWeaponAllowed(airframe, w))
                 .ToList();
+            // An attacker fills what it can with weapons for its role, the rest with air-to-air for itself.
+            var forRole = role is AceRole.Fighter or AceRole.Escort ? new List<WeaponMount>() : options.Where(w => Roles.Serves(w.info, role)).ToList();
+            if (forRole.Count > 0) { loadout.weapons.Add(forRole[Random.Range(0, forRole.Count)]); continue; }
             var aa = options.Where(w => IsAirToAirMissile(w.info)).ToList();
             if (aa.Count == 0) aa = options.Where(w => w.info.gun || w.info.effectiveness.antiAir >= 0.5f).ToList();
             var pool = aa.Count > 0 ? aa : options;

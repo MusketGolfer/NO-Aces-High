@@ -50,6 +50,8 @@ internal sealed class SquadronDef
     /// <summary>echelonright, echelonleft, vic, fingerfour, lineabreast, trail, diamond, box.</summary>
     [JsonProperty("formation")] public string Formation;
     [JsonProperty("tier")] public int? Tier;
+    /// <summary>hunt, cas, strike, random, or a comma-separated list to pick from (unset: rolled; see AttackMissionChance).</summary>
+    [JsonProperty("mission")] public string Mission;
     [JsonProperty("aircraft")] public List<string> Aircraft;
     /// <summary>{"builtin": 2} or {"builtin": "name"}, {"appdata": "folder"}, {"workshop": 123}.</summary>
     /// <summary>One livery or a list, each for one jet (see Liveries).</summary>
@@ -80,6 +82,8 @@ internal sealed class MemberDef
     [JsonProperty("name")] public string Name;
     [JsonProperty("lead")] public bool Lead;
     [JsonProperty("skill")] public float? Skill;
+    /// <summary>fighter, escort, cas, sead, strike (or bomber); unset: from the jet, the loadouts and the mission.</summary>
+    [JsonProperty("role")] public string Role;
     /// <summary>This pilot's own airframe, as a priority list like the squadron's (the first installed is flown); unset = the squadron's.</summary>
     [JsonProperty("aircraft")] public List<string> Aircraft;
     /// <summary>This pilot's own loadout, like the squadron's "loadout"; unset = the squadron's.</summary>
