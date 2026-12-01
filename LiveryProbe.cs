@@ -209,7 +209,7 @@ internal static class LiveryProbe
     }
 
     /// <summary>Holds the camera at an offset in the aircraft's own frame, looking at it.</summary>
-    private sealed class OrbitCamera : CameraBaseState
+    internal sealed class OrbitCamera : CameraBaseState
     {
         public Aircraft Target;
         public Vector3 Offset;

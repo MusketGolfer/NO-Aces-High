@@ -200,6 +200,15 @@ internal static class RecordMode
             Application.Quit();
             yield break;
         }
+        if (Environment.GetCommandLineArgs().Any(a => a.Equals("-noahLiveryMap", StringComparison.OrdinalIgnoreCase)))
+        {
+            yield return LiveryMap.Probe(line => Log(outDir, line), outDir, only);
+            Log(outDir, $"finished {DateTime.Now:O}");
+            File.WriteAllText(Path.Combine(outDir, "ALL-DONE.txt"), DateTime.Now.ToString("O"));
+            yield return new WaitForSecondsRealtime(1f);
+            Application.Quit();
+            yield break;
+        }
         if (Environment.GetCommandLineArgs().Any(a => a.Equals("-noahAirframes", StringComparison.OrdinalIgnoreCase)))
         {
             DumpAirframes(line => Log(outDir, line));
