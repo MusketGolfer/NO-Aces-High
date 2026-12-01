@@ -52,6 +52,8 @@ internal sealed class SquadronDef
     [JsonProperty("tier")] public int? Tier;
     /// <summary>hunt, cas, strike, random, or a comma-separated list to pick from (unset: rolled; see AttackMissionChance).</summary>
     [JsonProperty("mission")] public string Mission;
+    /// <summary>Generated livery style: ace, split, racer, boss, bold-splinter, air-superiority, splinter, blotch, digital (unset: picked from the name).</summary>
+    [JsonProperty("liveryStyle")] public string LiveryStyle;
     [JsonProperty("aircraft")] public List<string> Aircraft;
     /// <summary>{"builtin": 2} or {"builtin": "name"}, {"appdata": "folder"}, {"workshop": 123}.</summary>
     /// <summary>One livery or a list, each for one jet (see Liveries).</summary>

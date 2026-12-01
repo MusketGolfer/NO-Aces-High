@@ -42,6 +42,7 @@ internal static class LiveryForge
         foreach (var o in Owned) if (o != null) UnityEngine.Object.Destroy(o);
         Owned.Clear();
         Made.Clear();
+        ShapeMissing.Clear(); // learned shapes stay (they are on disk too); "not on disk" is looked at again
     }
 
     /// <summary>Once a second: aces of the live encounter (host) or its copy (client) that have not been dressed yet.</summary>
@@ -49,16 +50,88 @@ internal static class LiveryForge
     {
         if (!Plugin.GeneratedLiveries.Value || Time.unscaledTime < _nextScan) return;
         _nextScan = Time.unscaledTime + 1f;
-        var enc = Encounters.Current ?? NetSync.Mirror;
-        if (enc is not { Ended: false }) return;
-        if (enc.Def != null && enc.Def.Livery != null) return; // the squadron chose its own livery
-        foreach (var m in enc.Members)
+        var flights = Encounters.Live.ToList();
+        if (flights.Count == 0 && NetSync.Mirror is { Ended: false } mirror) flights.Add(mirror);
+        foreach (var enc in flights)
         {
-            var a = m.Aircraft;
-            if (a == null || a.disabled || Done.Contains(a)) continue;
-            Done.Add(a);
-            Plugin.Instance.StartCoroutine(Dress(a, enc));
+            if (enc.Def != null && enc.Def.Livery != null) continue; // the squadron chose its own livery
+            foreach (var m in enc.Members)
+            {
+                var a = m.Aircraft;
+                if (a == null || a.disabled || Done.Contains(a)) continue;
+                Done.Add(a);
+                Plugin.Instance.StartCoroutine(Dress(a, enc));
+            }
         }
+    }
+
+    // ---- shapes: each jet's livery map data, read once and kept on disk ----------------------------------
+
+    private static readonly Dictionary<string, LiveryShape> Shapes = new();
+    private static readonly HashSet<string> ShapeMissing = new();   // looked for this mission and not on disk
+    private static readonly HashSet<string> Capturing = new();
+    private static readonly Dictionary<string, System.Threading.Tasks.Task<LiveryShape>> Loading = new();
+
+    /// <summary>The jet's shape: from memory, else from disk on a worker thread; null while not known yet.</summary>
+    private static IEnumerator GetShape(string key, Action<LiveryShape> done)
+    {
+        if (Shapes.TryGetValue(key, out var known)) { done(known); yield break; }
+        if (ShapeMissing.Contains(key)) { done(null); yield break; }
+        if (!Loading.TryGetValue(key, out var task))
+        {
+            string path = LiveryShape.PathFor(key);
+            task = System.Threading.Tasks.Task.Run(() => { try { return LiveryShape.Load(path); } catch { return null; } });
+            Loading[key] = task;
+        }
+        while (!task.IsCompleted) yield return null;
+        Loading.Remove(key);
+        if (task.Result != null) Shapes[key] = task.Result; else ShapeMissing.Add(key);
+        done(task.Result);
+    }
+
+    /// <summary>
+    /// The first time a jet type flies here: its meshes are read back from the GPU (no stall), its stock livery's
+    /// detail taken, and both saved to disk off the main thread. That flight keeps its stock paint.
+    /// </summary>
+    private static IEnumerator Capture(Aircraft a, string key)
+    {
+        if (!Capturing.Add(key)) yield break;
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        var tris = new List<LiveryMap.Tri>();
+        var parts = new List<string>();
+        int problems = 0;
+        yield return LiveryMap.Collect(a, tris, parts, _ => problems++);
+        Texture baseTex = a != null ? BaseLivery(a) : null;
+        if (tris.Count == 0 || baseTex == null) { Plugin.Log.LogWarning($"Generated livery: could not read the shape of {key} ({problems} mesh problems)."); yield break; }
+        const int size = 2048;
+        var rt = RenderTexture.GetTemporary(size, size, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        Graphics.Blit(baseTex, rt);
+        var req = UnityEngine.Rendering.AsyncGPUReadback.Request(rt, 0, TextureFormat.RGBA32);
+        while (!req.done) yield return null;
+        RenderTexture.ReleaseTemporary(rt);
+        if (req.hasError) { Plugin.Log.LogWarning($"Generated livery: could not read the stock livery of {key}."); yield break; }
+        var basePx = req.GetData<Color32>().ToArray();
+        string path = LiveryShape.PathFor(key);
+        var job = System.Threading.Tasks.Task.Run(() =>
+        {
+            var shape = new LiveryShape { Tris = tris, Parts = parts.ToArray(), Detail = LiveryPaint.Detail(basePx, size), DetailSize = size };
+            // Where the emblem goes: where this livery carries its faction markings, else the classic spots.
+            var map = LiveryMap.Bake(tris, shape.Parts, size, 0);
+            shape.Spots = LiveryMarks.FindMarkings(basePx, map, shape.Detail);
+            shape.SpotsFound = shape.Spots.Count > 0;
+            LiveryMarks.Thin(shape.Spots, map);
+            LiveryMarks.AddMirrors(shape.Spots, map);
+            // The classic spots as well, where no marking was found near them (some liveries carry only a few).
+            foreach (var extra in LiveryMarks.DefaultSpots(map))
+                if (!shape.Spots.Any(s => (map.Position[s.Y * size + s.X] - map.Position[extra.Y * size + extra.X]).magnitude < 1.2f))
+                    shape.Spots.Add(extra);
+            try { shape.Save(path); } catch (Exception ex) { Plugin.Log.LogWarning($"Generated livery: could not save {path}: {ex.Message}"); }
+            return shape;
+        });
+        while (!job.IsCompleted) yield return null;
+        if (job.Result != null) { Shapes[key] = job.Result; ShapeMissing.Remove(key); }
+        Plugin.Log.LogInfo($"Generated livery: read the shape of {key} ({tris.Count} triangles, {parts.Count} parts) in {sw.ElapsedMilliseconds} ms; " +
+                           $"emblem spots: {job.Result?.Spots.Count ?? 0} ({(job.Result?.SpotsFound == true ? "where its markings are" : "the classic insignia spots")}); saved for next time.");
     }
 
     private static IEnumerator Dress(Aircraft a, ActiveEncounter enc)
@@ -72,27 +145,67 @@ internal static class LiveryForge
             yield return null;
         }
         if (a == null || a.disabled) yield break;
-        var baseTex = BaseLivery(a);
-        if (baseTex == null) { Plugin.Log.LogWarning($"Generated livery: {a.definition?.unitName} has no livery texture to start from."); yield break; }
 
-        string key = $"{a.definition?.unitName}|{baseTex.GetInstanceID()}|{ColorUtility.ToHtmlStringRGB(enc.Colour)}";
+        string jet = AirframeChecklist.Key(a.definition);
+        LiveryShape shape = null;
+        yield return GetShape(jet, s => shape = s);
+        if (shape == null)
+        {
+            // Never seen here before: learn its shape from this one (it keeps its stock paint this time).
+            if (BaseLivery(a) != null) Plugin.Instance.StartCoroutine(Capture(a, jet));
+            yield break;
+        }
+
+        string key = $"{jet}|{enc.SquadronName}|{ColorUtility.ToHtmlStringRGB(enc.Colour)}|{enc.Tier}";
         while (Making.Contains(key)) yield return null; // another ace of the flight is making it
         if (!Made.TryGetValue(key, out var livery) || livery == null)
         {
             Making.Add(key);
-            Texture2D result = null;
-            yield return Recolour(baseTex, enc.Colour, t => result = t);
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            int seed = Emblem.Seed(enc.SquadronName + "|" + jet);
+            var style = LiveryStyle.Pick(seed, enc.Colour, enc.Tier, enc.Def?.LiveryStyle);
+            // The squadron emblem's pixels, read back from the GPU (its texture is not CPU-readable).
+            Color32[] emblemPx = null;
+            const int emblemSize = 256;
+            // Generated emblems are painted in the background: wait for a real one, not the placeholder.
+            for (float ew = 0f; (enc.Emblem?.FrameAt(0f)?.width ?? 0) < 64 && enc.Emblem != null && ew < 6f; ew += Time.unscaledDeltaTime) yield return null;
+            var emblemTex = enc.Emblem?.FrameAt(0f);
+            if (emblemTex != null && emblemTex.width > 8)
+            {
+                var ert = RenderTexture.GetTemporary(emblemSize, emblemSize, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+                Graphics.Blit(emblemTex, ert);
+                var ereq = UnityEngine.Rendering.AsyncGPUReadback.Request(ert, 0, TextureFormat.RGBA32);
+                while (!ereq.done) yield return null;
+                RenderTexture.ReleaseTemporary(ert);
+                if (!ereq.hasError) emblemPx = ereq.GetData<Color32>().ToArray();
+            }
+            // The map, the paint, the emblems and the mip levels on a worker thread; only the upload is on the main thread.
+            var job = System.Threading.Tasks.Task.Run(() =>
+            {
+                var map = LiveryMap.Bake(shape.Tris, shape.Parts, shape.DetailSize, 0);
+                var px = LiveryPaint.Paint(map, null, shape.Detail, style);
+                LiveryMarks.Paint(px, map, shape.Spots, emblemPx, emblemSize);
+                return LiveryMarks.Mips(px, shape.DetailSize);
+            });
+            while (!job.IsCompleted) yield return null;
             Making.Remove(key);
-            if (result == null) yield break;
-            result.name = $"{enc.SquadronName} {a.definition?.unitName}";
-            Made[key] = result;
-            Owned.Add(result);
-            livery = result;
-            Plugin.Log.LogInfo($"Generated livery: {result.name} ({result.width}x{result.height}) in the squadron colour.");
+            if (job.IsFaulted || job.Result == null) { Plugin.Log.LogWarning($"Generated livery for {jet} failed: {job.Exception?.GetBaseException().Message}"); yield break; }
+            var levels = job.Result;
+            var tex = new Texture2D(shape.DetailSize, shape.DetailSize, TextureFormat.RGBA32, levels.Count, false) { name = $"{enc.SquadronName} {a.definition?.unitName} ({style.Name})" };
+            for (int m = 0; m < levels.Count; m++) tex.SetPixelData(levels[m], m);
+            tex.Apply(false, true);
+            Made[key] = tex;
+            Owned.Add(tex);
+            livery = tex;
+            string radii = string.Join("/", shape.Spots.Select(sp => sp.R.ToString("0")));
+            string emblemNote = emblemPx != null ? $"painted at {shape.Spots.Count} spot(s), radius {radii} texels" : "not ready (none painted)";
+            Plugin.Log.LogInfo($"Generated livery: {tex.name} in {sw.ElapsedMilliseconds} ms; emblem {emblemNote}.");
+            if (RecordMode.Requested) try { System.IO.File.WriteAllBytes(System.IO.Path.Combine(BepInEx.Paths.CachePath, "NOAcesHigh", "liveries", $"{jet}-generated.png"), ImageConversion.EncodeArrayToPNG(levels[1], UnityEngine.Experimental.Rendering.GraphicsFormat.R8G8B8A8_SRGB, (uint)(shape.DetailSize / 2), (uint)(shape.DetailSize / 2))); } catch { /* debug only */ }
         }
         if (a == null || a.disabled) yield break;
         Apply(a, livery);
-        try { AddTailEmblem(a, enc); }
+        // The emblem is painted where the markings were; the separate tail decal only for a jet with no spots (it cluttered the fins).
+        if (shape.Spots.Count == 0) try { AddTailEmblem(a, enc); }
         catch (Exception ex) { Plugin.Log.LogWarning($"Generated livery: tail emblem on {a.definition?.unitName} failed: {ex.Message}"); }
     }
 

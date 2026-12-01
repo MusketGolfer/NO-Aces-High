@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **Designed ace liveries** (settings, *GeneratedLiveries*). Squadrons without a livery of their own
+  get one designed for them instead of a tinted stock one:
+  - Mostly bold ace schemes: dark with coloured fins, wingtips and nose; two-tone splits; white racers with stripes
+    and chevrons; boss liveries in the squadron colour. Sometimes realistic camouflage: greys, splinter, blotch,
+    digital.
+  - Painted around the jet itself. The mod learns where each part of the texture sits on the aircraft (once per jet,
+    in the background, kept on disk), so stripes, fin flashes and camouflage land where they should, mirrored left and
+    right, over the jet's own panel lines.
+  - The squadron emblem is painted where the jet carries its faction markings (found on its stock livery, in pairs),
+    else in the classic insignia spots.
+  - 2048 pixels. The painting and mip levels are made on a worker thread, so a launch does not stutter for it. The
+    first flight of a jet type keeps its stock paint while the mod learns its shape.
+  - A squadron.json can pick its look: `"liveryStyle": "boss"` (and so on).
 - **Less stutter when aces launch.** The launch froze the game for 420-450 ms. Squadron emblems are now painted
   entirely off the main thread (that alone was 115 ms), and the flight spawns one aircraft a frame with the radio,
   music and intro set up a frame after the last; the worst frame is now 130-270 ms, most of it the game's own cost

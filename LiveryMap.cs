@@ -460,8 +460,89 @@ internal sealed class LiveryMap
         return n;
     }
 
-    /// <summary>Four photos of the aircraft (left, right, top, front) with the orbit camera.</summary>
-    internal static IEnumerator Photograph(Aircraft a, string folder, string name)
+    /// <summary>The livery texture copied off the GPU at the given size (test only: a synchronous read).</summary>
+    internal static Color32[] ReadLivery(Texture tex, int size)
+    {
+        var rt = RenderTexture.GetTemporary(size, size, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+        Graphics.Blit(tex, rt);
+        var prev = RenderTexture.active;
+        RenderTexture.active = rt;
+        var copy = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        copy.ReadPixels(new Rect(0, 0, size, size), 0, 0, false);
+        copy.Apply(false);
+        RenderTexture.active = prev;
+        RenderTexture.ReleaseTemporary(rt);
+        var px = copy.GetPixels32();
+        UnityEngine.Object.Destroy(copy);
+        return px;
+    }
+
+    /// <summary>
+    /// Record mode -noahLiveryGallery: each jet (or -noahOnly) in every style, two photos each, and how long the
+    /// painting took.
+    /// </summary>
+    internal static IEnumerator Gallery(Action<string> log, string outDir, string only)
+    {
+        var all = Encyclopedia.i.aircraft.Where(d => d != null && d.unitPrefab != null && !(d.unitName ?? "?").StartsWith("?") && !Helos.Is(d))
+            .Where(d => only.Length == 0 || only.Split(',').Any(o => o.Trim().Length > 0 && (d.unitName ?? "").IndexOf(o.Trim(), StringComparison.OrdinalIgnoreCase) >= 0))
+            .OrderBy(d => d.unitName).ToList();
+        FactionHQ hq = Factions.HQFor(Side.BDF) ?? FactionRegistry.GetAllHQs().FirstOrDefault(h => h != null);
+        string folder = Path.Combine(outDir, "livery-gallery");
+        Directory.CreateDirectory(folder);
+        string[] styles = { "ace", "split", "racer", "boss", "bold-splinter", "air-superiority", "splinter", "blotch", "digital" };
+        Color[] accents = { new(0.78f, 0.06f, 0.12f), new(0.95f, 0.6f, 0.1f), new(0.1f, 0.55f, 0.9f), new(0.55f, 0.1f, 0.12f), new(0.2f, 0.7f, 0.35f),
+                            new(0.85f, 0.75f, 0.2f), new(0.6f, 0.2f, 0.75f), new(0.9f, 0.25f, 0.2f), new(0.2f, 0.75f, 0.8f) };
+        int i = 0;
+        foreach (var def in all)
+        {
+            i++;
+            var pos = new GlobalPosition(-12000f + (i % 4) * 3000f, 6000f, 12000f + (i / 4) * 3000f);
+            var a = AceSpawner.SpawnPlain(def, hq, pos, Quaternion.identity, 200f, "Gallery");
+            if (a == null) { log($"livery gallery: {def.unitName}: spawn failed"); continue; }
+            float waited = 0f;
+            var lb = a.GetComponentInChildren<LiveryBehaviour>(true);
+            while (waited < 8f && (lb == null || lb.IsLoading || LiveryTexture(a) == null)) { waited += Time.unscaledDeltaTime; yield return null; }
+            var tex = LiveryTexture(a);
+            var tris = new List<Tri>();
+            var parts = new List<string>();
+            yield return Collect(a, tris, parts, null);
+            if (tris.Count == 0 || tex == null) { log($"livery gallery: {def.unitName}: nothing to paint"); continue; }
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var map = Bake(tris, parts.ToArray(), 1024, 0);
+            long bake = sw.ElapsedMilliseconds;
+            var basePx = ReadLivery(tex, 1024);
+            sw.Restart();
+            var detail = LiveryPaint.Detail(basePx, 1024);
+            long detailMs = sw.ElapsedMilliseconds;
+            string key = AirframeChecklist.Key(def);
+            var timings = new List<long>();
+            for (int k = 0; k < styles.Length; k++)
+            {
+                var style = LiveryStyle.Pick(Emblem.Seed(def.unitName + styles[k]), accents[k], 3, styles[k]);
+                sw.Restart();
+                var px = LiveryPaint.Paint(map, basePx, detail, style);
+                timings.Add(sw.ElapsedMilliseconds);
+                var paint = new Texture2D(1024, 1024, TextureFormat.RGBA32, true);
+                paint.SetPixels32(px);
+                paint.Apply(true, false);
+                SetLivery(a, paint);
+                yield return Photograph(a, folder, $"{key}-{k}-{styles[k]}", new[] { "left", "top" });
+                UnityEngine.Object.Destroy(paint);
+            }
+            log($"livery gallery: {def.unitName}: bake {bake} ms, detail {detailMs} ms, paint {string.Join("/", timings)} ms per style");
+            try
+            {
+                var objects = NuclearOption.Networking.NetworkManagerNuclearOption.i?.ServerObjectManager;
+                if (objects != null && a.Identity != null) objects.Destroy(a.Identity, true);
+                else UnityEngine.Object.Destroy(a.gameObject);
+            }
+            catch { /* gone */ }
+            yield return new WaitForSeconds(0.3f);
+        }
+    }
+
+    /// <summary>Photos of the aircraft with the orbit camera (left, right, top, below, or the views named).</summary>
+    internal static IEnumerator Photograph(Aircraft a, string folder, string name, string[] only = null)
     {
         var orbit = new LiveryProbe.OrbitCamera();
         var shot = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
@@ -474,6 +555,7 @@ internal sealed class LiveryMap
         };
         foreach (var (view, local) in views)
         {
+            if (only != null && !only.Contains(view)) continue;
             orbit.Target = a;
             orbit.Offset = local.normalized * span * 0.9f;
             for (int f = 0; f < 12; f++)
