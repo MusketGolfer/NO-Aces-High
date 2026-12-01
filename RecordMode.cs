@@ -59,6 +59,8 @@ internal static class RecordMode
         public float ForceKulbitWithin; // staged: the ace flies Staged when the bandit closes inside this range (metres)
         public Manoeuvre Staged = Manoeuvre.Kulbit;
         public bool BanditNoFlares;     // staged: the bandit carries no flares, so the shot lands
+        public bool OverSea;            // start over open sea (the first patch of sea found), AltitudeAgl above the water
+        public float KillBanditAfter;   // remove the bandit this many seconds in: what do the aces do with nothing left to fight?
     }
 
     private static readonly Scenario[] Scenarios =
@@ -101,6 +103,12 @@ internal static class RecordMode
                 Expect = "a gun-armed bandit 1.5 km behind: the ace should spoil the gun solution (break, jink or reverse) rather than fly straight" },
         new() { Name = "Six-2500", AceSpeed = 230f, BanditOffset = new Vector3(0f, 0f, -2500f), BanditYaw = 0f, BanditSpeed = 260f, Seconds = 40f, BanditGunsOnly = true,
                 Expect = "a gun-armed bandit 2.5 km behind and closing: the ace should not let it settle into a firing solution" },
+        new() { Name = "Sea-dive", OverSea = true, AltitudeAgl = 1500f, AceSpeed = 390f, BanditOffset = new Vector3(0f, -1430f, 2500f), BanditYaw = 0f,
+                BanditSpeed = 200f, Seconds = 30f, BanditGunsOnly = true,
+                Expect = "fast and high over the sea with a bandit skimming the water just ahead: the ace dives on it and must pull out, not fly into the sea" },
+        new() { Name = "Target-gone", Aces = 2, AceSpeed = 230f, BanditOffset = new Vector3(0f, 0f, 8000f), BanditYaw = 180f, BanditSpeed = 230f, Seconds = 45f,
+                KillBanditAfter = 4f,
+                Expect = "the bandit vanishes 4 s in; after the game's 15 s with no target the aces leave for the edge instead of trying to land and ejecting" },
         new() { Name = "Winchester-retreat", AceSpeed = 230f, BanditOffset = new Vector3(0f, 0f, -2500f), BanditYaw = 0f, BanditSpeed = 250f, Seconds = 15f, EmptyWeapons = true,
                 Expect = "winchester call and a run for the edge" },
         // Staged for film: a Revoker closing on the ace's tail low over the ground; the ace Kulbits as it closes, the
@@ -566,6 +574,26 @@ internal static class RecordMode
             Log(outDir, $"terrain: x {s.i * step:0}, z {s.j * step:0}: relief {s.relief:0} m within 4 km, mean ground {s.mean:0} m, here {h[s.i + half, s.j + half]:0} m");
     }
 
+    /// <summary>A point with sea (ground at or below the water) for 4 km all round it.</summary>
+    private static bool TryFindSea(out GlobalPosition at)
+    {
+        at = default;
+        for (float r = 0f; r <= 80000f; r += 4000f)
+            for (float x = -r; x <= r; x += 4000f)
+                for (float z = -r; z <= r; z += 4000f)
+                {
+                    if (Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) < r) continue; // only the ring at this distance
+                    bool sea = true;
+                    for (int i = -1; i <= 1 && sea; i++)
+                        for (int j = -1; j <= 1 && sea; j++)
+                            if (GroundBelow(new GlobalPosition(x + i * 4000f, 0f, z + j * 4000f)) > 1f) sea = false;
+                    if (!sea) continue;
+                    at = new GlobalPosition(x, 3000f, z);
+                    return true;
+                }
+        return false;
+    }
+
     private static float GroundBelow(GlobalPosition at)
     {
         var top = new GlobalPosition(at.x, 15000f, at.z).ToLocalPosition();
@@ -583,6 +611,7 @@ internal static class RecordMode
         string clip = $"{index:00}-{sc.Name}" + (tierOverride == 0 ? "-baseline" : tierOverride > 0 ? $"-tier{tierOverride}" : "");
         HideUi();
         int defencesBefore = PostStall.DefencesFlown, attacksBefore = PostStall.AttacksFlown, huntsBefore = PostStall.HuntsFlown, ripostesBefore = PostStall.RipostesFired;
+        int pullUpsBefore = PostStall.PullUps;
         int masksBefore = TerrainTactics.MaskRuns, hiddenBefore = TerrainTactics.MaskHidden, baitsBefore = PostStall.BaitsFlown, baitKillsBefore = PostStall.BaitKills;
 
         // The ace, somewhere different each time near the middle of the map, at about 4 km.
@@ -596,6 +625,11 @@ internal static class RecordMode
             Formation = "echelonright",
         };
         var anchor = sc.At.HasValue ? new GlobalPosition(sc.At.Value.x, 3000f, sc.At.Value.y) : new GlobalPosition(index * 5000f - 12000f, 3000f, index * 3500f - 9000f);
+        if (sc.OverSea)
+        {
+            if (TryFindSea(out var sea)) anchor = sea;
+            else Log(outDir, $"{clip}: no open sea found, starting over land");
+        }
         if (sc.AltitudeAgl > 0f)
         {
             float ground = Mathf.Max(0f, GroundBelow(anchor)); // over the sea the ray finds the seabed
@@ -731,12 +765,25 @@ internal static class RecordMode
         clipStart = Time.time;
         bool forcedKulbit = false, stagedShot = false;
         float closestPass = float.MaxValue, lowestAlt = float.MaxValue;
+        bool banditRemoved = false;
+        float lowestAny = float.MaxValue;
         AudioCapture.Begin(Path.Combine(frames, "audio.wav"));
         while (frame < total)
         {
             EnsureCamera();
             if (frame % 60 == 0) HideUi();
             bool aceUp = _ace != null && !_ace.disabled;
+            if (aceUp && _ace.radarAlt < lowestAlt) lowestAlt = _ace.radarAlt;
+            foreach (var m in enc?.Members ?? new List<AceMember>())
+                if (m.Aircraft != null && !m.Aircraft.disabled && m.Aircraft.radarAlt < lowestAny) lowestAny = m.Aircraft.radarAlt;
+            if (sc.KillBanditAfter > 0f && !banditRemoved && frame >= sc.KillBanditAfter * Fps)
+            {
+                banditRemoved = true;
+                Log(outDir, $"{clip}: bandit removed at t={frame / (float)Fps:0.0}s");
+                Encounters.TestTarget = null;
+                Despawn(_bandit);
+                _bandit = null;
+            }
             if (sc.ForceKulbitWithin > 0f && !forcedKulbit && aceUp && _bandit != null && !_bandit.disabled &&
                 Vector3.Distance(_ace.transform.position, _bandit.transform.position) < sc.ForceKulbitWithin)
             {
@@ -748,7 +795,6 @@ internal static class RecordMode
             {
                 float sep = Vector3.Distance(_ace.transform.position, _bandit.transform.position);
                 if (forcedKulbit && sep < closestPass) closestPass = sep;
-                if (_ace.radarAlt < lowestAlt) lowestAlt = _ace.radarAlt;
                 // Staged shot: as the flipping nose crosses the bandit, an IR missile into it.
                 if (sc.BanditNoFlares && forcedKulbit && !stagedShot && sep > 350f && sep < 1500f &&
                     Vector3.Angle(_ace.transform.forward, _bandit.transform.position - _ace.transform.position) < 35f && PostStall.Describe(_ace).Contains("Kulbit"))
@@ -848,6 +894,23 @@ internal static class RecordMode
         foreach (var (part, handler) in hooked) if (part != null) part.onApplyDamage -= handler;
 
         PostStall.StagingHold = false;
+        {
+            var states = new List<string>();
+            foreach (var m in enc?.Members ?? new List<AceMember>())
+            {
+                var ac = m.Aircraft;
+                string st;
+                try
+                {
+                    var pl = ac != null && ac.pilots != null && ac.pilots.Length > 0 ? ac.pilots[0] : null;
+                    st = ac == null ? "gone" : pl == null ? "no pilot" : pl.ejected ? "EJECTED" : pl.dead ? "dead" : ac.disabled ? "down" :
+                         $"{pl.currentState?.GetType().Name ?? "no AI state"}{(Encounters.IsEgressing(ac) ? ", egressing" : "")}, {ac.radarAlt:0} m";
+                }
+                catch { st = "?"; }
+                states.Add($"{m.Callsign}: {st}");
+            }
+            Log(outDir, $"{clip}: at the end {string.Join("; ", states)}. Lowest the lead got: {lowestAlt:0} m, any ace {lowestAny:0} m; ground-rush pull-ups {PostStall.PullUps - pullUpsBefore}.");
+        }
         if (forcedKulbit) Log(outDir, $"{clip}: closest pass after the {sc.Staged} {closestPass:0} m; ace lowest {lowestAlt:0} m above the ground");
         Log(outDir, $"{clip} RESULT: {(lostAt ?? "lead survived")}, aces alive {(enc != null ? enc.AliveCount : _ace != null && !_ace.disabled ? 1 : 0)}/{(enc != null ? enc.Members.Count : 1)}; offensive manoeuvres {PostStall.AttacksFlown - attacksBefore}, " +
                     $"defensive {PostStall.DefencesFlown - defencesBefore}, hunts {PostStall.HuntsFlown - huntsBefore}, ripostes {PostStall.RipostesFired - ripostesBefore}; missiles fired at the ace {missiles.Count}; " +

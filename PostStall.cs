@@ -19,6 +19,7 @@ internal enum Manoeuvre
     Jink,
     Bait,
     Zoom,
+    PullUp,
 }
 
 /// <summary>
@@ -130,7 +131,10 @@ internal static class PostStall
             // Jets built to point past 90 deg (a profile with an AoA limit of 90 or more, like the PW-Mk1) do it outside
             // the manoeuvres too, so for them the "flying backwards" rule never applies.
             bool pointer = Encounters.IsAce(a) && AirframeProfiles.For(a) is { AlphaLimit: >= 90f };
-            if (!IsManoeuvring(a) && !pointer) return true;
+            // Aces never bail out of an intact jet for flying backwards: a tail-slide just after a post-stall
+            // manoeuvre, or a high-alpha moment under the stock AI, is something they fly out of.
+            bool ace = Encounters.IsAce(a) || Encounters.IsEgressing(a) || Encounters.IsRetreating(a);
+            if (!IsManoeuvring(a) && !pointer && !ace) return true;
             if (a.partDamageTracker != null && a.partDamageTracker.GetDetachedRatio() > 0.12f) return true;
             return a.radarAlt < 40f; // near the ground the stock checks stand
         }
@@ -187,10 +191,23 @@ internal static class PostStall
             }
             if (!running && (!Plugin.PostStall.Value || !Encounters.IsAce(a))) return;
 
+            // Ground rush, checked every step whatever is flying the ace (a manoeuvre, the hunt, the stock AI): too
+            // steep and fast for the height left. Pull up now, wings level, before anything else.
+            if (Encounters.IsAce(a) && !(running && run.Kind == Manoeuvre.PullUp && run.Phase < Recover) && AceFlight.GroundRush(a, out float needed))
+            {
+                if (running && run.Phase < Recover)
+                    Plugin.Log.LogInfo($"{Callsign(a)}: {run.Kind} broken off: ground rush.");
+                Begin(a, Manoeuvre.PullUp, null, AirframeChecklist.IsPostStallCapable(a.definition), false, a,
+                      $"{a.radarAlt:0} m above the ground or sea, pull-out needs about {needed:0} m");
+                if (Active.TryGetValue(a, out var pu)) pu.FlaresLeft = 0;
+                PullUps++;
+                running = Active.TryGetValue(a, out run);
+            }
+
             // Look for threats a few times a second. Survival first: a missile cuts into any offensive manoeuvre or a
             // recovery; only a defensive manoeuvre already under way is left to finish.
             float now = Time.time;
-            if ((!running || !run.Defensive || run.Phase >= Recover) && (!NextCheck.TryGetValue(a, out var next) || now >= next))
+            if ((!running || !run.Defensive || run.Phase >= Recover) && !TooFast(a) && (!NextCheck.TryGetValue(a, out var next) || now >= next))
             {
                 NextCheck[a] = now + CheckInterval;
                 if (TryDefend(a) || TryGunsDefence(a) || !running && TryTrigger(a))
@@ -429,7 +446,7 @@ internal static class PostStall
     }
 
     /// <summary>Testing counters: ridge baits flown, and pursuers lost to the ground during one.</summary>
-    internal static int BaitsFlown, BaitKills;
+    internal static int BaitsFlown, BaitKills, PullUps;
 
     /// <summary>
     /// The ridge bait: tier 3 and up, under 450 m above the ground, a pursuer inside 1.5 km behind and pointing, a jet
@@ -840,6 +857,20 @@ internal static class PostStall
         }
     }
 
+    /// <summary>
+    /// Dynamic pressure past that of 1,080 km/h at sea level. Worked hard there (a hunt at 1,300-1,400 km/h low over
+    /// the sea), jets depart: the fly-by-wire runs out of elevator against the pitch-up, and the load kills the pilot or
+    /// sheds the wings, where the stock AI flies the same dive gently and lives. No manoeuvres there (the emergency
+    /// pull-up excepted): the stock AI flies, under the aces' g caps.
+    /// </summary>
+    internal static bool TooFast(Aircraft a)
+    {
+        if (a == null || a.rb == null || FlightTest.IsSubject(a)) return false;
+        float v = a.rb.velocity.magnitude;
+        float rho = a.airDensity > 0f ? a.airDensity : 1.225f;
+        return 0.5f * rho * v * v > 0.5f * 1.225f * 300f * 300f;
+    }
+
     private static void Begin(Aircraft a, Manoeuvre m, Aircraft target, bool vectoring, bool forced, Unit threat = null, string why = null)
     {
         float now = Time.time;
@@ -904,10 +935,15 @@ internal static class PostStall
         // Breaks and notches are level-flight defences and may be flown low; everything else aborts below the floor.
         bool lowOk = run.Kind is Manoeuvre.Break or Manoeuvre.Notch or Manoeuvre.Jink or Manoeuvre.Bait;
         // The bait runs at a ridge on purpose; once it is pulling up it finishes the pull (the recovery climbs too gently).
-        float abortFloor = run.Kind == Manoeuvre.Bait ? (run.Phase == 1 ? 0f : 40f) : lowOk ? 150f : AbortAltitude;
+        float abortFloor = run.Kind == Manoeuvre.PullUp ? 0f : run.Kind == Manoeuvre.Bait ? (run.Phase == 1 ? 0f : 40f) : lowOk ? 150f : AbortAltitude;
         if (run.Phase < Recover && a.radarAlt < abortFloor)
         {
             Plugin.Log.LogInfo($"{Callsign(a)}: {run.Kind} aborted below {abortFloor:0} m.");
+            NextPhase(run, Recover);
+        }
+        else if (run.Phase < Recover && run.Kind != Manoeuvre.PullUp && TooFast(a))
+        {
+            Plugin.Log.LogInfo($"{Callsign(a)}: {run.Kind} handed back at {speed * 3.6f:0} km/h, {a.radarAlt:0} m: too fast in thick air.");
             NextPhase(run, Recover);
         }
 
@@ -1128,6 +1164,38 @@ internal static class PostStall
                 float pathAtFace = a.transform.position.y + Mathf.Tan(gamma) * Mathf.Max(faceDist, 0f);
                 if (a.transform.position.y > run.RidgeCrest + 40f && vel.y > 0f || pathAtFace > run.RidgeCrest + 80f && gamma > 0.2f || t > 6f)
                     NextPhase(run, Recover);
+                break;
+            }
+
+            // PullUp: ground rush --------------------------------------------------------------------------
+            // Roll the lift vector up (toward the sky) and pull as hard as the wings take, power off when very fast,
+            // until climbing again.
+            case (Manoeuvre.PullUp, 0):
+            {
+                Vector3 skyUp = Vector3.up - fwd * Vector3.Dot(Vector3.up, fwd);
+                if (skyUp.sqrMagnitude < 1e-3f) skyUp = up;
+                skyUp.Normalize();
+                Vector3 rollP = Turn(up, skyUp, 5f, 5f);
+                rollP = fwd * Vector3.Dot(rollP, fwd);
+                float misalignP = Vector3.Angle(up, skyUp);
+                // The structure governor in the fly-by-wire still caps the g; here only an almost-broken airframe eases.
+                float pullP = AceFlight.StressOf(a) > 0.92f ? 0.6f : 1f;
+                // Fly the wing at its best lift, about 18 deg AoA: pulling past the stall only sinks (slow, a full
+                // pitch-rate demand stalls the wing and the jet mushes into the sea at 1 g). Past it, ease off.
+                Vector3 lvP = tr.InverseTransformDirection(vel);
+                float aoaP = Mathf.Atan2(-lvP.y, Mathf.Max(lvP.z, 1f)) * Mathf.Rad2Deg;
+                float alphaGate = Mathf.Clamp((18f - aoaP) / 8f, -0.4f, 1f);
+                omega = rollP + tr.right * (-2.6f * pullP * alphaGate * (misalignP > 100f ? 0.3f : 1f));
+                throttle = speed > 900f / 3.6f ? 0f : 1f;
+                if (Mathf.FloorToInt(t * 2f) != Mathf.FloorToInt((t - Time.fixedDeltaTime) * 2f))
+                    Plugin.Log.LogInfo($"{Callsign(a)}: pulling up, t={t:0.0}s, {a.radarAlt:0} m, {speed * 3.6f:0} km/h, " +
+                                       $"{Mathf.Asin(Mathf.Clamp(-vel.y / Mathf.Max(speed, 1f), -1f, 1f)) * Mathf.Rad2Deg:0} deg down, bank off level {misalignP:0} deg, " +
+                                       $"{a.gForce:0.0} g (allowed {AceFlight.RushG(a):0.0}), AoA {aoaP:0} deg.");
+                if (vel.y > 5f && t > 0.5f || t > 10f)
+                {
+                    Plugin.Log.LogInfo($"{Callsign(a)}: pulled out at {a.radarAlt:0} m, {speed * 3.6f:0} km/h after {t:0.0} s.");
+                    NextPhase(run, Recover);
+                }
                 break;
             }
 
@@ -1627,15 +1695,30 @@ internal static class PostStall
         {
             Vector3 lv = tr.InverseTransformDirection(a.rb.velocity);
             float aoa = Mathf.Abs(Mathf.Atan2(-lv.y, lv.z) * Mathf.Rad2Deg);
-            if (aoa < 25f)
+            // Fast, any AoA is a big load (42 deg at 1,300 km/h is 30 g: enough to kill the pilot outright).
+            if (aoa < 25f || a.rb.velocity.magnitude > 170f)
             {
-                float maxRate = AceFlight.SafeG(a) * 9.81f / Mathf.Max(a.rb.velocity.magnitude, 40f);
+                // Pulling out of a dive at the ground: the ground-rush g, not the everyday margin.
+                bool rush = Active.TryGetValue(a, out var pr) && pr.Kind == Manoeuvre.PullUp && pr.Phase < Recover;
+                float maxRate = (rush ? AceFlight.RushG(a) : AceFlight.SafeG(a)) * 9.81f / Mathf.Max(a.rb.velocity.magnitude, 40f);
                 target.x = Mathf.Clamp(target.x, -maxRate, maxRate);
             }
         }
+        // Fast, rudder and roll rate are dangerous: full rudder at 1,300 km/h is a huge sideslip, and with a 600 deg/s
+        // roll that departs a Revoker (inertia coupling) where the stock AI flies the same dive without trouble. Above
+        // about 610 km/h the rudder's authority falls with dynamic pressure and the roll rate asked for with speed.
+        float fast = a.rb != null ? a.rb.velocity.magnitude : 0f;
+        float yawAuthority = 1f, rollMax = 5f;
+        if (fast > 170f && !FlightTest.IsSubject(a))
+        {
+            yawAuthority = Mathf.Max(0.15f, (170f / fast) * (170f / fast));
+            rollMax = 5f * Mathf.Clamp(170f / fast, 0.35f, 1f);
+            target.y *= yawAuthority;
+            target.z = Mathf.Clamp(target.z, -rollMax, rollMax);
+        }
         Vector3 rate = tr.InverseTransformDirection(rb.angularVelocity);
         float pitch = Mathf.Clamp(-3f * (rate.x - target.x), -1f, 1f);
-        float yaw = Mathf.Clamp(-3f * (rate.y - target.y), -1f, 1f);
+        float yaw = Mathf.Clamp(-3f * (rate.y - target.y), -yawAuthority, yawAuthority);
         float rollCmd = Mathf.Clamp(1.2f * (rate.z - target.z), -1f, 1f);
         inputs.pitch = Mathf.Lerp(inputs.pitch, pitch, k);
         inputs.yaw = Mathf.Lerp(inputs.yaw, yaw, k);

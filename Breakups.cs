@@ -44,6 +44,22 @@ internal static class Breakups
 
     private static readonly Dictionary<Aircraft, float> LastLog = new();
 
+    /// <summary>Body rates (deg/s), stick, height and dive angle at the moment of a breakup.</summary>
+    private static string Motion(Aircraft a)
+    {
+        try
+        {
+            var rb = a.CockpitRB() ?? a.rb;
+            Vector3 w = rb.transform.InverseTransformDirection(rb.angularVelocity) * Mathf.Rad2Deg;
+            var inp = a.GetInputs();
+            Vector3 v = a.rb.velocity;
+            float dive = Mathf.Asin(Mathf.Clamp(-v.y / Mathf.Max(v.magnitude, 1f), -1f, 1f)) * Mathf.Rad2Deg;
+            return $"rates pitch {w.x:0} roll {w.z:0} yaw {w.y:0} deg/s, stick pitch {inp.pitch:0.00} roll {inp.roll:0.00} yaw {inp.yaw:0.00}, " +
+                   $"{a.radarAlt:0} m up, {dive:0} deg {(dive >= 0f ? "down" : "up")}";
+        }
+        catch { return "motion unknown"; }
+    }
+
     private static void DetachPrefix(UnitPart __instance)
     {
         try
@@ -58,7 +74,7 @@ internal static class Breakups
             Plugin.Log.LogInfo($"Breakup: {(player ? "player" : "ace")} {a.definition?.unitName} lost {__instance.name} at {a.gForce:0.0} g, " +
                                $"{a.speed * 3.6f:0} km/h, joint stress {AceFlight.StressOf(a):P0}, {(a.simplePhysics ? "single-body" : "jointed")} physics, " +
                                $"hp {__instance.hitPoints:0}{(IntroDirector.Playing ? ", during the intro" : "")}{(Time.unscaledTime < _freezeUntil ? " (physics switches frozen)" : "")}, " +
-                               $"flying {PostStall.Describe(a)}.");
+                               $"flying {PostStall.Describe(a)}; {Motion(a)}.");
         }
         catch { /* logging only */ }
     }

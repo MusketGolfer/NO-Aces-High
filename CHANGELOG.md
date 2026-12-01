@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **Fix: aces ejecting for no reason.** With nothing left to fight (say, after shooting you down), the game sends an
+  AI pilot home to land after 15 s, and if no airbase can take its jet the pilot simply ejects. Aces now leave for
+  the map edge instead of trying to land. Aces also no longer eject from an intact jet for "flying backwards" (a
+  tail-slide after a post-stall manoeuvre); losing a wing or going into the sea still counts.
+- **Fix: aces flying into the sea or the ground.**
+  - An ace diving at the ground too steep and fast to pull out in time now pulls up wings-level with nearly all the
+    g its airframe takes, whatever it was doing. Before, the everyday g cap held it to a gentle pull.
+  - With no target, the game's AI flies at a point on the ground (the nearest objective or airbase), which at speed
+    is a dive at the deck. Aces now hold at least 1,000 m above the ground until they have something to fight.
+  - Very fast in thick air (past about 1,080 km/h at sea level), aces no longer fly their own manoeuvres. Worked hard
+    at 1,300 km/h low over the sea, jets departed: the load killed the pilot or tore the wings off. Rudder and roll
+    rate are also toned down above about 610 km/h, and the high-speed g cap now holds at any angle of attack.
+- **Breakup log lines** now include the jet's body rates, stick, height and dive angle.
 - **Guns defence.** An ace with someone behind it and aiming now does something about it. It breaks hard across
   their line of fire, then (tier 2 and up) jinks in rolling reversals so the aim never settles, chopping the power
   to force an overshoot when they close fast. Reaction time drops with the tier. Before, aces at any tier often flew

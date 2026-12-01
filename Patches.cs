@@ -27,6 +27,9 @@ internal static class Patches
         Patch(harmony, "ace egress and formation steering",
             AccessTools.Method(typeof(AIPilotCombatModes), "RunAttackMode"),
             prefix: nameof(RunAttackModePrefix), postfix: nameof(RunAttackModePostfix));
+        Patch(harmony, "aces leave instead of landing (no ejecting for want of a runway)",
+            AccessTools.Method(typeof(Pilot), nameof(Pilot.SwitchState)),
+            prefix: nameof(SwitchStatePrefix));
         Patch(harmony, "formation: no dive on a radar lock",
             AccessTools.Method(typeof(AIPilotCombatModes), "RunEvadeMode"),
             prefix: nameof(RunEvadeModePrefix), postfix: nameof(RunEvadeModePostfix));
@@ -217,16 +220,55 @@ internal static class Patches
     /// the target height to 10 m on a lock alone. With a missile actually in the air the formation breaks anyway
     /// and the evasion runs as normal.
     /// </summary>
+    /// <summary>An airborne ace is never switched into the game's landing state; it leaves instead (Encounters.RefuseLanding).</summary>
+    private static bool SwitchStatePrefix(Pilot __instance, PilotBaseState state)
+    {
+        try
+        {
+            if (state is not AIPilotLandingState || __instance == null) return true;
+            return !Encounters.RefuseLanding(__instance.aircraft);
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.LogWarning("Ace landing check failed: " + ex.Message);
+            return true;
+        }
+    }
+
     /// <summary>Terrain masking also beats the stock missile evasion's course (its countermeasures still run).</summary>
+    private static readonly FieldInfo AttackModeField = AccessTools.Field(typeof(AIPilotCombatModes), "attackMode");
+    private static readonly FieldInfo MissileAlertsField = AccessTools.Field(typeof(AIPilotCombatModes), "missileAlerts");
+
+    private static float Nz(float y) => float.IsNaN(y) ? float.MinValue : y;
+
+    /// <summary>The stock AI is in its "no target" mode with no missile to dodge.</summary>
+    private static bool IsNoTarget(AIPilotCombatModes ai)
+    {
+        if (AttackModeField?.GetValue(ai)?.ToString() != "NoTarget") return false;
+        return !(MissileAlertsField?.GetValue(ai) is System.Collections.ICollection alerts && alerts.Count > 0);
+    }
+
     private static void RunEvadeModePostfix(AIPilotCombatModes __instance, ref GlobalPosition evadeDestination)
     {
         try
         {
-            if (TerrainTactics.TryGetSteer(StateAircraft(__instance), out var cover, out float h))
+            var a = StateAircraft(__instance);
+            if (TerrainTactics.TryGetSteer(a, out var cover, out float h))
             {
                 evadeDestination = cover;
                 FollowTerrain(__instance) = true;
                 TargetHeight(__instance) = h;
+            }
+            else if (a != null && Encounters.IsAce(a) && !Encounters.IsEgressing(a) && IsNoTarget(__instance))
+            {
+                // With nothing to fight the stock AI flies at a point on the ground (the nearest objective or
+                // airbase), which at speed is a steep dive at the ground or the sea. Aces hold their height instead,
+                // at least 1,000 m above the ground under them and at the point.
+                Vector3 d = evadeDestination.ToLocalPosition();
+                float ground = Mathf.Max(Datum.LocalSeaY, Nz(TerrainTactics.GroundY(a.transform.position)), Nz(TerrainTactics.GroundY(d)));
+                d.y = Mathf.Max(a.transform.position.y, ground + 1000f);
+                evadeDestination = d.ToGlobalPosition();
+                FollowTerrain(__instance) = false;
             }
         }
         catch { /* steering only */ }

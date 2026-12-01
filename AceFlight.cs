@@ -95,16 +95,16 @@ internal static class AceFlight
             }
             // The stock limit is no guarantee either: a Compass allows 8 g but sheds its wings near 4.5 g at 950 km/h.
             // Whoever is flying (the stock AI or ours), an ace never asks for more than the airframe takes at this speed.
-            // Heading for the ground (under 8 s to impact), it may use most of what the wings take: losing a wing
-            // and hitting the ground both end the same way, but a hard pull usually saves it.
+            // Heading for the ground or the sea with too little room to pull out (GroundRush): use nearly all the
+            // wings take. Losing a wing and hitting the ground end the same way, but a hard pull usually saves it.
+            bool groundRush = GroundRush(aircraft, out _);
             if (s != null && s.BreakAt(aircraft.speed) > 0f)
             {
-                float sink = aircraft.rb != null ? -aircraft.rb.velocity.y : 0f;
-                bool groundRush = sink > 1f && aircraft.radarAlt / sink < 8f;
-                float margin = groundRush ? 0.9f : StructureMargin;
-                g = Mathf.Min(g, Mathf.Max(groundRush ? 4f : MinG, s.BreakAt(aircraft.speed) * margin));
+                float margin = groundRush ? 0.95f : StructureMargin;
+                g = Mathf.Min(g, Mathf.Max(groundRush ? 5f : MinG, s.BreakAt(aircraft.speed) * margin));
+                if (groundRush) g = Mathf.Max(g, Mathf.Min(stock, 9f)); // never less than the stock limit allows
             }
-            if (s != null && s.Stress > Emergency && aircraft.gForce > 1f)
+            if (s != null && s.Stress > (groundRush ? 0.92f : Emergency) && aircraft.gForce > 1f)
             {
                 // Close to breaking: ask for less than it is pulling now.
                 g = Mathf.Min(g, Mathf.Max(2f, aircraft.gForce * (Emergency * 0.85f) / s.Stress));
@@ -119,6 +119,55 @@ internal static class AceFlight
         {
             Plugin.Log.LogWarning("Ace limiter override failed: " + ex.Message);
         }
+    }
+
+    /// <summary>
+    /// Diving with too little height left to pull out: the pull-out from the present dive angle at the g the airframe
+    /// takes here (95% of its break g, 4-12 g), plus a second of reaction, needs more than two thirds of the height
+    /// above the ground or sea. (The old rule, under 8 s to impact, came far too late at 1,400 km/h, where a pull-out
+    /// takes kilometres: aces hunting a low target flew into the sea.)
+    /// </summary>
+    /// <summary>
+    /// The g an ace may use pulling out of a dive at the ground or the sea: nearly all the wings take (95% of the
+    /// estimated break g, at least 5 g, at most 9 g), easing only once a joint is past 92% of its break load.
+    /// </summary>
+    /// <summary>The fly-by-wire's own g limit (what full stick asks for), or 0 without fly-by-wire.</summary>
+    internal static float FbwG(Aircraft a)
+    {
+        try
+        {
+            var fbw = a?.GetControlsFilter()?.GetFlyByWire();
+            return fbw != null && fbw.Enabled ? GLimit(fbw) : 0f;
+        }
+        catch { return 0f; }
+    }
+
+    internal static float RushG(Aircraft a)
+    {
+        float g = 9f;
+        if (a != null && Structures.TryGetValue(a, out var s))
+        {
+            float br = s.BreakAt(a.speed);
+            if (br > 0f) g = Mathf.Min(g, Mathf.Max(5f, br * 0.95f));
+            if (s.Stress > 0.92f) g *= 0.75f;
+        }
+        return Mathf.Max(4f, g);
+    }
+
+    internal static bool GroundRush(Aircraft a, out float need)
+    {
+        need = 0f;
+        if (a == null || a.rb == null) return false;
+        Vector3 v = a.rb.velocity;
+        float speed = v.magnitude;
+        if (speed < 50f) return false;
+        float gamma = Mathf.Asin(Mathf.Clamp(-v.y / speed, -1f, 1f)); // dive angle, + = nose down
+        if (gamma < 2f * Mathf.Deg2Rad) return false;
+        // Plan on 85% of what the pull-up may use: the jet takes a moment to reach it.
+        float n = Mathf.Clamp(RushG(a) * 0.85f, 4f, 12f);
+        float r = speed * speed / (Mathf.Max(n - Mathf.Cos(gamma), 1f) * 9.81f);
+        need = r * (1f - Mathf.Cos(gamma)) + speed * Mathf.Sin(gamma) * 1f;
+        return a.radarAlt < need * 1.5f + 50f;
     }
 
     // ---- Structure ----------------------------------------------------------------------------------

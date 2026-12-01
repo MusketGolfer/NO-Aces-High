@@ -1004,9 +1004,40 @@ internal static class Encounters
         Retreated.Add(aircraft);
         _lastTargetHQ = enc.TargetHQ;
         Plugin.Log.LogInfo($"{member.Callsign} of {enc.SquadronName} retreating: {why}.");
-        Chatter.Say(enc, lineKey, member, 0.3f);
+        if (lineKey != null) Chatter.Say(enc, lineKey, member, 0.3f);
         if (enc.Members.All(m => !m.Alive || m.Aircraft == null || !AceAircraft.Contains(m.Aircraft)))
             End(enc, "withdraw");
+    }
+
+    /// <summary>
+    /// The game's AI wants to land an airborne ace: after 15 s with no target, or short of fuel. It then looks for a
+    /// friendly runway that takes the jet, and with none (no base near, runways too short for a big modded jet) it
+    /// ejects the pilot and drops the aircraft: aces bailed out of healthy jets just after shooting the player down.
+    /// Instead an ace leaves the way Aces High aces do: a fighting one retreats (bingo if short of fuel, quietly
+    /// otherwise), one already leaving keeps going, and one left over after its encounter ended starts for the edge.
+    /// Returns true when the landing should be refused.
+    /// </summary>
+    internal static bool RefuseLanding(Aircraft aircraft)
+    {
+        if (aircraft == null || aircraft.disabled || aircraft.radarAlt < 20f) return false;
+        bool ours = AceAircraft.Contains(aircraft) || Egressing.ContainsKey(aircraft) || Retreated.Contains(aircraft) || TestAces.ContainsKey(aircraft);
+        if (!ours) return false;
+        if (Egressing.ContainsKey(aircraft)) return true;
+        bool lowFuel = false;
+        try { lowFuel = aircraft.GetFuelLevel() < 0.25f; } catch { /* unknown */ }
+        string why = lowFuel ? "low on fuel" : "nothing left to fight";
+        RetreatMember(aircraft, lowFuel ? "bingo" : null, why + " (instead of landing)");
+        if (!Egressing.ContainsKey(aircraft))
+        {
+            // Not a member of a live encounter (it ended): send it off on its own.
+            Aircraft from = Session.LocalAircraft;
+            var group = new EgressGroup { Kind = FormationKind.EchelonRight, Direction = ExitDirection(aircraft, from), Formed = true };
+            group.Order.Add(aircraft);
+            Egressing[aircraft] = new EgressInfo { Group = group, Start = Time.time, Callsign = aircraft.unitName };
+            Retreated.Add(aircraft);
+            Plugin.Log.LogInfo($"{aircraft.unitName}: leaving for the map edge, {why}, instead of landing.");
+        }
+        return true;
     }
 
     private static FactionHQ _lastTargetHQ;

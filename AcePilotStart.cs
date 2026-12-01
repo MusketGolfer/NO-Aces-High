@@ -37,7 +37,7 @@ internal static class AcePilotStart
         {
             if (a == null || a.disabled || !a.IsServer || a.Player != null || Tried.Contains(a)) continue;
             var pilot = a.pilots != null && a.pilots.Length > 0 ? a.pilots[0] : null;
-            if (pilot == null || pilot.currentState != null || pilot.dead || a.NetworkHQ == null)
+            if (pilot == null || pilot.currentState != null || pilot.dead || pilot.ejected || a.radarAlt < 5f || a.NetworkHQ == null)
             {
                 FirstSeen.Remove(a);
                 continue;
