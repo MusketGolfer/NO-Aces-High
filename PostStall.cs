@@ -175,6 +175,7 @@ internal static class PostStall
     {
         Aircraft a = __instance;
         if (FlightTest.Override(a)) return;
+        if (Helos.Is(a)) return; // helicopters fly their own AI: no jet manoeuvres, formation flying or pull-ups
         if (FormationFlying.Deconflict(a)) return; // never fly into a squadmate, whatever else is going on
         if (Plugin.HoldFormation.Value && FormationFlying.Fly(a)) return;
         if (FormationFlying.Split(a)) return;
@@ -246,7 +247,7 @@ internal static class PostStall
         Vector3 fwd = tr.forward;
         Aircraft best = null;
         float bestOff = 999f, bestDist = 0f;
-        foreach (var h in Encounters.HuntedAircraft())
+        foreach (var h in Encounters.HuntedAircraft(a))
         {
             if (h == null || h.disabled) continue;
             Vector3 rel = h.transform.position - a.transform.position;
@@ -481,7 +482,7 @@ internal static class PostStall
         Aircraft best = null;
         float bestDist = range;
         Vector3 pos = a.transform.position, fwd = a.transform.forward;
-        foreach (var h in System.Linq.Enumerable.Concat(Encounters.HuntedAircraft(), Encounters.PursuerCandidates()))
+        foreach (var h in System.Linq.Enumerable.Concat(Encounters.HuntedAircraft(a), Encounters.PursuerCandidates(a)))
         {
             if (h == null || h.disabled || h == a) continue;
             Vector3 rel = h.transform.position - pos;
@@ -500,7 +501,7 @@ internal static class PostStall
         // Attackers are there for the ground, and an escort only fights once someone goes for the attackers.
         var role = Roles.Of(a);
         if (Roles.IsAttacker(role)) return false;
-        if (role == AceRole.Escort && Encounters.Current is { Mission: not AceMission.Hunt } ge && GroundWar.ThreatToAttackers(ge) == null) return false;
+        if (role == AceRole.Escort && Encounters.EncounterOf(a) is { Ended: false, Mission: not AceMission.Hunt } ge && GroundWar.ThreatToAttackers(ge) == null) return false;
         // Never spend energy on a showpiece with a missile in the air at it.
         var warning = a.GetMissileWarningSystem();
         if (warning != null && warning.IsWarning()) return false;
@@ -513,7 +514,7 @@ internal static class PostStall
 
         Aircraft closest = null;
         float closestDist = float.MaxValue;
-        foreach (var h in Encounters.HuntedAircraft())
+        foreach (var h in Encounters.HuntedAircraft(a))
         {
             if (h == null || h.disabled) continue;
             float d = Vector3.Distance(h.transform.position, pos);
@@ -653,7 +654,7 @@ internal static class PostStall
         Aircraft best = null;
         dist = float.MaxValue;
         offNose = 180f;
-        foreach (var h in Encounters.HuntedAircraft())
+        foreach (var h in Encounters.HuntedAircraft(a))
         {
             if (h == null || h.disabled) continue;
             float d = Vector3.Distance(h.transform.position, a.transform.position);
@@ -701,10 +702,10 @@ internal static class PostStall
         mate = null;
         distFromUs = float.MaxValue;
         Aircraft best = null;
-        foreach (var m in Encounters.SquadAircraft())
+        foreach (var m in Encounters.SquadAircraft(a))
         {
             if (m == a) continue;
-            foreach (var h in Encounters.HuntedAircraft())
+            foreach (var h in Encounters.HuntedAircraft(a))
             {
                 if (h == null || h.disabled) continue;
                 Vector3 hToM = m.transform.position - h.transform.position;
@@ -757,7 +758,7 @@ internal static class PostStall
     /// <summary>A squadmate in the line of fire (within 6 deg of the nose and nearer than the target): hold fire.</summary>
     private static bool FriendlyInLine(Aircraft a, Vector3 fwd, float targetDist)
     {
-        foreach (var m in Encounters.SquadAircraft())
+        foreach (var m in Encounters.SquadAircraft(a))
         {
             if (m == a) continue;
             Vector3 rel = m.transform.position - a.transform.position;
@@ -885,7 +886,7 @@ internal static class PostStall
             Kind = m,
             Start = now,
             PhaseStart = now,
-            Target = target ?? Encounters.ActiveTarget,
+            Target = target ?? Encounters.TargetOf(a),
             Threat = threat,
             FallbackDir = m is Manoeuvre.Herbst or Manoeuvre.Bell ? -flatFwd : Quaternion.AngleAxis(-60f, Vector3.up) * flatFwd,
             Vectoring = vectoring,

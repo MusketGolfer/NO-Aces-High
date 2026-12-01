@@ -85,7 +85,7 @@ internal static class Roles
     private static bool Surface(WeaponInfo i) => i.effectiveness.antiSurface >= 0.3f && !i.jammer;
 
     /// <summary>How well a loadout suits a role (0 or less: not at all). Nuclear weapons are never counted.</summary>
-    internal static float Score(Loadout loadout, AceRole role)
+    internal static float Score(Loadout loadout, AceRole role, float armour = 0f)
     {
         if (loadout?.weapons == null) return 0f;
         if (loadout.weapons.Any(w => w?.info != null && w.info.nuclear)) return -100f;
@@ -97,6 +97,9 @@ internal static class Roles
             if (i == null) continue;
             if (i.nuclear) return -100f;
             int n = Mathf.Max(1, w.ammo);
+            // Against a fleet: what cannot get through a warship's armour hardly counts.
+            float pierce = armour > 0f && i.armorTierEffectiveness < armour ? 0.1f : 1f;
+            float before = score;
             float rounds = i.gun ? 1f : n; // a gun is one weapon however many rounds
             bool aam = AceSpawner.IsAirToAirMissile(i);
             if (aam) selfDefence += n;
@@ -122,6 +125,7 @@ internal static class Roles
                     else if (Radar(i)) score += 0.5f * n;
                     break;
             }
+            if (role != AceRole.Sead) score = before + (score - before) * pierce;
         }
         // An attacker carrying a missile or two for itself is better than one carrying none.
         return score > 0f ? score + Mathf.Min(selfDefence, 2f) * 0.5f : score;
@@ -171,6 +175,8 @@ internal static class Roles
             return set;
         }
         if (jets.Count > 0 && jets.All(CannotHunt)) return Random.value < 0.5f ? AceMission.Cas : AceMission.Strike;
+        // Helicopters work the area of the fight: close air support unless the squadron says otherwise.
+        if (jets.Count > 0 && jets.All(Helos.Is) && jets.Any(CanAttack)) return AceMission.Cas;
         if (Plugin.GroundAttack.Value && jets.Any(CanAttack) && Random.value < Plugin.AttackMissionChance.Value)
             return Random.value < 0.5f ? AceMission.Cas : AceMission.Strike;
         return AceMission.Hunt;

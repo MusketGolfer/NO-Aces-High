@@ -44,7 +44,7 @@ internal static class FormationFlying
     internal static bool FlyLead(Aircraft a)
     {
         if (!Encounters.IsFormationLead(a) || a.rb == null) { LeadPlan.Remove(a); return false; }
-        if (!Encounters.TryGetFormationGoal(out Vector3 goal)) return false;
+        if (!Encounters.TryGetFormationGoal(a, out Vector3 goal)) return false;
         if (!LeadPlan.TryGetValue(a, out var plan))
         {
             plan = (Mathf.Max(a.speed, 150f), a.transform.position.y);
@@ -107,7 +107,7 @@ internal static class FormationFlying
         Aircraft worst = null;
         float worstTime = float.MaxValue;
         Vector3 worstRel = Vector3.zero;
-        foreach (var other in Encounters.SquadAircraft())
+        foreach (var other in Encounters.SquadAircraft(a))
         {
             if (other == null || other == a || other.disabled || other.rb == null) continue;
             Vector3 rel = other.transform.position - a.transform.position;
@@ -170,7 +170,7 @@ internal static class FormationFlying
         // Up to 25 m/s of closure near the slot, rising to 70 m/s far out (a rejoin after a turn or a dive).
         Vector3 correction = Vector3.ClampMagnitude(error * 0.3f, Mathf.Lerp(25f, 70f, Mathf.InverseLerp(300f, 1500f, dist)));
         // Keep clear of the rest of the flight.
-        foreach (var other in Encounters.SquadAircraft())
+        foreach (var other in Encounters.SquadAircraft(a))
         {
             if (other == null || other == a || other.disabled) continue;
             Vector3 away = a.transform.position - other.transform.position;

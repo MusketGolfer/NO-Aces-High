@@ -149,7 +149,9 @@ internal static class AceSpawner
 
         List<MemberDef> members = BuildMembers(def, memberCount, id);
         enc.Formation = Formations.Resolve(formationText, members.Count);
-        enc.FormationHeld = Plugin.HoldFormation.Value && members.Count > 1;
+        // Helicopters fly their own AI and do not hold a formation of ours.
+        bool helo = Helos.Is(airframe);
+        enc.FormationHeld = Plugin.HoldFormation.Value && members.Count > 1 && !helo;
         LiveryKey livery = ResolveLivery(def, airframe, enemy);
 
         // Come from the enemy's side of the map: the direction of their nearest airbase, else anywhere.
@@ -158,14 +160,21 @@ internal static class AceSpawner
         var placement = Placement;
         Placement = null;
         if (placement.HasValue) fromDir = placement.Value.dir.normalized;
-        float distance = distanceOverride ?? Plugin.SpawnDistanceKm.Value * 1000f;
+        // Helicopters come in close and low, at their cruise speed: 50 km out at 3,000 m and 830 km/h is a jet's entry.
+        float distance = distanceOverride ?? (helo ? Helos.SpawnDistance : Plugin.SpawnDistanceKm.Value * 1000f);
         float altitude = TestAltitude ?? Mathf.Clamp(playerPos.y + 1000f, 3000f, 9000f);
         // Not on top of the hunted side's ships, air defences, bases or aircraft (a set test distance is left alone).
         if (distanceOverride == null) SafeSpawn(targetHQ, playerPos, ref fromDir, ref distance);
         GlobalPosition leadPos = playerPos + fromDir * distance;
         leadPos = new GlobalPosition(leadPos.x, altitude, leadPos.z);
         Quaternion heading = Quaternion.LookRotation(placement is { faceAway: true } ? fromDir : -fromDir, Vector3.up);
-        Vector3 velocity = heading * Vector3.forward * (speedOverride ?? SpawnSpeed);
+        if (helo && TestAltitude == null)
+        {
+            float g = TerrainTactics.GroundY(leadPos.ToLocalPosition());
+            float groundY = float.IsNaN(g) ? 0f : new Vector3(0f, g, 0f).ToGlobalPosition().y;
+            leadPos = new GlobalPosition(leadPos.x, groundY + Helos.SpawnHeight, leadPos.z);
+        }
+        Vector3 velocity = heading * Vector3.forward * (speedOverride ?? (helo ? Helos.CruiseSpeed(airframe) : SpawnSpeed));
 
         // The mission, and each ace's part in it.
         var frames = members.Select(m => MemberAirframe(m) ?? airframe).ToList();
@@ -190,7 +199,7 @@ internal static class AceSpawner
             AircraftDefinition frame = frames[i];
             LiveryKey memberLivery = m.Livery == null && frame == airframe ? livery : ResolveLivery(def, frame, enemy, m);
             double t0 = sw.Elapsed.TotalMilliseconds;
-            Loadout loadout = PickLoadout(def, frame, enemy, out float fuel, m, roles[i]);
+            Loadout loadout = PickLoadout(def, frame, enemy, out float fuel, m, roles[i], GroundWar.ObjectiveArmour(enc));
             double t1 = sw.Elapsed.TotalMilliseconds;
             tLoadout += t1 - t0;
             float skill = (m.Skill ?? TierSkill[tier - 1]) * Plugin.SkillMultiplier.Value;
@@ -438,7 +447,7 @@ internal static class AceSpawner
 
     /// <summary>A named or random standard loadout whose weapons are all allowed; otherwise one built from allowed options.</summary>
     private static Loadout PickLoadout(SquadronDef def, AircraftDefinition airframe, FactionHQ enemy, out float fuel, MemberDef member = null,
-        AceRole role = AceRole.Fighter)
+        AceRole role = AceRole.Fighter, float armour = 0f)
     {
         // Written by hand: the pilot's own, then the squadron's (a name, or built by station).
         string who = $"Squadron '{def.Squadron}'" + (member?.Callsign != null ? $", {member.Callsign}" : "");
@@ -473,13 +482,13 @@ internal static class AceSpawner
         // Attack roles: the loadouts that suit the role best (any within 85% of the best).
         if (role != AceRole.Fighter && role != AceRole.Escort && usable.Count > 0)
         {
-            float bestRole = usable.Max(s => Roles.Score(s.loadout, role));
+            float bestRole = usable.Max(s => Roles.Score(s.loadout, role, armour));
             if (bestRole > 1f)
             {
-                var rolePool = usable.Where(s => Roles.Score(s.loadout, role) >= bestRole * 0.85f).ToList();
+                var rolePool = usable.Where(s => Roles.Score(s.loadout, role, armour) >= bestRole * 0.85f).ToList();
                 var rolePick = rolePool[Random.Range(0, rolePool.Count)];
                 fuel = rolePick.FuelRatio;
-                Plugin.Log.LogInfo($"Ace loadout for {airframe.unitName} ({Roles.Describe(role)}): {rolePick.Name} (score {Roles.Score(rolePick.loadout, role):0.0}, best {bestRole:0.0}).");
+                Plugin.Log.LogInfo($"Ace loadout for {airframe.unitName} ({Roles.Describe(role)}): {rolePick.Name} (score {Roles.Score(rolePick.loadout, role, armour):0.0}, best {bestRole:0.0}{(armour > 0f ? $", against armour {armour:0.#}" : "")}).");
                 return rolePick.loadout;
             }
             return BuildLoadout(airframe, wm, role);

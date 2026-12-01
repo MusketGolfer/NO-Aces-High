@@ -64,6 +64,8 @@ internal static class RecordMode
         public string Mission;          // a ground mission (cas, strike): builds a defended target area at GroundAt
         public string MemberRoles;      // comma-separated roles for the members (blank entries: decided by the plan)
         public Vector2 GroundAt = new(8000f, 28000f);
+        public string TestBed = "defended";
+        public bool Support;            // a friendly ace flight (the bandit's side) launched against the aces at the start // defended (SAM, AA, armour), fleet (ships at sea), convoy (vehicles on the move)
     }
 
     private static readonly Scenario[] Scenarios =
@@ -121,6 +123,17 @@ internal static class RecordMode
         new() { Name = "SEAD-lead", Aces = 1, Mission = "strike", MemberRoles = "sead", At = new Vector2(8000f, 6000f), Heading = Vector3.forward, AltitudeAgl = 3500f, AceSpeed = 230f,
                 BanditOffset = new Vector3(0f, 4000f, 60000f), BanditYaw = 180f, BanditSpeed = 200f, Seconds = 120f,
                 Expect = "one radar hunter: anti-radiation shots at the SAM from stand-off range" },
+        new() { Name = "Fleet-strike", Aces = 4, Mission = "strike", TestBed = "fleet", AltitudeAgl = 3000f, AceSpeed = 230f,
+                BanditOffset = new Vector3(0f, 4000f, 60000f), BanditYaw = 180f, BanditSpeed = 200f, Seconds = 150f,
+                Expect = "a strike on a fleet: anti-ship weapons on the warship from outside its air defences, radar hunters on its radar" },
+        new() { Name = "Convoy-CAS", Aces = 2, Mission = "cas", TestBed = "convoy", At = new Vector2(8000f, 6000f), Heading = Vector3.forward, AltitudeAgl = 2000f, AceSpeed = 220f,
+                BanditOffset = new Vector3(0f, 4000f, 60000f), BanditYaw = 180f, BanditSpeed = 200f, Seconds = 150f,
+                Expect = "close air support on a convoy on the move: the gun AA first, then the trucks" },
+        new() { Name = "Squadron-duel", Aces = 2, Support = true, AceSpeed = 230f, BanditOffset = new Vector3(0f, 0f, 30000f), BanditYaw = 180f, BanditSpeed = 230f,
+                Seconds = 120f, Expect = "a friendly support flight (matched size and tier) arrives and fights the hostile aces squadron against squadron" },
+        new() { Name = "Helo-CAS", Aces = 2, Mission = "cas", TestBed = "convoy", At = new Vector2(8000f, 20000f), Heading = Vector3.forward, AltitudeAgl = 150f, AceSpeed = 55f,
+                BanditOffset = new Vector3(0f, 4000f, 60000f), BanditYaw = 180f, BanditSpeed = 200f, Seconds = 150f,
+                Expect = "two helicopter aces on close air support: low, popping up on the convoy, the gun AA first" },
         new() { Name = "Winchester-retreat", AceSpeed = 230f, BanditOffset = new Vector3(0f, 0f, -2500f), BanditYaw = 0f, BanditSpeed = 250f, Seconds = 15f, EmptyWeapons = true,
                 Expect = "winchester call and a run for the edge" },
         // Staged for film: a Revoker closing on the ace's tail low over the ground; the ace Kulbits as it closes, the
@@ -674,6 +687,20 @@ internal static class RecordMode
             Formation = "echelonright",
         };
         var anchor = sc.At.HasValue ? new GlobalPosition(sc.At.Value.x, 3000f, sc.At.Value.y) : new GlobalPosition(index * 5000f - 12000f, 3000f, index * 3500f - 9000f);
+        Vector3? aceHeading = sc.Heading;
+        GlobalPosition? seaArea = null;
+        if (sc.TestBed == "fleet")
+        {
+            // The fleet on open sea, the aces 25 km off it heading for it.
+            if (TryFindSea(out var sea))
+            {
+                seaArea = new GlobalPosition(sea.x, 0f, sea.z);
+                Vector3 dir = Quaternion.AngleAxis(index * 47f, Vector3.up) * Vector3.forward;
+                anchor = new GlobalPosition(sea.x, 3000f, sea.z) - dir * 25000f;
+                aceHeading = dir;
+            }
+            else Log(outDir, $"{clip}: no open sea found for the fleet");
+        }
         if (sc.OverSea)
         {
             if (TryFindSea(out var sea)) anchor = sea;
@@ -688,7 +715,7 @@ internal static class RecordMode
         AceSpawner.TestAltitude = sc.AltitudeAgl > 0f ? anchor.y : null;
         PostStall.StagingHold = sc.ForceKulbitWithin > 0f;
         PostStall.StagedSnapSeconds = sc.BanditNoFlares ? 2.2f : 0f;
-        if (sc.Heading.HasValue) AceSpawner.Placement = (-sc.Heading.Value, false);
+        if (aceHeading.HasValue) AceSpawner.Placement = (-aceHeading.Value, false);
         var enc = Encounters.LaunchForTest(def, anchor, banditHQ, sc.AceSpeed);
         AceSpawner.Placement = null;
         AceSpawner.TestAltitude = null;
@@ -698,10 +725,18 @@ internal static class RecordMode
             yield break;
         }
         _ace = enc.Members[0].Aircraft;
+        if (sc.Support)
+        {
+            var support = Encounters.LaunchSupportForTest(18000f);
+            Log(outDir, support == null ? $"{clip}: support flight failed to launch" : $"{clip}: support {support.SquadronName} tier {support.Tier}, {support.Members.Count} aces " +
+                $"({string.Join(", ", support.Members.Select(m => m.Aircraft.definition.unitName))})");
+        }
         if (sc.Mission != null)
         {
-            var area = new GlobalPosition(sc.GroundAt.x, 0f, sc.GroundAt.y);
-            GroundTest.Build(area, banditHQ, enc.EnemyHQ, line => Log(outDir, line));
+            var area = seaArea ?? new GlobalPosition(sc.GroundAt.x, 0f, sc.GroundAt.y);
+            if (sc.TestBed == "fleet") enc.MissionUnit = GroundTest.BuildFleet(area, banditHQ, line => Log(outDir, line));
+            else if (sc.TestBed == "convoy") GroundTest.BuildConvoy(area, banditHQ, enc.EnemyHQ, line => Log(outDir, line));
+            else GroundTest.Build(area, banditHQ, enc.EnemyHQ, line => Log(outDir, line));
             enc.MissionPoint = area;
             enc.MissionName = "the test area";
             Log(outDir, $"{clip}: mission {enc.Mission}, roles {string.Join(", ", enc.Members.Select(m => $"{m.Callsign} {Roles.Describe(m.Role)}"))}; " +
@@ -833,7 +868,7 @@ internal static class RecordMode
             if (sc.Mission != null && frame % (Fps * 10) == Fps)
             {
                 GroundTest.Reveal(banditHQ, enc?.EnemyHQ);
-                Log(outDir, $"{clip} t={frame / Fps}s ground: {GroundTest.Census()}; " + string.Join("; ", (enc?.Members ?? new List<AceMember>()).Select(m =>
+                Log(outDir, $"{clip} t={frame / Fps}s ground: {GroundTest.Census()} (moving {GroundTest.MeanSpeed():0} km/h); " + string.Join("; ", (enc?.Members ?? new List<AceMember>()).Select(m =>
                     m.Aircraft == null || m.Aircraft.disabled ? $"{m.Callsign} down" :
                     $"{m.Callsign} {Roles.Describe(m.Role)} {m.Aircraft.radarAlt:0} m, {(m.Aircraft.GlobalPosition() - enc.MissionPoint).magnitude / 1000f:0.0} km out" +
                     $"{(Encounters.IsEgressing(m.Aircraft) ? ", leaving" : "")}, {AceTargetName(m.Aircraft)}")));
@@ -987,6 +1022,7 @@ internal static class RecordMode
                     (minSeparation < float.MaxValue ? $" Closest two aces came: {minSeparation:0} m ({minSepAt})." : ""));
         File.WriteAllText(Path.Combine(frames, "done.txt"), frame.ToString());
 
+        if (sc.Support) Log(outDir, $"{clip} FLIGHTS: {Encounters.FlightsSummary()}");
         if (sc.Mission != null)
         {
             Log(outDir, $"{clip} GROUND RESULT: {GroundTest.Census()}");

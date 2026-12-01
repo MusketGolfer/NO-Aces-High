@@ -18,6 +18,20 @@
     (`fighter`, `escort`, `cas`, `sead`, `strike`). See *Ground missions* in the squadron guide.
   - Bombers such as the Darkreach and Trident are now in the default airframe list; *3. Tactics → GroundAttack*
     turns the whole feature off for random flights.
+  - *Ships and convoys.* A strike can go for a fleet at sea as its objective, following the ships as they move, and
+    each pilot then picks weapons that get through a warship's armour (the Darkreach's anti-ship missiles, the
+    Alkyon's Tuskos). Vehicles on the move count as a convoy worth hitting.
+  - Against air defences: attackers hold outside a SAM's reach while their radar hunter works, come in low under one
+    their weapons cannot outrange, and turn off and drop low after each stand-off shot.
+- **Friendly aces (rare).** When an ace squadron launches against your side, there is a small chance (*1. Encounters →
+  FriendlySupportChance*, 2% by default) that a friendly ace squadron comes to support you: one of your side's
+  handmade squadrons of about the same size if any are in rotation, else one matched to the hostile flight's size and tier. It hunts the
+  hostile aces, the two squadrons fight it out, and it leaves once they are gone. Behind it, more than one squadron
+  can now be up at once.
+- **Helicopter aces.** Aces can fly helicopters (tick them in the airframe checklist). They come in close (12 km),
+  low and at a helicopter's speed instead of a jet's entry, fly close air support near the fight unless their
+  squadron says otherwise, leave instead of landing mid-fight, and skip the jet-only manoeuvres and flight-control
+  limits.
 - **Fix: aces ejecting for no reason.** With nothing left to fight (say, after shooting you down), the game sends an
   AI pilot home to land after 15 s, and if no airbase can take its jet the pilot simply ejects. Aces now leave for
   the map edge instead of trying to land. Aces also no longer eject from an intact jet for "flying backwards" (a

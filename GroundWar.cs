@@ -44,7 +44,39 @@ internal static class GroundWar
                 enc.MissionName = string.IsNullOrEmpty(airbase.name) ? "an airbase" : airbase.name;
             }
         }
+        // A fleet at sea is an objective too (weighted as a better prize: it is what a strike package is for).
+        foreach (var u in UnitRegistry.allUnits)
+        {
+            if (u is not Ship ship || ship.disabled || ship.NetworkHQ != enc.TargetHQ) continue;
+            GlobalPosition p = ship.GlobalPosition();
+            float d = ((p - spawn).magnitude + 0.3f * (p - fight).magnitude) * 0.8f;
+            if (d < best)
+            {
+                best = d;
+                enc.MissionPoint = p;
+                enc.MissionUnit = ship;
+                enc.MissionName = $"the fleet ({ship.unitName})";
+            }
+        }
     }
+
+    /// <summary>A strike on a fleet follows it: the mission point moves with the ship (or the nearest of its group left).</summary>
+    private static void FollowFleet(ActiveEncounter enc)
+    {
+        if (enc.MissionUnit == null) return;
+        if (enc.MissionUnit.disabled)
+        {
+            Vector3 last = enc.MissionUnit.transform.position;
+            enc.MissionUnit = UnitRegistry.allUnits.OfType<Ship>()
+                .Where(s => !s.disabled && s.NetworkHQ == enc.TargetHQ && (s.transform.position - last).sqrMagnitude < 15000f * 15000f)
+                .OrderBy(s => (s.transform.position - last).sqrMagnitude).FirstOrDefault();
+            if (enc.MissionUnit == null) return;
+        }
+        enc.MissionPoint = enc.MissionUnit.GlobalPosition();
+    }
+
+    /// <summary>The armour tier a flight's weapons must beat: its fleet objective's, else 0.</summary>
+    internal static float ObjectiveArmour(ActiveEncounter enc) => enc?.MissionUnit is Ship s && s.definition != null ? s.definition.armorTier : 0f;
 
     private static bool IsSurface(Unit u) => u is GroundVehicle or Building or Ship;
     private static bool IsAirDefence(Unit u) => u.definition != null && u.definition.roleIdentity.antiAir >= 0.3f && IsSurface(u);
@@ -56,7 +88,7 @@ internal static class GroundWar
     internal static bool TryPickTarget(Aircraft a, List<WeaponStation> stations, CombatAI.TargetSearchResults stock, out CombatAI.TargetSearchResults result)
     {
         result = stock;
-        var enc = Encounters.Current;
+        var enc = Encounters.EncounterOf(a);
         if (enc == null || enc.Ended || a?.NetworkHQ == null) return false;
         AceRole role = Roles.Of(a);
         if (!Roles.IsAttacker(role)) return false;
@@ -94,13 +126,15 @@ internal static class GroundWar
                     if (fromCentre > radius * 1.5f) continue;
                     weight = 1f;
                     if (u is GroundVehicle && InContact(u, ours)) weight *= 3f;
+                    if (u is GroundVehicle && u.speed > 3f) weight *= 1.5f; // a convoy on the move
                     if (aa) weight *= 2f;
                     if (u is Building) weight *= 0.4f;
                     weight *= Mathf.Lerp(1.5f, 0.5f, fromCentre / (radius * 1.5f));
                     break;
                 default: // strike
                     if (fromCentre > radius * 1.5f && !(aa && range < 15000f)) continue;
-                    weight = u is Ship ? 3f : u is Building ? 2f : 1f;
+                    weight = u is Ship ? 3f : u is Building ? 2f : u is GroundVehicle && u.speed > 3f ? 1.5f : 1f; // ships, buildings, convoys
+                    if (u == enc.MissionUnit) weight *= 2f; // the flagship of a fleet strike
                     weight *= 1f + Mathf.Sqrt(Mathf.Max(u.definition?.value ?? 0f, 0f)) * 0.05f;
                     if (aa) weight *= 2f; // what shoots at us, on the way in
                     break;
@@ -173,7 +207,7 @@ internal static class GroundWar
     internal static bool TryGetLowIngress(Aircraft a, out float height)
     {
         height = 0f;
-        var enc = Encounters.Current;
+        var enc = Encounters.EncounterOf(a);
         if (enc == null || enc.Ended || enc.Mission == AceMission.Hunt || !Plugin.GroundAttack.Value) return false;
         var role = Roles.Of(a);
         if (!Roles.IsAttacker(role) || Encounters.IsEgressing(a)) return false;
@@ -204,7 +238,7 @@ internal static class GroundWar
     {
         destination = default;
         throttle = 0.85f;
-        var enc = Encounters.Current;
+        var enc = Encounters.EncounterOf(a);
         var role = Roles.Of(a);
         if (enc == null || enc.Ended || role is not (AceRole.Cas or AceRole.Strike) || !SeadWorking(enc)) { HoldSince.Remove(a); return false; }
         if (!LastTarget.TryGetValue(a, out var target) || target == null || target.disabled) return false;
@@ -293,7 +327,7 @@ internal static class GroundWar
     {
         destination = default;
         throttle = 1f;
-        var enc = Encounters.Current;
+        var enc = Encounters.EncounterOf(a);
         if (enc == null || enc.Ended || Roles.Of(a) != AceRole.Escort || enc.Mission == AceMission.Hunt) return false;
         if (ThreatToAttackers(enc) != null) return false;
         var lead = Attackers(enc).OrderBy(x => (x.GlobalPosition() - enc.MissionPoint).magnitude).FirstOrDefault();
@@ -317,7 +351,7 @@ internal static class GroundWar
     {
         destination = default;
         throttle = 1f;
-        var enc = Encounters.Current;
+        var enc = Encounters.EncounterOf(a);
         if (enc == null || enc.Ended || enc.Mission == AceMission.Hunt) return false;
         var role = Roles.Of(a);
         if (!Roles.IsAttacker(role) || current != null && !current.disabled) return false;
@@ -360,8 +394,13 @@ internal static class GroundWar
     /// </summary>
     internal static void Tick()
     {
-        var enc = Encounters.Current;
-        if (enc == null || enc.Ended || enc.Mission == AceMission.Hunt) { if (Cranks.Count > 0) Cranks.Clear(); return; }
+        foreach (var enc in Encounters.Live.ToList())
+            if (enc.Mission != AceMission.Hunt) TickFlight(enc);
+    }
+
+    private static void TickFlight(ActiveEncounter enc)
+    {
+        FollowFleet(enc);
         float now = Time.time;
         foreach (var m in enc.Members)
         {

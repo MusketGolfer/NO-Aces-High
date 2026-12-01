@@ -31,6 +31,7 @@ internal sealed class ActiveEncounter
     public AceMission Mission;
     public GlobalPosition MissionPoint;
     public string MissionName = "";
+    public Unit MissionUnit; // a fleet strike's ship: the mission point follows it
     /// <summary>Debug spawns: particular aircraft to hunt (the player's selected targets), nearest first.</summary>
     public readonly List<Aircraft> TargetUnits = new();
     /// <summary>Debug spawns: AI aircraft of the hunted side count as targets too, not only players.</summary>
@@ -38,6 +39,7 @@ internal sealed class ActiveEncounter
     public Aircraft AITarget;
     /// <summary>Debug spawns: no intro (and so no holding fire), for close-range tests.</summary>
     public bool SkipIntro;
+    public ActiveEncounter Supporting; // a friendly flight come to fight this hostile one (its aces are its targets)
     public Player TargetPlayer;
     public float NextRetarget;
     public NamingScheme Scheme;
@@ -77,6 +79,26 @@ internal static class Encounters
     private static float _nextRoll;
     private static float _cooldownUntil;
     private static ActiveEncounter _active;
+    // Squadrons up besides the main one (the one hunting the player, with the intro, music and health bars): a
+    // friendly flight come to support, for now. Every ace knows its own flight.
+    private static readonly List<ActiveEncounter> _others = new();
+    private static readonly Dictionary<Aircraft, ActiveEncounter> EncByAce = new();
+
+    /// <summary>The flight this ace belongs to (the main encounter when it is not one of ours).</summary>
+    internal static ActiveEncounter EncounterOf(Aircraft a) => a != null && EncByAce.TryGetValue(a, out var e) ? e : _active;
+
+    /// <summary>Every squadron up and not yet ended, the main one first.</summary>
+    internal static IEnumerable<ActiveEncounter> Live
+    {
+        get
+        {
+            if (_active is { Ended: false }) yield return _active;
+            foreach (var e in _others) if (!e.Ended) yield return e;
+        }
+    }
+
+    /// <summary>What this ace's flight is after (its target pilot, or for a support flight the nearest enemy ace).</summary>
+    internal static Aircraft TargetOf(Aircraft a) => EncounterOf(a) is { Ended: false } e ? TargetAircraft(e) : null;
     private static readonly HashSet<Aircraft> AceAircraft = new();
 
     // Egress: run for the nearest map edge that does not lead back past the player, defending only against
@@ -116,10 +138,11 @@ internal static class Encounters
         tier = 0;
         wingman = 0;
         if (aircraft != null && TestAces.TryGetValue(aircraft, out int testTier)) { tier = testTier; return true; }
-        if (aircraft == null || !AceAircraft.Contains(aircraft) || _active == null) return false;
-        tier = _active.Tier;
+        var own = EncounterOf(aircraft);
+        if (aircraft == null || !AceAircraft.Contains(aircraft) || own == null) return false;
+        tier = own.Tier;
         int n = 1;
-        foreach (var m in _active.Members)
+        foreach (var m in own.Members)
         {
             if (m.Aircraft == aircraft)
             {
@@ -136,11 +159,11 @@ internal static class Encounters
 
     /// <summary>The lead of a flight that is still holding formation (its throttle gets capped so wingmen keep up).</summary>
     internal static bool IsFormationLead(Aircraft aircraft) =>
-        _active is { Ended: false, FormationHeld: true } && aircraft != null && _active.LeadMember is { Alive: true } lead && lead.Aircraft == aircraft;
+        EncounterOf(aircraft) is { Ended: false, FormationHeld: true } e && aircraft != null && e.LeadMember is { Alive: true } lead && lead.Aircraft == aircraft;
 
     /// <summary>A wingman currently flying its formation slot (not fighting yet).</summary>
     internal static bool InFormationSlot(Aircraft aircraft) =>
-        _active is { Ended: false, FormationHeld: true } && TryGetAce(aircraft, out _, out int wingman) && wingman > 0;
+        EncounterOf(aircraft) is { Ended: false, FormationHeld: true } && TryGetAce(aircraft, out _, out int wingman) && wingman > 0;
 
     /// <summary>
     /// For the first 3 s after the flight breaks formation, the direction a wingman splits off in: 30 deg off the
@@ -150,7 +173,7 @@ internal static class Encounters
     internal static bool TryGetBreakSplit(Aircraft aircraft, out Vector3 direction)
     {
         direction = Vector3.zero;
-        var enc = _active;
+        var enc = EncounterOf(aircraft);
         if (enc is not { Ended: false } || enc.BrokeAt < 0f || Time.time - enc.BrokeAt > 3f) return false;
         if (!TryGetAce(aircraft, out _, out int wingman) || wingman == 0) return false;
         Vector3 slot = Formations.Offset(enc.Formation, wingman);
@@ -164,10 +187,10 @@ internal static class Encounters
     internal static Aircraft FormationTarget() => _active is { Ended: false, FormationHeld: true } ? TargetAircraft(_active) : null;
 
     /// <summary>Where a flight holding formation heads: its target pilot on a hunt, the target area on a ground mission.</summary>
-    internal static bool TryGetFormationGoal(out Vector3 goal)
+    internal static bool TryGetFormationGoal(Aircraft lead, out Vector3 goal)
     {
         goal = default;
-        if (_active is not { Ended: false, FormationHeld: true } enc) return false;
+        if (EncounterOf(lead) is not { Ended: false, FormationHeld: true } enc) return false;
         if (enc.Mission != AceMission.Hunt) { goal = enc.MissionPoint.ToLocalPosition(); return true; }
         var target = TargetAircraft(enc);
         if (target == null) return false;
@@ -180,7 +203,7 @@ internal static class Encounters
     {
         leader = null;
         offset = Vector3.zero;
-        var enc = _active;
+        var enc = EncounterOf(aircraft);
         if (enc is not { Ended: false, FormationHeld: true } || aircraft == null) return false;
         if (!TryGetAce(aircraft, out _, out int wingman) || wingman == 0) return false;
         var lead = enc.LeadMember;
@@ -195,7 +218,7 @@ internal static class Encounters
     {
         destination = default;
         throttle = 1f;
-        var enc = _active;
+        var enc = EncounterOf(aircraft);
         if (enc is not { Ended: false, FormationHeld: true } || aircraft == null) return false;
         if (!TryGetAce(aircraft, out _, out int wingman) || wingman == 0) return false;
         var lead = enc.LeadMember;
@@ -407,6 +430,8 @@ internal static class Encounters
         _nextRoll = 0f;
         _cooldownUntil = 0f;
         _active = null;
+        _others.Clear();
+        EncByAce.Clear();
         AceFlight.Reset();
         AceTactics.Reset();
         SquadronHealth.Reset();
@@ -510,19 +535,25 @@ internal static class Encounters
     }
 
     /// <summary>Aircraft of the hunted side's pilots now flying (plus the target), for manoeuvre triggers.</summary>
-    internal static IEnumerable<Aircraft> HuntedAircraft()
+    internal static IEnumerable<Aircraft> HuntedAircraft(Aircraft ace = null)
     {
-        if (_active is not { Ended: false }) yield break;
-        var target = TargetAircraft(_active);
+        var enc = EncounterOf(ace);
+        if (enc is not { Ended: false }) yield break;
+        var target = TargetAircraft(enc);
         bool targetListed = false;
-        foreach (var p in Session.FlyingPlayers(_active.TargetHQ))
+        foreach (var p in Session.FlyingPlayers(enc.TargetHQ))
         {
             if (p.Aircraft == target) targetListed = true;
             yield return p.Aircraft;
         }
         // Debug spawns hunting AI aircraft: every flying aircraft of that side is a threat and a target too.
-        if (_active.HuntAny || _active.TargetUnits.Count > 0)
-            foreach (var x in SideAircraft(_active.TargetHQ))
+        // Aces of a rival flight are threats and targets too (a duel between squadrons).
+        foreach (var e in Live)
+            if (e != enc && e.EnemyHQ == enc.TargetHQ)
+                foreach (var m in e.Members)
+                    if (m.Alive && m.Aircraft != null && !m.Aircraft.disabled && m.Aircraft != target) yield return m.Aircraft;
+        if (enc.HuntAny || enc.TargetUnits.Count > 0)
+            foreach (var x in SideAircraft(enc.TargetHQ))
             {
                 if (x.Player != null) continue; // players are listed above
                 if (x == target) targetListed = true;
@@ -579,6 +610,8 @@ internal static class Encounters
         TickEgress();
         AceTactics.TickRetreating();
         if (!Plugin.Enabled.Value || !Session.InMission) return;
+
+        TickOthers();
 
         // Runs even while nobody is flying, so a finished fight still ends.
         if (_active is { Ended: false })
@@ -816,6 +849,7 @@ internal static class Encounters
         foreach (var m in encounter.Members)
         {
             AceAircraft.Add(m.Aircraft);
+            EncByAce[m.Aircraft] = encounter;
             LossLog.Track(m.Aircraft);
             var member = m;
             m.Aircraft.onDisableUnit += _ => OnAceDown(encounter, member);
@@ -841,8 +875,114 @@ internal static class Encounters
         Plugin.Log.LogInfo($"Launched '{encounter.SquadronName}' for {Factions.Short(encounter.EnemyHQ)} ({encounter.Scheme} naming) tier {encounter.Tier}, " +
                            $"{Formations.Label(encounter.Formation)}, hunting {Session.PlayerName(encounter.TargetPlayer)} ({Session.Label}): " +
                            string.Join(", ", encounter.Members.Select(x => $"{x.Callsign} [{x.Aircraft.definition.unitName}]")));
+        float supportRoll = Random.value;
+        if (Plugin.FriendlySupportChance.Value > 0f)
+            Plugin.Log.LogInfo($"Friendly support roll {supportRoll:0.000} vs {Plugin.FriendlySupportChance.Value:0.000}: {(supportRoll < Plugin.FriendlySupportChance.Value ? "launch" : "none")}");
+        if (supportRoll < Plugin.FriendlySupportChance.Value) LaunchSupport(encounter);
         return encounter;
     }
+
+    // ---- friendly support ----------------------------------------------------------------------------
+
+    /// <summary>
+    /// A rare friendly flight for the hunted side, come to fight the hostile aces: one of that side's handmade
+    /// squadrons if it has any in rotation (as it is), else a random one matched to the hostile flight's size and
+    /// tier. It comes from its own side's nearest base toward the hunted pilot, skips the intro, says so on the
+    /// radio, hunts the hostile aces, and leaves once none is left. Returns the flight, or null.
+    /// </summary>
+    internal static ActiveEncounter LaunchSupport(ActiveEncounter hostile, float? distance = null)
+    {
+        if (hostile is not { Ended: false } || hostile.TargetHQ == null || hostile.EnemyHQ == null) return null;
+        var ownSide = hostile.TargetHQ;
+        Side side = Factions.Of(ownSide);
+        var handmade = Squadrons.InRotation()
+            .Where(d => Factions.Parse(d.Faction) == side && !string.Equals(d.Squadron, hostile.Def?.Squadron, System.StringComparison.OrdinalIgnoreCase))
+            // Roughly even: a handmade squadron within one pilot of the hostile flight (any size when it lists no pilots).
+            .Where(d => d.Members is not { Count: > 0 } || Mathf.Abs(d.Members.Count - hostile.Members.Count) <= 1)
+            .ToList();
+        SquadronDef def;
+        if (handmade.Count > 0 && Random.value < Plugin.HandmadeWeight.Value)
+            def = handmade[Random.Range(0, handmade.Count)];
+        else
+        {
+            int n = hostile.Members.Count;
+            def = new SquadronDef
+            {
+                Tier = hostile.Tier,
+                Mission = "hunt",
+                Members = Enumerable.Range(0, n).Select(i => new MemberDef { Lead = i == 0 }).ToList(),
+            };
+        }
+        string savedMission = def.Mission;
+        def.Mission = "hunt"; // only for this launch: a support flight hunts the hostile aces
+        var anchorAc = TargetAircraft(hostile) ?? Session.LocalAircraft;
+        GlobalPosition anchor = anchorAc != null ? anchorAc.GlobalPosition() : hostile.Members.First().Aircraft.GlobalPosition();
+        // The hostile side is "hunted" for this flight, so it flies for the player's side.
+        var support = AceSpawner.SpawnAt(def, anchor, null, hostile.EnemyHQ, _count, distance ?? Plugin.SpawnDistanceKm.Value * 1000f * 0.6f, null);
+        def.Mission = savedMission;
+        if (support == null) { Plugin.Log.LogWarning("Friendly support spawn failed."); return null; }
+        support.SkipIntro = true;
+        support.Supporting = hostile;
+        support.TargetUnits.AddRange(hostile.Members.Where(m => m.Alive && m.Aircraft != null).Select(m => m.Aircraft));
+        _others.Add(support);
+        foreach (var m in support.Members)
+        {
+            AceAircraft.Add(m.Aircraft);
+            EncByAce[m.Aircraft] = support;
+            LossLog.Track(m.Aircraft);
+            var member = m;
+            m.Aircraft.onDisableUnit += _ => OnAceDown(support, member);
+        }
+        Chatter.Say(support, "allied", null, 6f);
+        Plugin.Log.LogInfo($"Friendly support: '{support.SquadronName}' for {Factions.Short(support.EnemyHQ)} tier {support.Tier} against '{hostile.SquadronName}' " +
+                           $"(tier {hostile.Tier}): {string.Join(", ", support.Members.Select(x => $"{x.Callsign} [{x.Aircraft.definition.unitName}]"))} " +
+                           $"vs {string.Join(", ", hostile.Members.Select(x => $"{x.Callsign} [{x.Aircraft.definition.unitName}]"))}.");
+        return support;
+    }
+
+    /// <summary>Secondary flights: kept up to date, ended when shot down, sent home when nothing is left to fight.</summary>
+    private static void TickOthers()
+    {
+        for (int i = _others.Count - 1; i >= 0; i--)
+        {
+            var e = _others[i];
+            if (e.Ended) { _others.RemoveAt(i); continue; }
+            PruneLost(e);
+            if (e.AliveCount == 0) { End(e, "defeated"); continue; }
+            if (e.Supporting != null && !e.TargetUnits.Any(u => u != null && !u.disabled && AceAircraft.Contains(u as Aircraft)))
+            {
+                End(e, "withdraw", announce: false);
+                StartEgress(e);
+                continue;
+            }
+            var target = TargetAircraft(e);
+            AceTactics.Tick(e, target);
+            TickActive(e, target);
+        }
+    }
+
+    /// <summary>The nearest ace of a rival flight (another flight on the other side) within range of this ace, if any.</summary>
+    internal static Aircraft NearestRivalAce(Aircraft a, float range)
+    {
+        var own = EncounterOf(a);
+        if (own == null || a == null) return null;
+        Aircraft best = null;
+        float bestD = range;
+        foreach (var e in Live)
+        {
+            if (e == own || e.EnemyHQ == own.EnemyHQ) continue;
+            foreach (var m in e.Members)
+            {
+                if (!m.Alive || m.Aircraft == null || m.Aircraft.disabled) continue;
+                float d = (m.Aircraft.GlobalPosition() - a.GlobalPosition()).magnitude;
+                if (d < bestD) { bestD = d; best = m.Aircraft; }
+            }
+        }
+        return best;
+    }
+
+    /// <summary>Record mode: a friendly support flight against the active encounter now.</summary>
+    internal static ActiveEncounter LaunchSupportForTest(float distance) => LaunchSupport(_active, distance);
 
     private const float TauntGap = 15f;
     private static float _nextTaunt;
@@ -853,7 +993,7 @@ internal static class Encounters
     /// </summary>
     internal static void Taunt(Aircraft aircraft, string key)
     {
-        var enc = _active;
+        var enc = EncounterOf(aircraft);
         if (enc is not { Ended: false } || aircraft == null || Time.time < _nextTaunt || Random.value > 0.6f) return;
         var member = enc.Members.FirstOrDefault(m => m.Aircraft == aircraft && m.Alive);
         if (member == null) return;
@@ -862,10 +1002,12 @@ internal static class Encounters
     }
 
     /// <summary>The active squadron's aircraft still flying and fighting (teamwork).</summary>
-    internal static IEnumerable<Aircraft> SquadAircraft()
+    internal static IEnumerable<Aircraft> SquadAircraft(Aircraft ace = null) => SquadOf(EncounterOf(ace));
+
+    internal static IEnumerable<Aircraft> SquadOf(ActiveEncounter enc)
     {
-        if (_active is not { Ended: false }) yield break;
-        foreach (var m in _active.Members)
+        if (enc is not { Ended: false }) yield break;
+        foreach (var m in enc.Members)
             if (m.Alive && m.Aircraft != null && !m.Aircraft.disabled && AceAircraft.Contains(m.Aircraft))
                 yield return m.Aircraft;
     }
@@ -901,17 +1043,24 @@ internal static class Encounters
     /// <summary>Record mode: remove the active encounter's aircraft at once, silently.</summary>
     internal static void DespawnActiveForTest()
     {
-        var enc = _active;
-        if (enc == null) return;
-        enc.Ended = true;
-        foreach (var m in enc.Members)
+        foreach (var enc in _others.Append(_active).Where(e => e != null).ToList())
         {
-            if (m.Alive && m.Aircraft != null) Despawn(m.Aircraft, m.Callsign);
-            m.Alive = false;
-            AceAircraft.Remove(m.Aircraft);
+            enc.Ended = true;
+            foreach (var m in enc.Members)
+            {
+                if (m.Alive && m.Aircraft != null) Despawn(m.Aircraft, m.Callsign);
+                m.Alive = false;
+                AceAircraft.Remove(m.Aircraft);
+                EncByAce.Remove(m.Aircraft);
+            }
         }
+        _others.Clear();
         _active = null;
     }
+
+    /// <summary>Record mode: alive / total of every flight up, for the log.</summary>
+    internal static string FlightsSummary() =>
+        string.Join("; ", Live.Concat(_others).Distinct().Select(e => $"{e.SquadronName} ({Factions.Short(e.EnemyHQ)}{(e.Supporting != null ? ", support" : "")}) {e.AliveCount}/{e.Members.Count}"));
 
     /// <summary>A handmade squadron in rotation that flies for this side (or either side), else a random one.</summary>
     private static SquadronDef PickSquadron(FactionHQ aceSide)
@@ -969,6 +1118,7 @@ internal static class Encounters
         if (!member.Alive || enc.Ended) return;
         member.Alive = false;
         AceAircraft.Remove(member.Aircraft);
+        EncByAce.Remove(member.Aircraft);
         Plugin.Log.LogInfo($"Ace down: {member.Callsign} of {enc.SquadronName}");
         LossLog.Report(member);
         Stats.OnAceDown(enc, member.Aircraft, enc.Tier);
@@ -1014,7 +1164,7 @@ internal static class Encounters
     /// </summary>
     internal static void RetreatMember(Aircraft aircraft, string lineKey, string why)
     {
-        var enc = _active;
+        var enc = EncounterOf(aircraft);
         if (enc is not { Ended: false } || aircraft == null || Egressing.ContainsKey(aircraft)) return;
         var member = enc.Members.FirstOrDefault(m => m.Alive && m.Aircraft == aircraft);
         if (member == null) return;
@@ -1049,7 +1199,7 @@ internal static class Encounters
         try { lowFuel = aircraft.GetFuelLevel() < 0.25f; } catch { /* unknown */ }
         // On a ground mission, nothing to shoot at yet is no reason to go home: an attacker with weapons left that
         // is not yet over the target area flies on to it, and an escort stays with attackers still working.
-        var enc = _active;
+        var enc = EncounterOf(aircraft);
         if (!lowFuel && enc is { Ended: false } && enc.Mission != AceMission.Hunt && AceAircraft.Contains(aircraft))
         {
             var role = Roles.Of(aircraft);
@@ -1075,10 +1225,10 @@ internal static class Encounters
     private static FactionHQ _lastTargetHQ;
 
     /// <summary>Who may be chasing a retreating ace: the hunted side's pilots (also after the encounter ended) and the test target.</summary>
-    internal static IEnumerable<Aircraft> PursuerCandidates()
+    internal static IEnumerable<Aircraft> PursuerCandidates(Aircraft ace = null)
     {
         if (TestTarget != null && !TestTarget.disabled) yield return TestTarget;
-        var hq = _active?.TargetHQ ?? _lastTargetHQ;
+        var hq = EncounterOf(ace)?.TargetHQ ?? _lastTargetHQ;
         if (hq == null) yield break;
         foreach (var p in Session.FlyingPlayers(hq))
             if (p.Aircraft != null && p.Aircraft != TestTarget) yield return p.Aircraft;
@@ -1168,10 +1318,10 @@ internal static class Encounters
         Music.End(enc, reason);
         Stats.OnEnd(enc, reason);
         enc.Ended = true;
-        _cooldownUntil = Time.time + Plugin.Cooldown.Value;
+        if (enc == _active) _cooldownUntil = Time.time + Plugin.Cooldown.Value;
         if (announce)
             Chatter.Say(enc, reason, reason == "withdraw" ? enc.Members.FirstOrDefault(m => m.Alive) : null, 1f, closes: true);
-        foreach (var m in enc.Members) AceAircraft.Remove(m.Aircraft);
+        foreach (var m in enc.Members) { AceAircraft.Remove(m.Aircraft); EncByAce.Remove(m.Aircraft); }
         Plugin.Log.LogInfo($"Encounter with {enc.SquadronName} ended: {reason}.");
     }
 }

@@ -38,6 +38,7 @@ internal static class Patches
                 AccessTools.Method(typeof(AIPilotCombatModes), name),
                 prefix: nameof(SkipWhileEgressingPrefix));
         AceFlight.Apply(harmony);
+        Helos.Apply(harmony);
         NetSync.Apply(harmony);
         PostStall.Apply(harmony);
         FlightTest.Apply(harmony);
@@ -229,7 +230,7 @@ internal static class Patches
     {
         try
         {
-            if (state is not AIPilotLandingState || __instance == null) return true;
+            if (state is not (AIPilotLandingState or AIHeloLandingState) || __instance == null) return true;
             return !Encounters.RefuseLanding(__instance.aircraft);
         }
         catch (Exception ex)
@@ -344,8 +345,13 @@ internal static class Patches
                 if (GroundWar.TryPickTarget(searcher as Aircraft, stationList, __result, out var picked)) __result = picked;
                 return;
             }
-            Aircraft player = Encounters.ActiveTarget;
-            if (role == AceRole.Escort && Encounters.Current is { Mission: not AceMission.Hunt } escortEnc)
+            Aircraft player = Encounters.TargetOf(searcher as Aircraft);
+            // Squadron against squadron: an ace of the rival flight close by comes first.
+            var rival = Encounters.NearestRivalAce(searcher as Aircraft, 10000f);
+            if (rival != null && (player == null || player.disabled ||
+                (rival.GlobalPosition() - searcher.GlobalPosition()).magnitude < (player.GlobalPosition() - searcher.GlobalPosition()).magnitude))
+                player = rival;
+            if (role == AceRole.Escort && Encounters.EncounterOf(searcher as Aircraft) is { Ended: false, Mission: not AceMission.Hunt } escortEnc)
                 player = GroundWar.ThreatToAttackers(escortEnc) ?? (System.Linq.Enumerable.Any(GroundWar.Attackers(escortEnc)) ? null : player);
             if (player == null || player.disabled) return;
             if (__result.target == player) return;

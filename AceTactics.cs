@@ -55,7 +55,7 @@ internal static class AceTactics
 
     internal static void Tick(ActiveEncounter enc, Aircraft target)
     {
-        var fighting = Encounters.SquadAircraft().ToList();
+        var fighting = Encounters.SquadOf(enc).ToList();
         UpdateDark(enc, target, fighting);
 
         foreach (var a in fighting)
@@ -401,7 +401,7 @@ internal static class AceTactics
     {
         Aircraft best = null;
         float bestDist = float.MaxValue;
-        foreach (var h in Encounters.PursuerCandidates())
+        foreach (var h in Encounters.PursuerCandidates(a))
         {
             if (h == null || h.disabled) continue;
             float d = Vector3.Distance(h.transform.position, a.transform.position);

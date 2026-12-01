@@ -130,7 +130,7 @@ internal static class TerrainTactics
         Vector3 pos = a.transform.position, fwd = a.transform.forward;
         Aircraft best = null;
         float bestDist = 6000f;
-        foreach (var h in Enumerable.Concat(Encounters.HuntedAircraft(), Encounters.PursuerCandidates()))
+        foreach (var h in Enumerable.Concat(Encounters.HuntedAircraft(a), Encounters.PursuerCandidates(a)))
         {
             if (h == null || h.disabled || h == a) continue;
             Vector3 rel = h.transform.position - pos;

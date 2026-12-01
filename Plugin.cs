@@ -50,7 +50,7 @@ public class Plugin : BaseUnityPlugin
     internal static ConfigEntry<bool> AceHunt;
     internal static ConfigEntry<float> FlareMultiplier;
     internal static ConfigEntry<bool> UnlimitedPower, AlwaysJam, BeamRadarMissiles, TerrainTactics, CounterMissiles, Retreat, GoDark, ParthianShots, GroundAttack;
-    internal static ConfigEntry<float> AttackMissionChance;
+    internal static ConfigEntry<float> AttackMissionChance, FriendlySupportChance;
     internal static ConfigEntry<float> RetreatFuel;
     internal static ConfigEntry<float> FormationSpacing;
     internal static ConfigEntry<bool> IntroPrewarm, IntroFadeCuts, IntroHoldFire;
@@ -141,6 +141,10 @@ public class Plugin : BaseUnityPlugin
                                   "support against the hunted side's forces near the fight, or a strike on its bases, depots and ships. The flight becomes a package: " +
                                   "radar hunters, attackers and escorts, by jet and loadout. Bombers always fly a ground mission. A squadron.json can set its " +
                                   "\"mission\" (and a pilot's \"role\") instead.", new AcceptableValueRange<float>(0f, 1f), Attr(55)));
+        FriendlySupportChance = Config.Bind(enc, "FriendlySupportChance", 0.02f,
+            new ConfigDescription("Chance that when an ace squadron launches against your side, a friendly ace squadron comes to support you: one of your " +
+                                  "side's handmade squadrons if any are in rotation, else one matched to the hostile flight's size and tier. It hunts the " +
+                                  "hostile aces (squadron against squadron) and leaves once they are gone.", new AcceptableValueRange<float>(0f, 1f), Attr(54)));
         RollInterval = Config.Bind(enc, "SecondsBetweenRolls", 90f,
             new ConfigDescription("Seconds between rolls once unlocked.", new AcceptableValueRange<float>(15f, 600f), Attr(50)));
         Cooldown = Config.Bind(enc, "CooldownSeconds", 300f,
