@@ -77,6 +77,14 @@ internal static class Rivals
         Save();
     }
 
+    private static string Roman(int n)
+    {
+        var parts = new (int value, string text)[] { (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I") };
+        var sb = new System.Text.StringBuilder();
+        foreach (var (value, text) in parts) while (n >= value) { sb.Append(text); n -= value; }
+        return sb.ToString();
+    }
+
     /// <summary>Drops a squadron from memory (record-mode tests clean up after themselves).</summary>
     internal static void Forget(string squadron)
     {
@@ -149,17 +157,22 @@ internal static class Rivals
             .Select((p, i) => new MemberDef { Callsign = p.Callsign, Name = p.Name, Lead = i == 0 })
             .ToList();
         // Replacements for the fallen, up to the squadron's old size (callsigns from the naming scheme).
-        // Replacements join the survivors' series ("Hammer 1, Hammer 3" gains "Hammer 2, Hammer 4"); a callsign
-        // with no number leaves them to the naming scheme.
-        var series = System.Text.RegularExpressions.Regex.Match(members[0].Callsign ?? "", @"^(.*?)(\d+)$");
+        // Replacements join the survivors' series: "Hammer 1, Hammer 3" gains "Hammer 2, Hammer 4", "Orel 01" gains
+        // "Orel 02", "Copper I, Copper III" gains "Copper II, Copper IV". Any other callsign leaves them to the scheme.
+        string first = members[0].Callsign ?? "";
+        var digits = System.Text.RegularExpressions.Regex.Match(first, @"^(.*?)(\d+)$");
+        var roman = System.Text.RegularExpressions.Regex.Match(first, @"^(.*\s)([IVXL]+)$");
+        Func<int, string> name = null;
+        if (digits.Success) { string stem = digits.Groups[1].Value; int width = digits.Groups[2].Value.Length; name = k => stem + k.ToString().PadLeft(width, '0'); }
+        else if (roman.Success) { string stem = roman.Groups[1].Value; name = k => stem + Roman(k); }
         int number = 1;
         while (members.Count < r.Size)
         {
             string callsign = null;
-            if (series.Success)
+            if (name != null)
             {
-                while (members.Any(m => m.Callsign == series.Groups[1].Value + number)) number++;
-                callsign = series.Groups[1].Value + number;
+                while (members.Any(m => m.Callsign == name(number))) number++;
+                callsign = name(number);
             }
             members.Add(new MemberDef { Callsign = callsign });
         }
