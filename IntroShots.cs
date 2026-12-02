@@ -35,6 +35,8 @@ internal enum IntroShots
     PeelOff,
     /// <summary>Entrance: the flight passes the camera, pulls up into a vertical climb together and bursts apart at the top (two or more).</summary>
     Vertical,
+    /// <summary>Entrance (two-ships only), after Mimic Squadron: the pair converges head-on at a backing camera, rolls a full mirrored turn canopy to canopy, then runs for the fight.</summary>
+    Mirror,
 }
 
 /// <summary>Title-card designs.</summary>
@@ -61,6 +63,7 @@ internal enum ShotKind
     NoseClose, SideSlide, FrontWide,
     Distant, BeamPass, BeamWide,
     ChaseLead, WingmanFocus, TopDown, Silhouette, PushIn,
+    MirrorApproach, MirrorChase, MirrorAway,
 }
 
 internal readonly struct Shot
@@ -81,6 +84,7 @@ internal sealed class IntroPlan
     public float CardAt;         // first card element
     public float Total;          // card fully gone
     public bool LeadFocus;       // the card names the lead pilot instead of the squadron
+    public bool RealTime;        // no slow motion: the flying is choreographed at full speed (the mirror)
 
     public const float OutLength = 0.7f;
 
@@ -99,8 +103,12 @@ internal sealed class IntroPlan
 
         IntroShots kind = enc.Shots;
         if (kind == IntroShots.Random) kind = PickShots(enc.AliveCount);
-        if (enc.AliveCount < 2 && kind is IntroShots.Tails or IntroShots.Cockpit or IntroShots.Escort or IntroShots.PeelOff or IntroShots.Vertical) kind = IntroShots.Lead;
+        if (enc.AliveCount < 2 && kind is IntroShots.Tails or IntroShots.Cockpit or IntroShots.Escort or IntroShots.PeelOff or IntroShots.Vertical or IntroShots.Mirror) kind = IntroShots.Lead;
         if (enc.AliveCount < 3 && kind == IntroShots.BombBurst) kind = enc.AliveCount == 2 ? IntroShots.Vertical : IntroShots.Lead;
+        // The mirror is a two-ship's entrance only.
+        if (kind == IntroShots.Mirror && enc.AliveCount != 2) kind = enc.AliveCount >= 3 ? IntroShots.BombBurst : IntroShots.Lead;
+        // ...and a fighter's: a bomber (or anything over about 26 m across) is too big and rolls too slowly to corkscrew 25 m from its wingman.
+        if (kind == IntroShots.Mirror && enc.Members.Any(m => m.Aircraft != null && (Roles.CannotHunt(m.Aircraft.definition) || m.Aircraft.maxRadius > 13f))) kind = IntroShots.PeelOff;
         // Entrances are flown by jets; helicopters keep to the camera-only lists.
         if (Entrances.IsEntrance(kind) && enc.Members.Any(m => m.Aircraft != null && Helos.Is(m.Aircraft))) kind = IntroShots.Classic;
         plan.Shots = kind;
@@ -139,7 +147,15 @@ internal sealed class IntroPlan
                 add(ShotKind.Silhouette, 2.8f); add(ShotKind.PushIn, 5.6f); add(ShotKind.FormationRear, 7.8f); plan.CardAt = 5.7f;
                 break;
             case IntroShots.BombBurst:
-                add(ShotKind.HeadOn, 3.6f); add(ShotKind.FrontWide, 7.8f); plan.CardAt = 4.4f;
+                // Head-on, then a camera the burst flies around, then riding with the lead as it climbs away.
+                add(ShotKind.HeadOn, 3.4f); add(ShotKind.Flyby, 5.8f); add(ShotKind.ChaseLead, 7.8f); plan.CardAt = 4.4f;
+                break;
+            case IntroShots.Mirror:
+                // Shot for shot after the Mimic Squadron entrance (see Entrances for the flying): the converging pair
+                // dollied from ahead, the flip and corkscrew from their seven o'clock, then the camera letting them go.
+                add(ShotKind.MirrorApproach, Entrances.MirrorFlipAt); add(ShotKind.MirrorChase, Entrances.MirrorEnd);
+                plan.CardAt = Entrances.MirrorScrewAt;
+                plan.RealTime = true; // the original plays at full speed, and the moves need the time
                 break;
             case IntroShots.PeelOff:
                 add(ShotKind.FormationRear, 2.6f); add(ShotKind.BeamWide, 7.8f); plan.CardAt = 4.0f;
@@ -161,11 +177,12 @@ internal sealed class IntroPlan
         return plan;
     }
 
-    private static IntroShots PickShots(int alive)
+    internal static IntroShots PickShots(int alive)
     {
         var pool = new List<IntroShots> { IntroShots.Classic, IntroShots.HeadOn, IntroShots.Lead, IntroShots.Nose, IntroShots.Distant, IntroShots.Silhouette, IntroShots.Overhead };
         if (alive >= 2) pool.AddRange(new[] { IntroShots.Tails, IntroShots.Cockpit, IntroShots.Escort, IntroShots.PeelOff, IntroShots.Vertical });
         if (alive >= 3) pool.Add(IntroShots.BombBurst);
+        if (alive == 2) pool.Add(IntroShots.Mirror); // two-ships only (bombers are swapped to the peel-off)
         return pool[Random.Range(0, pool.Count)];
     }
 
@@ -187,6 +204,10 @@ internal static class ShotCamera
     }
 
     private static int _placedFor = -1;
+    private static float _shotSpan;
+    private static GlobalPosition _dollyPos;
+    private static Vector3 _dollyVel;
+    private static float _dollyT;
     private static GlobalPosition _fixedPoint;
     private static float _flaresAt;
     private static int _flaresLeft;
@@ -228,6 +249,10 @@ internal static class ShotCamera
         centre /= flight.Count;
         float span = size * 2.5f;
         foreach (var a in flight) span = Mathf.Max(span, Vector3.Distance(a.transform.position, centre) + size);
+        // Entrances: the frame stays the size it had when the shot began (a little growth allowed), so jets fanning
+        // out fly out of a tight frame instead of shrinking into a wide one.
+        if (fresh) _shotSpan = span;
+        if (Entrances.IsEntrance(plan.Shots)) span = Mathf.Min(span, _shotSpan * 1.3f);
 
         Vector3 cam, look = p;
         Vector3 camUp = up;
@@ -289,6 +314,63 @@ internal static class ShotCamera
                 cam = tail - fwd * size * 0.75f - right * size * 0.55f + up * size * 0.02f;
                 look = tail + fwd * size * 0.6f + right * size * 0.45f;
                 fov = 48f;
+                break;
+            }
+
+            case ShotKind.MirrorApproach:
+            {
+                // Ahead of the pair, dollying backwards with them as they converge: they close on the lens, and the
+                // field of view narrows as they come.
+                float d = Mathf.Lerp(Mathf.Max(span * 2.4f, size * 16f), size * 2.6f, ks);
+                cam = centre + fwd * d + up * size * 0.25f - right * size * 0.15f;
+                look = centre;
+                fov = Mathf.Lerp(55f, 28f, ks);
+                break;
+            }
+
+            case ShotKind.MirrorChase:
+            {
+                // One continuous shot: riding with the pair from their seven o'clock, dollying forward to their ten
+                // o'clock through the flip and the corkscrew; then, without a cut, the dolly slows and the camera
+                // pans after them as they speed off.
+                if (t < Entrances.MirrorAwayAt)
+                {
+                    float m = Smooth(Mathf.InverseLerp(shot.Start, Entrances.MirrorAwayAt, t));
+                    Vector3 off = -fwd * size * Mathf.Lerp(3.5f, -2.8f, m) - right * size * Mathf.Lerp(2.4f, 2.2f, m) + up * size * Mathf.Lerp(0.2f, 0.6f, m);
+                    cam = centre + off;
+                    _dollyPos = cam.ToGlobalPosition();
+                    _dollyVel = vel;
+                    _dollyT = t;
+                }
+                else
+                {
+                    float dtg = Mathf.Max(0f, t - _dollyT) * slow;
+                    _dollyT = t;
+                    _dollyVel *= Mathf.Exp(-0.9f * dtg);
+                    _dollyPos += _dollyVel * dtg;
+                    cam = _dollyPos.ToLocalPosition();
+                }
+                look = centre;
+                fov = 55f;
+                break;
+            }
+
+            case ShotKind.MirrorAway:
+            {
+                // The dolly slows down and the camera pans after the pair as they run for the fight.
+                if (fresh)
+                {
+                    _dollyPos = (centre + fwd * size * 0.5f - right * size * 1.6f + up * size * 0.9f).ToGlobalPosition();
+                    _dollyVel = vel;
+                    _dollyT = t;
+                }
+                float dtg = Mathf.Max(0f, t - _dollyT) * slow;
+                _dollyT = t;
+                _dollyVel *= Mathf.Exp(-0.9f * dtg);
+                _dollyPos += _dollyVel * dtg;
+                cam = _dollyPos.ToLocalPosition();
+                look = centre;
+                fov = FrameFov(Vector3.Distance(cam, centre), span * 0.8f, 22f, 55f);
                 break;
             }
 

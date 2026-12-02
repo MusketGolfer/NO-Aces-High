@@ -40,6 +40,7 @@ internal static class Patches
         AceFlight.Apply(harmony);
         Helos.Apply(harmony);
         NetSync.Apply(harmony);
+        AcesMenu.Apply(harmony);
         PostStall.Apply(harmony);
         FlightTest.Apply(harmony);
         FlightTest.ApplyPilotPatch(harmony);

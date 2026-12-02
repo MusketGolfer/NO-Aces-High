@@ -56,7 +56,7 @@ internal static class SettingsMenu
     };
 
     private static ConfigFile _config;
-    private static bool _showExperimental, _showProfiles, _showStats = true;
+    private static bool _showExperimental, _showProfiles;
     private static string _profileName = "";
     private static string _message = "";
 
@@ -228,14 +228,35 @@ internal static class SettingsMenu
     {
         GUILayout.BeginVertical();
 
-        _showStats = Foldout(_showStats, "Your record against the aces");
-        if (_showStats)
-        {
-            Stats.Draw();
-            if (GUILayout.Button("Reset record", GUILayout.Width(120))) { Stats.ResetAll(); _message = "Record reset."; }
-        }
+        // Your record, the squadrons and your rivals live in the Aces menu (main menu, ACES); a summary here.
+        var r = Stats.Current;
+        GUILayout.Label($"<b>Your record</b>: {r.Encounters} squadrons faced, {r.Beaten} beaten, {r.AcesDowned} aces shot down.", Rich);
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Button("Open the Aces menu (record, squadrons, rivals, settings)")) AcesMenu.Open();
+        GUILayout.EndHorizontal();
 
         GUILayout.Space(6);
+        DrawPresets();
+
+        GUILayout.Space(6);
+        _showProfiles = Foldout(_showProfiles, "Saved settings (profiles)");
+        if (_showProfiles) DrawProfiles();
+
+        GUILayout.Space(6);
+        if (Session.Authoritative && Session.InMission || SkipThisMission)
+        {
+            string label = SkipThisMission ? "Aces are off for this mission (click to allow them again)" : "No aces for the rest of this mission";
+            if (GUILayout.Button(label)) SkipThisMission = !SkipThisMission;
+        }
+        if (Patches.Failed.Count > 0)
+            GUILayout.Label($"<color=#FFB040>Some features are off: the game has changed since this version ({string.Join(", ", Patches.Failed)}). Look for an update.</color>", Rich);
+        if (!string.IsNullOrEmpty(_message)) GUILayout.Label(_message);
+        GUILayout.EndVertical();
+    }
+
+    /// <summary>The difficulty presets (also on the Aces menu's settings page).</summary>
+    internal static void DrawPresets()
+    {
         var current = Matching();
         GUILayout.Label($"<b>Difficulty</b>: {current}" + (current == DifficultyPreset.Custom ? " (your own mix)" : $" - {PresetNotes[current]}"), Rich);
         GUILayout.BeginHorizontal();
@@ -248,11 +269,14 @@ internal static class SettingsMenu
             GUI.color = keep;
         }
         GUILayout.EndHorizontal();
+        if (!string.IsNullOrEmpty(_message)) GUILayout.Label(_message);
+    }
 
-        GUILayout.Space(6);
-        _showProfiles = Foldout(_showProfiles, "Saved settings (profiles)");
-        if (_showProfiles)
+    /// <summary>Saved settings: save the current ones under a name, load or delete saved ones (also on the Aces menu).</summary>
+    internal static void DrawProfiles()
+    {
         {
+            GUILayout.Label("<b>Saved settings (profiles)</b>", Rich);
             GUILayout.BeginHorizontal();
             _profileName = GUILayout.TextField(_profileName, GUILayout.MinWidth(160));
             if (GUILayout.Button("Save current settings", GUILayout.Width(170))) SaveProfile(_profileName);
@@ -267,17 +291,6 @@ internal static class SettingsMenu
                     GUILayout.EndHorizontal();
                 }
         }
-
-        GUILayout.Space(6);
-        if (Session.Authoritative && Session.InMission || SkipThisMission)
-        {
-            string label = SkipThisMission ? "Aces are off for this mission (click to allow them again)" : "No aces for the rest of this mission";
-            if (GUILayout.Button(label)) SkipThisMission = !SkipThisMission;
-        }
-        if (Patches.Failed.Count > 0)
-            GUILayout.Label($"<color=#FFB040>Some features are off: the game has changed since this version ({string.Join(", ", Patches.Failed)}). Look for an update.</color>", Rich);
-        if (!string.IsNullOrEmpty(_message)) GUILayout.Label(_message);
-        GUILayout.EndVertical();
     }
 
     private static bool Foldout(bool open, string title) =>

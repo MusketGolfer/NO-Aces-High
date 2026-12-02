@@ -352,6 +352,7 @@ internal static class IntroDirector
     /// <summary>Slows the game only if nothing else has changed its speed, and never fights the pause menu.</summary>
     private static void KeepSlowMotion()
     {
+        if (_plan is { RealTime: true }) return;
         float slow = Mathf.Clamp(Plugin.IntroSlowMotion.Value, 0.05f, 1f);
         if (GamePaused() || !SlowMotionAllowed) return;
 
@@ -419,7 +420,7 @@ internal static class IntroDirector
     {
         if (_plan == null || _enc == null) return;
         // Shots that park the camera ahead of the flight need to know how fast it will really move.
-        float slow = SlowMotionAllowed ? Mathf.Clamp(Plugin.IntroSlowMotion.Value, 0.05f, 1f) : 1f;
+        float slow = SlowMotionAllowed && !_plan.RealTime ? Mathf.Clamp(Plugin.IntroSlowMotion.Value, 0.05f, 1f) : 1f;
         if (!ShotCamera.Place(_plan, _enc, _clock, slow, out var frame)) return;
 
         cam.cameraPivot.localPosition = frame.Position.ToGlobalPosition().AsVector3();

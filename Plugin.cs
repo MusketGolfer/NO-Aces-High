@@ -15,7 +15,7 @@ public class Plugin : BaseUnityPlugin
 {
     public const string Guid = "NOAcesHigh";
     public const string Name = "NO Aces High";
-    public const string Version = "1.4.0";
+    public const string Version = "1.5.0";
 
     internal static ManualLogSource Log;
     internal static Plugin Instance;
@@ -435,6 +435,7 @@ public class Plugin : BaseUnityPlugin
             ThreatBar.OnGUI();
             SquadronHealth.OnGUI();
             SquadronDown.OnGUI();
+            AcesMenu.OnGUI();
         }
         catch (Exception ex)
         {

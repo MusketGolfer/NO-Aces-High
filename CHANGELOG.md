@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.0
 
 - **Twice the emblems.** Fourteen new emblem frames (star, octagon, gear, chevron, laurel, skull, compass rose, banner,
   aviator wings, propeller, reticle, dagger, comet, anchor) and eight new centre motifs (crown, flame, arrows, eye,
@@ -17,8 +17,14 @@
     and use `{objective}` and `{rival}`.
 - **Entrances.** Three new intros in which the aces fly a move for the camera: a bomb-burst (the formation comes
   head-on and fans out in every direction), a peel-off (one jet after another rolls away out of the formation) and a
-  vertical (a pass, a climb together and a burst apart at the top). They join the random rotation; squadrons can
-  pick `bombburst`, `peeloff` or `vertical` as their `introShots`.
+  vertical (a pass, a climb together and a burst apart at the top), and the mirror (two-ships only): the pair converge
+  head-on, the wingman rolls inverted over the lead, canopy to canopy, and the two corkscrew round each other one full
+  turn before running for the fight. Bombers and other big jets get the peel-off instead. They join the random
+  rotation; squadrons can pick `bombburst`, `peeloff`, `vertical` or `mirror` as their `introShots`. The
+  entrance shots keep a tight frame, so the jets fly out of it rather than shrinking.
+- **The Aces menu.** An ACES button on the main menu opens your record and medals, the installed squadrons, your
+  rivals (with who is still flying and who you shot down), and the settings most players want. The F1 window keeps
+  every setting and the testing tools.
 - **Wingmen think for themselves.** Once the fight is on, a wingman may split off: after someone on a squadmate's
   tail, after the target's own wingmen so the lead gets the target alone, or after an unguarded support aircraft.
   At most half of them go, a lead in trouble calls them back, and they rejoin when their target is down, far away,
@@ -33,6 +39,8 @@
   by your side, without the red enemy chevrons, and banters like any other flight.
 - Fixed: a random squadron in an attack jet whose loadouts all carried bombs could fail to spawn (this also stopped
   some friendly support flights).
+- Fixed: an attack ace could be given a loadout with nothing for its own mission (an Alkyon on close air support with
+  only anti-radar missiles) and head home the moment it arrived.
 - The lightning-bolt emblem carries a small star in its corner instead of a second, smaller bolt.
 
 ## 1.4.0

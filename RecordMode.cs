@@ -329,7 +329,7 @@ internal static class RecordMode
     /// <summary>
     /// -noahHud: the player's side of an encounter, with the game's own view and UI left on. The local player joins
     /// the BDF in a jet; the threat gauge fills; a test squadron (with test-tone music from -noahMusic &lt;folder&gt;,
-    /// if given) is launched at them 20 km out; the intro, red-chevron radio and the fight are filmed.
+    /// if given) is launched at them 40 km out; the intro, red-chevron radio and the fight are filmed.
     /// </summary>
     /// <summary>
     /// -noahSpawnModes: puts the local player in a jet for BDF, adds an AI aircraft for each side, then fires every
@@ -529,6 +529,8 @@ internal static class RecordMode
         // -noahShots NAME: the intro shot list (entrances: bombburst, peeloff, vertical).
         string wantShots = Arg("-noahShots", "");
         if (wantShots.Length > 0) def.IntroShots = wantShots;
+        // -noahMembers N: fly only the first N of the test squadron (the mirror is a two-ship entrance).
+        if (int.TryParse(Arg("-noahMembers", ""), out int wantMembers) && wantMembers > 0 && def.Members != null) def.Members = def.Members.Take(wantMembers).ToList();
         // -noahSquadron "Name": fly a handmade squadron (its own emblem, music, lines) instead of the test one.
         string wantSquadron = Arg("-noahSquadron", "");
         if (wantSquadron.Length > 0)
@@ -548,7 +550,7 @@ internal static class RecordMode
         int total = Fps * 75, frame = 0;
         bool launched = false;
         float keepSpawn = Plugin.SpawnDistanceKm.Value;
-        Plugin.SpawnDistanceKm.Value = 20f;
+        Plugin.SpawnDistanceKm.Value = 40f; // outside FormationBreakKm (25), so the flight still holds formation when its intro plays
         string lastMusic = "";
         // -noahLayoutTest: after the intro, open UIPlus's HUD layout editor, move our two items, apply, and film the
         // result; the config is put back afterwards.

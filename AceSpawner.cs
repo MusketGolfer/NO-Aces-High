@@ -153,6 +153,9 @@ internal static class AceSpawner
             : Variants.TryParse(shotsText, out IntroShots shots) && shots != IntroShots.Random ? shots : Plugin.ShotsSetting.Value;
 
         List<MemberDef> members = BuildMembers(def, memberCount, id);
+        // The shot list is decided at launch (not when the intro plays) so an entrance can shape the ingress: a
+        // mirror two-ship flies in line abreast. The intro still swaps it if the flight has changed by then.
+        if (enc.Shots == IntroShots.Random) enc.Shots = IntroPlan.PickShots(members.Count);
         enc.Formation = Formations.Resolve(formationText, members.Count);
         // Helicopters fly their own AI and do not hold a formation of ours.
         bool helo = Helos.Is(airframe);
@@ -214,7 +217,9 @@ internal static class AceSpawner
                 basePos = leadNow.GlobalPosition();
                 if (leadNow.rb != null) baseVel = leadNow.rb.velocity;
             }
-            GlobalPosition pos = Formations.SlotPosition(basePos, heading * Vector3.forward, Formations.Offset(enc.Formation, slot));
+            // A mirror two-ship's wingman starts in its line-abreast slot (see Entrances.SlotOverride).
+            Vector3 offset = enc.Shots == IntroShots.Mirror && members.Count == 2 && slot == 1 ? Entrances.MirrorIngressSlot : Formations.Offset(enc.Formation, slot);
+            GlobalPosition pos = Formations.SlotPosition(basePos, heading * Vector3.forward, offset);
             // A pilot may fly its own airframe (first installed of its list); otherwise the squadron's.
             AircraftDefinition frame = frames[i];
             LiveryKey memberLivery = m.Livery == null && frame == airframe ? livery : ResolveLivery(def, frame, enemy, m);
@@ -524,10 +529,13 @@ internal static class AceSpawner
         // Attack roles: the loadouts that suit the role best (any within 85% of the best).
         if (role != AceRole.Fighter && role != AceRole.Escort && usable.Count > 0)
         {
-            float bestRole = usable.Max(s => Roles.Score(s.loadout, role, armour));
+            // Only loadouts with at least one weapon for the role itself: a close-support jet with nothing but
+            // anti-radar missiles would count itself out of weapons and go home at once.
+            var forRole = usable.Where(s => s.loadout.weapons.Any(w => w?.info != null && Roles.Serves(w.info, role))).ToList();
+            float bestRole = forRole.Count > 0 ? forRole.Max(s => Roles.Score(s.loadout, role, armour)) : 0f;
             if (bestRole > 1f)
             {
-                var rolePool = usable.Where(s => Roles.Score(s.loadout, role, armour) >= bestRole * 0.85f).ToList();
+                var rolePool = forRole.Where(s => Roles.Score(s.loadout, role, armour) >= bestRole * 0.85f).ToList();
                 var rolePick = rolePool[Random.Range(0, rolePool.Count)];
                 fuel = rolePick.FuelRatio;
                 Plugin.Log.LogInfo($"Ace loadout for {airframe.unitName} ({Roles.Describe(role)}): {rolePick.Name} (score {Roles.Score(rolePick.loadout, role, armour):0.0}, best {bestRole:0.0}{(armour > 0f ? $", against armour {armour:0.#}" : "")}).");

@@ -113,6 +113,7 @@ internal static class FormationFlying
             Vector3 rel = other.transform.position - a.transform.position;
             float d = rel.magnitude;
             if (d > 150f || d < 0.1f) continue;
+            if (d > 8f && Entrances.MirrorPair(a, other)) continue; // the mirror pair flies close on purpose; still never inside 8 m
             float closing = -Vector3.Dot(other.rb.velocity - a.rb.velocity, rel / d);
             if (closing <= 0f) continue;
             float time = (d - 25f) / closing; // to a 25 m miss
@@ -189,9 +190,10 @@ internal static class FormationFlying
     /// below refSpeed less 50 km/h it goes to full power; maxBank bounds the lift's lean from vertical.
     /// </summary>
     /// <summary>Flies the jet toward a velocity (scripted entrances): bank-to-turn at up to maxBank, the given throttle.</summary>
-    internal static void SteerTo(Aircraft a, Vector3 velocity, float throttle, float maxBank) => Steer(a, velocity, throttle, 0f, maxBank, 0f);
+    internal static void SteerTo(Aircraft a, Vector3 velocity, float throttle, float maxBank, float rollGain = 1.6f, float rollMax = 1.2f) =>
+        Steer(a, velocity, throttle, 0f, maxBank, 0f, rollGain, rollMax);
 
-    private static void Steer(Aircraft a, Vector3 want, float baseThrottle, float refSpeed, float maxBank, float dist)
+    private static void Steer(Aircraft a, Vector3 want, float baseThrottle, float refSpeed, float maxBank, float dist, float rollGain = 1.6f, float rollMax = 1.2f)
     {
         var rb = a.CockpitRB() ?? a.rb;
         Transform tr = rb.transform;
@@ -220,7 +222,7 @@ internal static class FormationFlying
             if (liftOnPlane.sqrMagnitude > 1e-4f)
             {
                 // Gentle roll loop (a hotter one rocked the wings 40 deg either side in level flight).
-                Vector3 rollW = PostStall.TurnToward(up, liftOnPlane.normalized, 1.6f, 1.2f);
+                Vector3 rollW = PostStall.TurnToward(up, liftOnPlane.normalized, rollGain, rollMax);
                 omega += fwd * Vector3.Dot(rollW, fwd);
             }
             // The flight path turns at a / V (gravity is carried by the lift, it does not turn the path). Pitch takes

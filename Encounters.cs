@@ -219,7 +219,7 @@ internal static class Encounters
         var lead = enc.LeadMember;
         if (lead is not { Alive: true } || lead.Aircraft == null || lead.Aircraft.disabled) return false;
         leader = lead.Aircraft;
-        offset = Formations.Offset(enc.Formation, wingman);
+        offset = Entrances.SlotOverride(enc, wingman) ?? Formations.Offset(enc.Formation, wingman);
         return true;
     }
 
@@ -235,7 +235,7 @@ internal static class Encounters
         if (lead is not { Alive: true } || lead.Aircraft == null || lead.Aircraft.disabled) return false;
 
         float leaderThrottle = lead.Aircraft.GetInputs()?.throttle ?? 0.8f;
-        Formations.Steer(aircraft, lead.Aircraft, Formations.Offset(enc.Formation, wingman), lead.Aircraft.transform.forward,
+        Formations.Steer(aircraft, lead.Aircraft, Entrances.SlotOverride(enc, wingman) ?? Formations.Offset(enc.Formation, wingman), lead.Aircraft.transform.forward,
             leaderThrottle, out destination, out throttle, out _);
         return true;
     }
