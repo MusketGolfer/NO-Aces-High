@@ -79,7 +79,7 @@ internal static class GroundWar
     internal static float ObjectiveArmour(ActiveEncounter enc) => enc?.MissionUnit is Ship s && s.definition != null ? s.definition.armorTier : 0f;
 
     private static bool IsSurface(Unit u) => u is GroundVehicle or Building or Ship;
-    private static bool IsAirDefence(Unit u) => u.definition != null && u.definition.roleIdentity.antiAir >= 0.3f && IsSurface(u);
+    internal static bool IsAirDefence(Unit u) => u.definition != null && u.definition.roleIdentity.antiAir >= 0.3f && IsSurface(u);
 
     /// <summary>
     /// An attacker's target: the best (game opportunity x mission weight) of what its side tracks, or false to leave
@@ -221,6 +221,7 @@ internal static class GroundWar
         if (!exposed) return false;
         int tier = Encounters.TryGetAce(a, out int t, out _) ? t : 1;
         height = tier <= 1 ? 220f : role == AceRole.Cas ? 120f : 180f;
+        if (WentLow.Add(a)) Encounters.Taunt(a, "lowIngress");
         return true;
     }
 
@@ -229,6 +230,18 @@ internal static class GroundWar
         enc.Members.Any(m => m.Alive && m.Aircraft != null && !m.Aircraft.disabled && m.Role == AceRole.Sead && AttackWeaponsLeft(m.Aircraft, AceRole.Sead));
 
     private static readonly Dictionary<Aircraft, float> HoldSince = new();
+    private static readonly HashSet<Aircraft> WentLow = new(); // said its "going low" line already
+    private static readonly Dictionary<Aircraft, Unit> EscortThreat = new();
+
+    /// <summary>An escort turning on a new threat to its attackers calls it (once per threat).</summary>
+    internal static void NoteEscortThreat(Aircraft escort, Unit threat)
+    {
+        if (escort == null) return;
+        if (threat == null) { EscortThreat.Remove(escort); return; }
+        if (EscortThreat.TryGetValue(escort, out var was) && was == threat) return;
+        EscortThreat[escort] = threat;
+        Encounters.Taunt(escort, "escort");
+    }
 
     /// <summary>
     /// Attackers whose target sits under a SAM their weapons cannot outrange, while a radar hunter of theirs is
@@ -251,7 +264,12 @@ internal static class GroundWar
             .OrderByDescending(s => s.reach).FirstOrDefault();
         if (cover.unit == null) { HoldSince.Remove(a); return false; }
         float now = Time.time;
-        if (!HoldSince.TryGetValue(a, out float since)) { HoldSince[a] = since = now; Plugin.Log.LogInfo($"{a.unitName} ({Roles.Describe(role)}): holding outside {cover.unit.unitName}'s reach ({cover.reach / 1000f:0} km) for the radar hunters."); }
+        if (!HoldSince.TryGetValue(a, out float since))
+        {
+            HoldSince[a] = since = now;
+            Plugin.Log.LogInfo($"{a.unitName} ({Roles.Describe(role)}): holding outside {cover.unit.unitName}'s reach ({cover.reach / 1000f:0} km) for the radar hunters.");
+            Encounters.Taunt(a, "hold");
+        }
         if (now - since > 120f) return false;
         Vector3 from = a.transform.position - cover.pos;
         from.y = 0f;
@@ -268,6 +286,11 @@ internal static class GroundWar
     }
 
     private static readonly Dictionary<Aircraft, Unit> LastTarget = new();
+
+    /// <summary>What the flight's attackers are going for right now (KillWatch).</summary>
+    internal static IEnumerable<Unit> Targets(ActiveEncounter enc) =>
+        enc.Members.Where(m => m.Aircraft != null && LastTarget.ContainsKey(m.Aircraft)).Select(m => LastTarget[m.Aircraft]);
+
     private static readonly Dictionary<Unit, (float time, bool contact)> ContactCache = new();
 
     internal static void Reset()
@@ -277,6 +300,8 @@ internal static class GroundWar
         StandOffAmmo.Clear();
         Cranks.Clear();
         HoldSince.Clear();
+        WentLow.Clear();
+        EscortThreat.Clear();
     }
 
     /// <summary>A unit with one of our own side's ground units within 4 km (cached a few seconds).</summary>
@@ -418,6 +443,7 @@ internal static class GroundWar
                 int tier = Encounters.TryGetAce(a, out int tr, out _) ? tr : 1;
                 Cranks[a] = (now + (tier >= 2 ? 10f : 6f), dir, m.Role == AceRole.Sead ? 300f : 1000f);
                 Plugin.Log.LogInfo($"{a.unitName} ({Roles.Describe(m.Role)}): shot away{(target != null ? $" at {target.unitName}" : "")}; turning off and going low.");
+                Encounters.Taunt(a, m.Role == AceRole.Sead ? "magnum" : "rifle");
             }
             StandOffAmmo[a] = left;
         }

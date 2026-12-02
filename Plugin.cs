@@ -50,7 +50,7 @@ public class Plugin : BaseUnityPlugin
     internal static ConfigEntry<bool> AceHunt;
     internal static ConfigEntry<float> FlareMultiplier;
     internal static ConfigEntry<bool> UnlimitedPower, AlwaysJam, BeamRadarMissiles, TerrainTactics, CounterMissiles, Retreat, GoDark, ParthianShots, GroundAttack;
-    internal static ConfigEntry<float> AttackMissionChance, FriendlySupportChance;
+    internal static ConfigEntry<float> AttackMissionChance, FriendlySupportChance, RivalReturnChance;
     internal static ConfigEntry<float> RetreatFuel;
     internal static ConfigEntry<float> FormationSpacing;
     internal static ConfigEntry<bool> IntroPrewarm, IntroFadeCuts, IntroHoldFire;
@@ -145,6 +145,10 @@ public class Plugin : BaseUnityPlugin
             new ConfigDescription("Chance that when an ace squadron launches against your side, a friendly ace squadron comes to support you: one of your " +
                                   "side's handmade squadrons if any are in rotation, else one matched to the hostile flight's size and tier. It hunts the " +
                                   "hostile aces (squadron against squadron) and leaves once they are gone.", new AcceptableValueRange<float>(0f, 1f), Attr(54)));
+        RivalReturnChance = Config.Bind(enc, "RivalReturnChance", 0.25f,
+            new ConfigDescription("Chance that a random squadron you drove off or let get away comes back for a rematch instead of a new one: its survivors, " +
+                                  "replacements for the pilots you shot down, and a tier better if you made it pay. A squadron you wiped out never returns.",
+                                  new AcceptableValueRange<float>(0f, 1f), Attr(53)));
         RollInterval = Config.Bind(enc, "SecondsBetweenRolls", 90f,
             new ConfigDescription("Seconds between rolls once unlocked.", new AcceptableValueRange<float>(15f, 600f), Attr(50)));
         Cooldown = Config.Bind(enc, "CooldownSeconds", 300f,
@@ -315,7 +319,7 @@ public class Plugin : BaseUnityPlugin
             "Legion: Fulminata, XIII Air Legion, Fulminata I. Guard: The Iron Guard, Presidential Honour Guard Squadron, Lion 1. " +
             "Experimental: Sigma Flight, Project Nightjar, Sigma 01. Militia: Coast Irregulars, Volunteer Air Group, Drifter 1. Handmade squadrons can pick their own with \"naming\".", null, Attr(70)));
         EmblemStyle = Config.Bind(variants, "EmblemShape", EmblemShape.Match, new ConfigDescription(
-            "Generated emblem for squadrons without artwork: fourteen frames, the newer eight with one of eight centre motifs. Match picks one that suits the naming (Team: pennant, arrowhead, delta, bolt; Unit: shield, crescent, hexagon, diamond...).", null, Attr(60)));
+            "Generated emblem for squadrons without artwork: twenty-eight frames, most with one of sixteen centre motifs. Match picks one that suits the naming (Team: pennant, arrowhead, delta, bolt; Unit: shield, crescent, hexagon, diamond...).", null, Attr(60)));
         CardStyleSetting = Config.Bind(variants, "TitleCard", CardStyle.Match, new ConfigDescription(
             "Intro title card. Caution: faded emblem behind a blinking CAUTION box. Unit: bottom-left emblem and unit caption. " +
             "PwBoss / Stamp / Typewriter: centred card with letterbox. Match picks one that suits the naming.", null, Attr(50)));

@@ -177,6 +177,7 @@ internal static class PostStall
         if (FlightTest.Override(a)) return;
         if (Helos.Is(a)) return; // helicopters fly their own AI: no jet manoeuvres, formation flying or pull-ups
         if (FormationFlying.Deconflict(a)) return; // never fly into a squadmate, whatever else is going on
+        if (Entrances.Fly(a)) return;              // an intro entrance: the move for the camera
         if (Plugin.HoldFormation.Value && FormationFlying.Fly(a)) return;
         if (FormationFlying.Split(a)) return;
         if (Plugin.HoldFormation.Value && FormationFlying.FlyLead(a)) return;

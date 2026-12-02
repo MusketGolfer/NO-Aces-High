@@ -66,6 +66,30 @@ internal static class Nomenclature
         ("Coral", new Color(0.94f, 0.48f, 0.40f)), ("Plum", new Color(0.46f, 0.22f, 0.44f)), ("Smoke", new Color(0.46f, 0.46f, 0.48f)),
         ("Cinnabar", new Color(0.86f, 0.30f, 0.22f)), ("Topaz", new Color(0.90f, 0.66f, 0.30f)), ("Midnight", new Color(0.10f, 0.12f, 0.24f)),
         ("Platinum", new Color(0.86f, 0.86f, 0.82f)), ("Garnet", new Color(0.56f, 0.12f, 0.16f)),
+        ("Sky", new Color(0.53f, 0.78f, 0.92f)), ("Glacier", new Color(0.70f, 0.84f, 0.90f)),
+        ("Arctic", new Color(0.84f, 0.92f, 0.96f)), ("Denim", new Color(0.20f, 0.34f, 0.56f)),
+        ("Ultramarine", new Color(0.16f, 0.22f, 0.70f)), ("Lapis", new Color(0.15f, 0.28f, 0.58f)),
+        ("Periwinkle", new Color(0.62f, 0.64f, 0.88f)), ("Cornflower", new Color(0.39f, 0.58f, 0.93f)),
+        ("Gunmetal", new Color(0.30f, 0.34f, 0.38f)), ("Iron", new Color(0.40f, 0.42f, 0.44f)),
+        ("Chrome", new Color(0.82f, 0.84f, 0.86f)), ("Zinc", new Color(0.66f, 0.68f, 0.70f)),
+        ("Aquamarine", new Color(0.44f, 0.80f, 0.74f)), ("Turquoise", new Color(0.20f, 0.70f, 0.72f)),
+        ("Celeste", new Color(0.60f, 0.82f, 0.86f)), ("Mercury", new Color(0.72f, 0.74f, 0.76f)),
+        ("Nickel", new Color(0.60f, 0.60f, 0.56f)), ("Alabaster", new Color(0.94f, 0.93f, 0.90f)),
+        ("Chalk", new Color(0.88f, 0.88f, 0.86f)), ("Ocean", new Color(0.08f, 0.36f, 0.56f)),
+        ("Storm", new Color(0.34f, 0.40f, 0.48f)), ("Mist", new Color(0.76f, 0.80f, 0.84f)),
+        ("Dove", new Color(0.68f, 0.68f, 0.70f)), ("Charcoal", new Color(0.20f, 0.21f, 0.23f)),
+        ("Carmine", new Color(0.80f, 0.10f, 0.20f)), ("Brick", new Color(0.66f, 0.24f, 0.18f)),
+        ("Russet", new Color(0.56f, 0.28f, 0.16f)), ("Sienna", new Color(0.62f, 0.32f, 0.18f)),
+        ("Umber", new Color(0.42f, 0.30f, 0.20f)), ("Mahogany", new Color(0.44f, 0.16f, 0.12f)),
+        ("Auburn", new Color(0.60f, 0.20f, 0.14f)), ("Burgundy", new Color(0.50f, 0.08f, 0.18f)),
+        ("Claret", new Color(0.48f, 0.10f, 0.22f)), ("Blood", new Color(0.54f, 0.04f, 0.06f)),
+        ("Flame", new Color(0.90f, 0.34f, 0.10f)), ("Tangerine", new Color(0.96f, 0.52f, 0.12f)),
+        ("Khaki", new Color(0.70f, 0.64f, 0.44f)), ("Moss", new Color(0.40f, 0.46f, 0.22f)),
+        ("Sage", new Color(0.56f, 0.62f, 0.46f)), ("Pine", new Color(0.16f, 0.36f, 0.24f)),
+        ("Fern", new Color(0.34f, 0.52f, 0.26f)), ("Terracotta", new Color(0.80f, 0.42f, 0.30f)),
+        ("Henna", new Color(0.62f, 0.22f, 0.10f)), ("Paprika", new Color(0.78f, 0.22f, 0.12f)),
+        ("Mustard", new Color(0.84f, 0.68f, 0.20f)), ("Brass", new Color(0.72f, 0.62f, 0.30f)),
+        ("Clay", new Color(0.70f, 0.46f, 0.34f)), ("Cherry", new Color(0.76f, 0.06f, 0.20f)),
     };
 
     private static readonly string[] TeamOrgs =
@@ -75,6 +99,10 @@ internal static class Nomenclature
         "Air Dominance", "Frontier", "Strategic", "Long Range", "Escort", "Night Fighter", "Intercept", "Recon-Strike", "Shock",
         "Spearhead", "Deep Strike", "Quick Reaction", "Combat Air Patrol", "Air Assault", "Tactical Response", "Spectre", "Reserve",
         "Coastal", "Highland", "Winter",
+        "Desert", "Arctic", "Mountain", "Maritime", "Littoral", "Forward", "Overwatch", "Hunter-Killer", "Counter-Air",
+        "Penetration", "Suppression", "All-Weather", "Border", "Raider", "Storm", "Sabre", "Shadow", "Tempest", "Thunder",
+        "Sentry", "Ranger", "Outrider", "Picket", "Skirmisher", "Interceptor", "Air Superiority", "First Response", "Pursuit",
+        "Rearguard", "Lightning",
     };
 
     private static readonly string[] LatinNouns =
@@ -84,6 +112,11 @@ internal static class Nomenclature
         "Tempestas", "Lux", "Mors", "Fatum", "Furor", "Glacies", "Ruina", "Flamma", "Sidus", "Draco", "Ensis", "Falx", "Vindex",
         "Custos", "Silentium", "Turbo", "Procella", "Tonitrus", "Fulgur", "Saxum", "Ventura", "Imber", "Cruor", "Aurum", "Argentum",
         "Spina", "Corvus", "Accipiter", "Leo", "Ursa", "Vulpes", "Serpens", "Scutum", "Aegis", "Murmur", "Anima",
+        "Sica", "Lumen", "Nimbus", "Aestus", "Torrens", "Gelu", "Rapina", "Pruina", "Aura", "Ardor", "Favilla", "Cinis",
+        "Fumus", "Pulvis", "Lapis", "Scopulus", "Rupes", "Pinna", "Unguis", "Dens", "Cornu", "Venenum", "Cor", "Spiritus",
+        "Somnium", "Robur", "Fragor", "Fortuna", "Impetus", "Clades", "Dolus", "Clamor", "Tumultus", "Proelium", "Pugna",
+        "Telum", "Arcus", "Pilum", "Securis", "Galea", "Clipeus", "Vexillum", "Signum", "Tuba", "Fax", "Iaculum", "Vortex",
+        "Falco", "Milvus", "Noctua", "Cygnus", "Tigris", "Taurus", "Scorpio",
     };
 
     private static readonly string[] LatinGenitives =
@@ -93,6 +126,10 @@ internal static class Nomenclature
         "Lunae", "Ventorum", "Fulminis", "Sanguinis", "Montium", "Silvae", "Orientis", "Occidentis", "Septentrionis", "Meridiei",
         "Glaciei", "Tenebrarum", "Lucis", "Irae", "Victoriae", "Gloriae", "Honoris", "Vindictae", "Aeternitatis", "Umbrarum",
         "Procellae", "Tonitrus", "Draconis", "Leonis", "Corvi", "Lupi", "Aquilae", "Regis",
+        "Nivis", "Grandinis", "Nubium", "Fluctuum", "Undarum", "Abyssi", "Terrae", "Mundi", "Siderum", "Astrorum", "Cometae",
+        "Crepusculi", "Diei", "Libertatis", "Fidei", "Virtutis", "Fortium", "Pacis", "Timoris", "Doloris", "Oblivionis",
+        "Nebulae", "Memoriae", "Spei", "Iudicii", "Gentium", "Sagittarum", "Viae", "Flammarum", "Ponti", "Caliginis", "Hostium",
+        "Venatoris", "Vulturis", "Saeculi", "Hydrae", "Sepulcri", "Imperii", "Legionis", "Patriae", "Populi", "Heroum",
     };
 
     private static readonly string[] WingTypes =
@@ -100,12 +137,19 @@ internal static class Nomenclature
         "Special Operations", "Tactical Fighter", "Air Superiority", "Strike", "Interceptor", "Expeditionary", "Composite",
         "Fighter", "Air Defence", "Air Combat", "Long Range Strike", "Electronic Warfare", "Aggressor", "Training", "Rapid Reaction",
         "Carrier Air", "Reconnaissance", "Frontier Defence", "Night Operations", "Escort", "Air Mobility",
+        "Air Interdiction", "Close Air Support", "Maritime Strike", "Fighter-Bomber", "All-Weather Fighter", "Air Control",
+        "Defence Suppression", "Deep Penetration", "Counter-Air", "Airborne Early Warning", "Operational Test", "Weapons",
+        "Coastal Defence", "Tactical Reconnaissance", "Fighter Training", "Anti-Ship Strike", "Air Policing",
+        "Mountain Operations", "Strategic Strike", "Forward Air Control", "Combat Search and Rescue",
     };
 
     private static readonly string[] SquadronTypes =
     {
         "Tactical", "Fighter", "Aggressor", "Interceptor", "Special Tactics", "Air Superiority", "Strike Fighter", "Night Fighter",
         "Escort Fighter", "Combat", "Air Defence", "Adversary", "Weapons", "Pursuit", "Expeditionary Fighter",
+        "Air Combat", "Attack", "Fighter-Bomber", "All-Weather Fighter", "Strike", "Interdiction", "Night Attack",
+        "Fighter Weapons", "Tactical Reconnaissance", "Electronic Combat", "Defence Suppression", "Maritime Strike",
+        "Close Support", "Combat Training", "Long Range Fighter",
     };
 
     private static readonly string[] UnitCallsigns =
@@ -113,6 +157,10 @@ internal static class Nomenclature
         "Vesper", "Wraith", "Specter", "Phantom", "Eclipse", "Halo", "Cipher", "Nimbus", "Gale", "Shroud", "Cinder", "Moth",
         "Zenith", "Nadir", "Aurora", "Solstice", "Equinox", "Meridian", "Penumbra", "Corona", "Quasar", "Pulsar", "Nova", "Cirrus",
         "Stratus", "Tempest", "Monsoon", "Zephyr", "Sirocco", "Mistral", "Haze", "Ember", "Ashfall", "Lantern", "Wisp", "Glimmer",
+        "Gloaming", "Twilight", "Afterglow", "Starfall", "Moonrise", "Daybreak", "Nightfall", "Parallax", "Perigee", "Apogee",
+        "Azimuth", "Horizon", "Mirage", "Spindrift", "Squall", "Cumulus", "Nebula", "Hoarfrost", "Rime", "Aether", "Glint",
+        "Veil", "Shade", "Flicker", "Gossamer", "Reverie", "Silhouette", "Obscura", "Sundown", "Starlight", "Photon",
+        "Borealis", "Simoom", "Harmattan", "Khamsin", "Bora",
     };
 
     private static readonly string[] RegimentNames =
@@ -122,6 +170,10 @@ internal static class Nomenclature
         "Vikhr", "Tayfun", "Grad", "Shtorm", "Zarnitsa", "Strela", "Kinzhal", "Shkval", "Tuman", "Pozhar", "Zvezda", "Raduga",
         "Volna", "Sever", "Ural", "Taiga", "Kondor", "Filin", "Lun", "Albatros", "Drozd", "Voron", "Sych", "Kobchik", "Lebed",
         "Medved", "Rys", "Bars",
+        "Orel", "Chaika", "Lastochka", "Kulik", "Zhuravl", "Aist", "Grif", "Sova", "Volk", "Lis", "Shakal", "Tigr", "Kaban",
+        "Los", "Zubr", "Rosomakha", "Gyurza", "Gadyuka", "Groza", "Purga", "Vyuga", "Tsiklon", "Zarya", "Rassvet", "Zakat",
+        "Pamir", "Altai", "Baikal", "Amur", "Volga", "Shchit", "Mech", "Kopyo", "Topor", "Sablya", "Bulat", "Klinok", "Molot",
+        "Iskra", "Plamya", "Luch", "Mayak",
     };
 
     private static readonly string[] RegimentTypes =
@@ -131,6 +183,11 @@ internal static class Nomenclature
         "Air Defence Fighter Regiment", "Independent Guards Air Squadron", "Mixed Aviation Regiment", "Long Range Interceptor Regiment",
         "Fighter-Bomber Aviation Regiment", "Guards Air Superiority Regiment", "Frontal Aviation Regiment", "Red Banner Air Regiment",
         "Separate Fighter Aviation Squadron", "Training Aviation Regiment",
+        "Guards Fighter-Bomber Regiment", "Air Defence Interceptor Regiment", "Separate Guards Fighter Squadron",
+        "Naval Guards Fighter Regiment", "Frontal Fighter Aviation Regiment", "Guards Mixed Aviation Regiment",
+        "Independent Interceptor Squadron", "Guards Red Banner Fighter Regiment", "Assault Aviation Regiment",
+        "Guards Assault Aviation Regiment", "Reconnaissance Aviation Regiment", "Fighter Aviation Brigade",
+        "Separate Air Defence Squadron", "Instructor Fighter Regiment", "Shock Fighter Aviation Regiment",
     };
 
     private static readonly string[] RegimentTitles =
@@ -140,6 +197,10 @@ internal static class Nomenclature
         "Shield of {place}", "Wolves of {place}", "Pride of {place}", "Eagles of {place}", "Storm over {place}", "Iron Wing of {place}",
         "Order of the Iron Star", "Order of the White Feather", "The Unbroken", "The Undefeated", "First over {place}",
         "Last Guard of {place}",
+        "Sentinels of {place}", "Falcons of {place}", "Thunder of {place}", "Wrath of {place}", "Fist of {place}",
+        "Lions of {place}", "Shadow over {place}", "Fire over {place}", "Keepers of {place}", "Avengers of {place}",
+        "Liberators of {place}", "Victors of {place}", "Order of the Silver Wing", "Order of the Winter Sky",
+        "Order of the Steel Banner", "The Unyielding", "The Indomitable", "Iron Sky over {place}",
     };
 
     private static readonly string[] NavyTypes =
@@ -147,6 +208,10 @@ internal static class Nomenclature
         "Strike Fighter Squadron {n} (VFA-{n})", "Fighter Squadron {n} (VF-{n})", "Marine Fighter Attack Squadron {n} (VMFA-{n})",
         "Fighter Composite Squadron {n} (VFC-{n})", "Marine Fighter Squadron {n} (VMF-{n})", "Air Test and Evaluation Squadron {n} (VX-{n})",
         "Electronic Attack Squadron {n} (VAQ-{n})", "Fighter Weapons Squadron {n} (VFW-{n})", "Marine All-Weather Fighter Squadron {n} (VMF(AW)-{n})",
+        "Attack Squadron {n} (VA-{n})", "Heavy Attack Squadron {n} (VAH-{n})", "Marine Attack Squadron {n} (VMA-{n})",
+        "Marine All-Weather Attack Squadron {n} (VMA(AW)-{n})", "Light Attack Squadron {n} (VAL-{n})",
+        "Reconnaissance Attack Squadron {n} (RVAH-{n})", "Marine Tactical Electronic Warfare Squadron {n} (VMAQ-{n})",
+        "Composite Squadron {n} (VC-{n})", "Fighter All-Weather Squadron {n} (VF(AW)-{n})",
     };
 
     // ---- the newer schemes ----
@@ -154,40 +219,57 @@ internal static class Nomenclature
     {
         "Sable", "Blackgate", "Ironclad", "Redline", "Greyhound", "Longbow", "Crossbones", "Silverlake", "Highmark", "Hammerfall",
         "Northstar", "Deadeye", "Gunmetal", "Stonewall", "Wildcard", "Kingsguard", "Ravenhook", "Blackwater", "Brightwing", "Coldiron",
+        "Ironbark", "Steelhead", "Redrock", "Greyhaven", "Blackthorn", "Coldharbour", "Copperhead", "Wolfsbane", "Hardline",
+        "Fairweather", "Stormgate", "Longreach", "Highwater", "Ironside", "Brimstone", "Goldcrest", "Flintlock", "Rainmaker",
+        "Skyhook", "Lodestar",
     };
     private static readonly string[] CompanyKinds =
     {
         "Aerospace Contractors", "Air Services", "Defence Solutions", "Aviation Group", "Security Consultants", "Tactical Aviation",
         "Private Air Corps", "Flight Operations", "Risk Management", "Air Logistics",
+        "Aerial Solutions", "Strategic Services", "Air Security", "Defence Contractors", "Aviation Holdings", "Global Response",
+        "Air Support Services", "Operational Aviation", "Special Risks", "Combat Air Services",
     };
     private static readonly string[] MercTitles =
     {
         "Wings for Hire", "Paid in Full", "No Flag, No Mercy", "The Highest Bidder", "Business as Usual", "Contract Killers",
         "The Price of Victory", "Loyal to the Cheque", "Freelance Thunder", "Everything Has a Price",
+        "Cash on Delivery", "Nothing Personal", "Terms and Conditions Apply", "Money Talks", "Hazard Pay", "No Refunds",
+        "Sky for Sale", "Fly Now, Pay Later", "Any War Will Do", "Bought and Paid For",
     };
     private static readonly string[] LegionCognomens =
     {
         "Fulminata", "Victrix", "Ferrata", "Gemina", "Rapax", "Fretensis", "Augusta", "Primigenia", "Apollinaris", "Macedonica",
         "Adiutrix", "Valeria", "Italica", "Fidelis", "Invicta", "Scythica", "Deiotariana", "Parthica", "Minervia", "Cyrenaica",
+        "Claudia", "Flavia", "Felix", "Pia", "Traiana", "Ulpia", "Hispana", "Classica", "Germanica", "Alaudae", "Gallica",
+        "Severiana", "Martia", "Iulia", "Firma", "Herculia", "Iovia", "Thebaica", "Britannica", "Triumphalis",
     };
     private static readonly string[] LegionTitles =
     {
         "Thunderbolt Legion", "The Iron Legion", "Ever Victorious", "Faithful and Steadfast", "The Twin Legion", "Hawks of the Eagle",
         "The Unconquered", "Bearers of the Standard", "First to the Sky", "Shield of the Republic",
+        "The Eagle Never Falls", "Steadfast and Loyal", "Born of Thunder", "The Last Legion", "Victory or Death",
+        "Swift and Fearless", "Guardians of the Frontier", "Iron Discipline", "Sons of Mars", "The Unbroken Line",
     };
     private static readonly string[] GuardWords =
     {
         "Iron", "Golden", "White", "Silver", "Crimson", "Black", "Old", "Royal", "Steel", "Ivory", "Azure", "Storm", "Winter", "Sun",
         "Lion",
+        "Grey", "Gilded", "Granite", "Marble", "Eagle", "Falcon", "Night", "Dawn", "Northern", "Argent", "Sable", "Oak",
+        "Laurel", "Crown", "Frost",
     };
     private static readonly string[] GuardKinds =
     {
         "Presidential Honour Guard Squadron", "Capital Air Guard", "Ceremonial Flight", "Household Air Squadron", "Guards Air Wing",
         "State Honour Squadron", "Palace Air Defence Flight", "Colour Guard Squadron",
+        "Head of State Escort Squadron", "Capital Defence Flight", "Honour Flight", "Parliamentary Guard Squadron",
+        "Sovereign's Air Escort", "Ceremonial Air Wing", "Presidential Escort Wing", "Guards Interceptor Flight",
     };
     private static readonly string[] HeraldicCallsigns =
     {
         "Lion", "Griffin", "Unicorn", "Stag", "Eagle", "Dragon", "Falcon", "Boar", "Bear", "Wyvern", "Hart", "Swan", "Raven", "Phoenix",
+        "Pelican", "Salamander", "Cockatrice", "Pegasus", "Leopard", "Wolf", "Hawk", "Owl", "Ram", "Bull", "Hound", "Dolphin",
+        "Heron", "Martlet",
     };
     private static readonly string[] GreekLetters =
     {
@@ -198,27 +280,42 @@ internal static class Nomenclature
     {
         "Nightjar", "Glasshouse", "Overcast", "Bluebird", "Tinderbox", "Quicksilver", "Long Shadow", "Whiteout", "Firebreak",
         "Sundog", "Halcyon", "Starling", "Paper Moon", "Tripwire", "Black Mirror", "Kestrel Eye", "Deep Blue", "Clockwork",
+        "Snowglobe", "Brass Lantern", "Cold Comfort", "Weathervane", "Hourglass", "Silver Thread", "Grey Lady", "Moonshot",
+        "Dovetail", "Sandcastle", "Pinwheel", "Rainshadow", "Nightlight", "Sea Glass", "False Dawn", "Long Fuse", "Paper Tiger",
+        "Glass Harp",
     };
     private static readonly string[] TestUnits =
     {
         "Advanced Weapons Test Wing", "Flight Test Centre", "Experimental Aviation Group", "Combat Development Wing",
         "Special Projects Division", "Air Warfare Test Group",
+        "Weapons Evaluation Group", "Advanced Projects Office", "Experimental Flight Wing", "Operational Test Centre",
+        "Systems Integration Group", "Prototype Evaluation Wing",
     };
     private static readonly string[] MilitiaPlaces =
     {
         "Coast", "Valley", "Ridge", "Harbour", "Delta", "Steppe", "Marsh", "Hill Country", "Borderland", "River", "Plateau", "Lakeside",
         "Forest", "Canyon", "Dune",
+        "Mountain", "Island", "Lowland", "Prairie", "Tundra", "Moor", "Heath", "Gorge", "Badlands", "Foothills", "Wetland",
+        "Orchard", "Mesa", "Cape", "Glen",
     };
-    private static readonly string[] MilitiaKinds = { "Irregulars", "Volunteers", "Militia", "Defenders", "Rangers", "Free Flyers", "Home Guard", "Partisans" };
+    private static readonly string[] MilitiaKinds =
+    {
+        "Irregulars", "Volunteers", "Militia", "Defenders", "Rangers", "Free Flyers", "Home Guard", "Partisans", "Guerrillas",
+        "Freeholders", "Flying Column", "Levies", "Raiders", "Free Company", "Watch", "Commando",
+    };
     private static readonly string[] MilitiaCallsigns =
     {
         "Drifter", "Tinker", "Ploughman", "Ferryman", "Scrapper", "Shepherd", "Vagrant", "Smuggler", "Fisher", "Tramp", "Mule",
         "Crow", "Bandit", "Hobo", "Peddler",
+        "Cobbler", "Miller", "Woodcutter", "Poacher", "Drover", "Trapper", "Bargeman", "Ragman", "Tanner", "Collier",
+        "Thatcher", "Rustler", "Junker", "Scarecrow", "Wanderer",
     };
     private static readonly string[] MilitiaTitles =
     {
         "Hold the Line", "Home Soil", "Nobody's Army", "The Last Defence", "Scrap and Spite", "Farmers with Fighters",
         "Patched and Dangerous", "Our Sky, Our Rules",
+        "Duct Tape and Defiance", "Every Field an Airfield", "Borrowed Wings", "Neighbours in Arms", "From the Barn to the Sky",
+        "Unpaid and Unafraid", "Nothing Left to Lose", "This Land Is Ours",
     };
 
     /// <summary>
@@ -384,17 +481,28 @@ internal static class Nomenclature
     {
         EmblemShape[] pool = scheme switch
         {
-            NamingScheme.Team => new[] { EmblemShape.Pennant, EmblemShape.Arrowhead, EmblemShape.Delta, EmblemShape.Bolt },
-            NamingScheme.Unit => new[] { EmblemShape.Shield, EmblemShape.Crescent, EmblemShape.Hexagon, EmblemShape.Diamond },
-            NamingScheme.Regiment => new[] { EmblemShape.Roundel, EmblemShape.Shield, EmblemShape.Sunburst, EmblemShape.Cross },
-            NamingScheme.Navy => new[] { EmblemShape.Wings, EmblemShape.Shield, EmblemShape.Tab, EmblemShape.Diamond },
-            NamingScheme.Mercenary => new[] { EmblemShape.Spade, EmblemShape.Tab, EmblemShape.Bolt, EmblemShape.Diamond },
-            NamingScheme.Legion => new[] { EmblemShape.Shield, EmblemShape.Sunburst, EmblemShape.Cross, EmblemShape.Wings },
-            NamingScheme.Guard => new[] { EmblemShape.Cross, EmblemShape.Shield, EmblemShape.Crescent, EmblemShape.Sunburst },
-            NamingScheme.Experimental => new[] { EmblemShape.Hexagon, EmblemShape.Delta, EmblemShape.Bolt, EmblemShape.Tab },
-            NamingScheme.Militia => new[] { EmblemShape.Tab, EmblemShape.Roundel, EmblemShape.Arrowhead, EmblemShape.Spade },
+            NamingScheme.Team => new[] { EmblemShape.Pennant, EmblemShape.Arrowhead, EmblemShape.Delta, EmblemShape.Bolt,
+                                         EmblemShape.Comet, EmblemShape.Star, EmblemShape.Chevron, EmblemShape.Propeller },
+            NamingScheme.Unit => new[] { EmblemShape.Shield, EmblemShape.Crescent, EmblemShape.Hexagon, EmblemShape.Diamond,
+                                         EmblemShape.Octagon, EmblemShape.Chevron, EmblemShape.Aviator, EmblemShape.Reticle },
+            NamingScheme.Regiment => new[] { EmblemShape.Roundel, EmblemShape.Shield, EmblemShape.Sunburst, EmblemShape.Cross,
+                                             EmblemShape.Star, EmblemShape.Laurel, EmblemShape.Gear, EmblemShape.Banner },
+            NamingScheme.Navy => new[] { EmblemShape.Wings, EmblemShape.Shield, EmblemShape.Tab, EmblemShape.Diamond,
+                                         EmblemShape.Anchor, EmblemShape.Compass, EmblemShape.Aviator, EmblemShape.Banner },
+            NamingScheme.Mercenary => new[] { EmblemShape.Spade, EmblemShape.Tab, EmblemShape.Bolt, EmblemShape.Diamond,
+                                              EmblemShape.Skull, EmblemShape.Dagger, EmblemShape.Reticle, EmblemShape.Octagon },
+            NamingScheme.Legion => new[] { EmblemShape.Shield, EmblemShape.Sunburst, EmblemShape.Cross, EmblemShape.Wings,
+                                           EmblemShape.Laurel, EmblemShape.Banner, EmblemShape.Dagger, EmblemShape.Star },
+            NamingScheme.Guard => new[] { EmblemShape.Cross, EmblemShape.Shield, EmblemShape.Crescent, EmblemShape.Sunburst,
+                                          EmblemShape.Laurel, EmblemShape.Banner, EmblemShape.Aviator, EmblemShape.Compass },
+            NamingScheme.Experimental => new[] { EmblemShape.Hexagon, EmblemShape.Delta, EmblemShape.Bolt, EmblemShape.Tab,
+                                                 EmblemShape.Gear, EmblemShape.Reticle, EmblemShape.Octagon, EmblemShape.Comet },
+            NamingScheme.Militia => new[] { EmblemShape.Tab, EmblemShape.Roundel, EmblemShape.Arrowhead, EmblemShape.Spade,
+                                            EmblemShape.Skull, EmblemShape.Propeller, EmblemShape.Gear, EmblemShape.Dagger },
             _ => new[] { EmblemShape.Roundel, EmblemShape.Arrowhead, EmblemShape.Wings, EmblemShape.Crescent, EmblemShape.Spade,
-                         EmblemShape.Delta, EmblemShape.Bolt, EmblemShape.Hexagon, EmblemShape.Diamond, EmblemShape.Sunburst },
+                         EmblemShape.Delta, EmblemShape.Bolt, EmblemShape.Hexagon, EmblemShape.Diamond, EmblemShape.Sunburst,
+                         EmblemShape.Star, EmblemShape.Octagon, EmblemShape.Gear, EmblemShape.Chevron, EmblemShape.Laurel,
+                         EmblemShape.Skull, EmblemShape.Compass, EmblemShape.Banner, EmblemShape.Aviator, EmblemShape.Propeller },
         };
         return pool[Mathf.Abs(seed) % pool.Length];
     }

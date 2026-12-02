@@ -352,7 +352,11 @@ internal static class Patches
                 (rival.GlobalPosition() - searcher.GlobalPosition()).magnitude < (player.GlobalPosition() - searcher.GlobalPosition()).magnitude))
                 player = rival;
             if (role == AceRole.Escort && Encounters.EncounterOf(searcher as Aircraft) is { Ended: false, Mission: not AceMission.Hunt } escortEnc)
-                player = GroundWar.ThreatToAttackers(escortEnc) ?? (System.Linq.Enumerable.Any(GroundWar.Attackers(escortEnc)) ? null : player);
+            {
+                var threat = GroundWar.ThreatToAttackers(escortEnc);
+                GroundWar.NoteEscortThreat(searcher as Aircraft, threat);
+                player = threat ?? (System.Linq.Enumerable.Any(GroundWar.Attackers(escortEnc)) ? null : player);
+            }
             if (player == null || player.disabled) return;
             if (__result.target == player) return;
 

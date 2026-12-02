@@ -20,7 +20,7 @@ internal static class SquadronCheck
     private static readonly string[] TopLevel =
     {
         "squadron", "faction", "title", "emblem", "emblemFps", "color", "introStyle", "introShots", "naming", "unit",
-        "designation", "emblemShape", "formation", "tier", "aircraft", "livery", "loadout", "members", "lines", "music", "voice", "mission", "liveryStyle",
+        "designation", "emblemShape", "formation", "tier", "aircraft", "livery", "loadout", "members", "lines", "music", "voice", "mission", "liveryStyle", "wingmen",
     };
     private static readonly string[] MemberKeys = { "callsign", "name", "lead", "skill", "aircraft", "loadout", "livery", "role" };
 
@@ -106,13 +106,13 @@ internal static class SquadronCheck
         {
             VoiceLines.Read(def, p);
             foreach (var prop in def.Voice.Properties())
-                if (prop.Name != "file" && !RandomNames.DefaultLines.ContainsKey(prop.Name))
+                if (prop.Name != "file" && !RandomNames.KnownLineKey(prop.Name))
                     p.Add($"Unknown voice key \"{prop.Name}\"{Suggest(prop.Name, RandomNames.DefaultLines.Keys)}; it is never played.");
         }
 
         if (def.Lines != null)
             foreach (var key in def.Lines.Keys)
-                if (!RandomNames.DefaultLines.ContainsKey(key))
+                if (!RandomNames.KnownLineKey(key))
                     p.Add($"Unknown line key \"{key}\"{Suggest(key, RandomNames.DefaultLines.Keys)}; it is never said.");
 
         CheckLivery(p, def.Livery, "\"livery\"");

@@ -72,9 +72,9 @@ the message gives the line where the mistake is (often a missing or extra comma 
 | `color` | Squadron colour (generated emblem, title card accents). | A hex code, e.g. `"#C9B26B"`, or `random` (a new colour every time they fly). |
 | `emblem` | Your emblem artwork. | A `.png` or `.jpg` in the squadron folder, e.g. `"emblem.png"`; or a folder of numbered PNG frames for an animated emblem, e.g. `"emblem"` holding `0001.png`, `0002.png`... (WebP is not supported: save as PNG.) Backups work like aircraft: `"mine.png, fallback.png"` uses the first file that is there. |
 | `emblemFps` | Frame rate of an animated emblem. | A number, default 12. |
-| `emblemShape` | Shape of the generated emblem when you have no artwork. | `roundel`, `shield`, `pennant`, `arrowhead`, `wings`, `crescent`, `diamond`, `hexagon`, `delta`, `cross`, `sunburst`, `tab`, `bolt`, `spade`, or `random`. The newer eight carry one of eight centre motifs (star, compass star, chevrons, lightning, crossed swords, jet, crescent, ring), chosen by the squadron name. |
+| `emblemShape` | Shape of the generated emblem when you have no artwork. | `roundel`, `shield`, `pennant`, `arrowhead`, `wings`, `crescent`, `diamond`, `hexagon`, `delta`, `cross`, `sunburst`, `tab`, `bolt`, `spade`, `star`, `octagon`, `gear`, `chevron`, `laurel`, `skull`, `compass`, `banner`, `aviator`, `propeller`, `reticle`, `dagger`, `comet`, `anchor`, or `random`. All but `shield`, `pennant`, `arrowhead`, `wings`, `crescent`, `bolt`, `skull`, `propeller`, `dagger` and `anchor` carry one of sixteen centre motifs (star, compass star, chevrons, lightning, crossed swords, jet, crescent, ring, crown, flame, arrows, eye, propeller, crosshair, skull, four-point star), chosen by the squadron name. |
 | `introStyle` | The title card. | `pw-boss`, `stamp`, `typewriter`, `caution`, `unit`, or `random` |
-| `introShots` | The intro camera's shot list. | `classic`, `tails`, `headon`, `cockpit`, `lead`, `nose`, `distant`, `escort`, `silhouette`, `overhead`, or `random` |
+| `introShots` | The intro camera's shot list. | `classic`, `tails`, `headon`, `cockpit`, `lead`, `nose`, `distant`, `escort`, `silhouette`, `overhead`, or `random`. Entrances, where the aces fly a move for the camera: `bombburst` (three or more jets), `peeloff`, `vertical`. |
 | `formation` | Formation on the way in (and when leaving). | `echelonright`, `echelonleft`, `vic`, `fingerfour`, `lineabreast`, `trail`, `diamond`, `box`, or `random` |
 | `tier` | How good they are. | `1`, `2` or `3` (3 flies post-stall manoeuvres). |
 | `aircraft` | The jet they fly, as a priority list: the first one installed is used, so later names are backups (`["Su-30VXN Gandiva", "Revoker"]` flies the modded jet when it is installed, the Revoker when it is not). | A list of names: the short name is enough (`"Revoker"`, `"Ifrit"`), the full name (`"FS-12 Revoker"`) also works, and so do modded aircraft names. Left out: any allowed airframe. If none is installed, the squadron does not fly. Helicopters work too (`"Chicane"`, `"Kukri"`): they come in close and low and fly close air support unless you set a `mission`. |
@@ -82,6 +82,7 @@ the message gives the line where the mistake is (often a missing or extra comma 
 | `livery` | Their paint. | `{ "builtin": 2 }` (by number) or `{ "builtin": "name" }`, `{ "appdata": "folder" }` for a livery in your liveries folder, `{ "workshop": 123456 }` for a Steam Workshop livery (the number in its Workshop page address; subscribe to it first). Or a list, one per jet: `[ { "workshop": 3841481598 }, { "workshop": 3414171937 } ]`. Each jet wears the livery made for it (Workshop liveries say which jet they are for; add `"aircraft": "Revoker"` to an entry to say it yourself, which appdata liveries need). Members can have their own `livery`. Left out: a random one for their side, or one designed for them with *GeneratedLiveries* on (see `liveryStyle`). |
 | `liveryStyle` | The look of a designed livery (with *GeneratedLiveries* on and no `livery` of their own). | `ace`, `split`, `racer`, `boss`, `bold-splinter` (bold), `air-superiority`, `splinter`, `blotch`, `digital` (realistic). Left out: picked from the squadron name, mostly bold. The squadron colour is the accent; the emblem is painted where the jet carries its faction markings. |
 | `mission` | What they come to do. | `hunt` (hunt a pilot, the classic encounter), `cas` (close air support against the hunted side's forces near the fight), `strike` (the hunted side's objective nearest their way in: a base, its ships and buildings), `random`, or a list to pick from at each launch (`"hunt, strike"`). Left out: a ground mission at the *AttackMissionChance* setting when their jets can attack the ground, always one for bombers. See [Ground missions](#ground-missions). |
+| `wingmen` | How freely the wingmen split off once the fight is on: after a pilot on an ace's tail, after the target's own wingmen (so the lead gets the target alone), or after a support aircraft nobody is guarding. At most half go, and a lead in trouble calls them back. | `pack` (never split), `free` (split readily). Left out: by tier (tier 1 sticks to the plan, tier 3 reads the fight). |
 | `members` | The pilots, 1 to 16 (more than 4 is fine), lead first. | See below. Left out: 2 to 4 generated pilots. |
 | `lines` | What they say on the radio. | See below. |
 | `music` | Their own music. | See below. |
@@ -170,6 +171,19 @@ for that moment; keys you leave out use the built-in ones.
 | `dark` | The flight switches its radars off. |
 | `winchester` | An ace is out of weapons and leaves. |
 | `bingo` | An ace is low on fuel and leaves. |
+| `splash` | An ace shoots down the hunted pilot or someone flying with them. |
+| `aceKill` | An ace shoots down an ace of the rival squadron. |
+| `duel` | A squadron's lead reacts when the other side's aces show up. |
+| `lowIngress` | An attacker drops low to get under air defences. |
+| `hold` | An attacker waits outside a SAM's reach for the radar hunters. |
+| `rifle` | A stand-off weapon is launched at a ground target. |
+| `magnum` | A radar hunter launches an anti-radiation missile. |
+| `escort` | An escort turns on a fighter going for the attackers. |
+| `split` | A wingman splits off after someone else (`splitThreat` when it goes for someone on a squadmate's tail). |
+| `rejoin` | A split-off wingman comes back to the flight. |
+| `groundKill` | An attacker destroys something on the ground. |
+| `radarKill` | A radar or SAM site is destroyed. |
+| `shipKill` | A ship is destroyed. |
 | `wingmanDown` | A wingman is shot down. |
 | `leadDown` | The lead is shot down. |
 | `defeated` | The whole squadron is shot down. |
@@ -177,6 +191,24 @@ for that moment; keys you leave out use the built-in ones.
 | `chatterIngress` | Banter on the way in, now and then, with nothing in particular happening. |
 | `chatterFight` | Banter during the fight, now and then. |
 | `chatter` | Banter for both, used when a squadron has no list of its own for that part. How often: settings, *8. Sound* (`AmbientChatter`, `ChatterMinSeconds`, `ChatterMaxSeconds`, `ChatterChance`). |
+
+**Lines for the situation.** Any key can also be written for one situation by adding an ending, and that version is
+used first when it fits:
+
+| Ending | When |
+| --- | --- |
+| `Helo` | A helicopter flight (`introHelo`, `chatterFightHelo`). |
+| `Support` | A friendly flight sent to fight the other side's aces, heard by its own side (`alliedSupport`, `duelSupport`). |
+| `Cas` | Close air support at the front (`awacsCas`, `introCas`). |
+| `Strike` | A strike on a base or a fleet (`awacsStrike`, `introStrike`). |
+| `Ground` | Either ground mission (`winchesterGround`, `chatterFightGround`). |
+| `Grudge` | The squadron has fought this side before and lost pilots to it (`introGrudge`, `awacsGrudge`). |
+| `Rematch` | The squadron has fought this side before (`introRematch`, `awacsRematch`). |
+
+The order is `Grudge`, then `Rematch`, then `Helo`, then `Support`, then `Cas` / `Strike`, then `Ground`, then the plain key. The mod has built-in
+lines for these situations, and they come before your plain key, so on a strike your squadron doesn't say its
+"you're the one I'm after" intro. To keep your own voice there, give `introStrike` (and the others you care about)
+lines of your own.
 
 These words in a line are filled in when it is said:
 
@@ -188,7 +220,11 @@ These words in a line are filled in when it is said:
 | `{designation}` | The squadron's designation (its name if there is none). |
 | `{callsign}` | The speaker's callsign, or in `wingmanDown` the pilot who went down. |
 | `{pilot}` | The speaker's name. |
-| `{target}` | The pilot being hunted. |
+| `{target}` | The pilot being hunted (for a friendly flight sent against aces: the hostile squadron). |
+| `{objective}` | A ground mission's target: an airbase's name, "the fleet (ship)", or "the fight". |
+| `{rival}` | The other ace squadron in a squadron-against-squadron fight. |
+| `{fallen}` | A pilot the squadron lost the last time it fought this side (grudge lines). |
+| `{meetings}` | Which meeting this is: 2 for the second time it has fought this side. |
 | `{faction}` | The squadron's side, short (BDF, PALA). |
 | `{factionLong}` | The squadron's side, in full. |
 | `{country}` | The squadron's country (Boscali, Primeva). |

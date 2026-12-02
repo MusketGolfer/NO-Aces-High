@@ -1,5 +1,40 @@
 # Changelog
 
+## Unreleased
+
+- **Twice the emblems.** Fourteen new emblem frames (star, octagon, gear, chevron, laurel, skull, compass rose, banner,
+  aviator wings, propeller, reticle, dagger, comet, anchor) and eight new centre motifs (crown, flame, arrows, eye,
+  propeller, crosshair, skull, four-point star). Existing squadrons keep their emblems.
+- **Twice the names.** Every word list behind random squadron names, titles, callsigns, places and pilots has doubled.
+- **The radio knows what the aces are doing.**
+  - On a strike or close air support, AWACS, the intro, the banter, the break and the sign-offs talk about the
+    target and the front, not about hunting you. Helicopter flights and friendly aces get their own lines too.
+  - New calls: kills on you and on rival aces, ground, radar and ship kills, going low under SAMs, holding for the
+    radar hunters, "rifle" and "magnum" launches, escorts turning on fighters, and each lead's word when the other
+    side's aces arrive.
+  - Most existing moments have more lines.
+  - Squadron makers can write lines for each situation (`introStrike`, `chatterFightHelo`, `alliedSupport` and so on)
+    and use `{objective}` and `{rival}`.
+- **Entrances.** Three new intros in which the aces fly a move for the camera: a bomb-burst (the formation comes
+  head-on and fans out in every direction), a peel-off (one jet after another rolls away out of the formation) and a
+  vertical (a pass, a climb together and a burst apart at the top). They join the random rotation; squadrons can
+  pick `bombburst`, `peeloff` or `vertical` as their `introShots`.
+- **Wingmen think for themselves.** Once the fight is on, a wingman may split off: after someone on a squadmate's
+  tail, after the target's own wingmen so the lead gets the target alone, or after an unguarded support aircraft.
+  At most half of them go, a lead in trouble calls them back, and they rejoin when their target is down, far away,
+  or after a while. Tier sets how readily they go; squadrons can set `"wingmen": "pack"` or `"free"`.
+- **Rivals.** A random squadron you drive off or let get away is remembered and may come back for a rematch
+  (*RivalReturnChance*, 25%): its survivors, replacements for the pilots you shot down, and a tier better if you made
+  it pay. A squadron you wipe out never returns. Every squadron that has fought you before has rematch lines, and
+  grudge lines naming a pilot you shot down.
+- **Multiplayer.** Modded clients now keep every flight the host launches, not just the last one: friendly ace
+  flights show up for them, and players on the aces' own side get the aces' looks (designed liveries) too.
+- **Friendly aces talk to you.** A friendly ace flight's radio was heard only by the side it fought; it is now heard
+  by your side, without the red enemy chevrons, and banters like any other flight.
+- Fixed: a random squadron in an attack jet whose loadouts all carried bombs could fail to spawn (this also stopped
+  some friendly support flights).
+- The lightning-bolt emblem carries a small star in its corner instead of a second, smaller bolt.
+
 ## 1.4.0
 
 **New**

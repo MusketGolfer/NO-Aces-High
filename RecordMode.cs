@@ -50,6 +50,7 @@ internal static class RecordMode
         public int Aces = 1;
         public int Tier = 3;
         public bool BanditNearWingman;
+        public int BanditWingmen;       // plain AI wingmen flying with the bandit (wingman split tests)
         public float Fuel = -1f;       // set the aces' fuel share at the start (retreat tests)
         public bool EmptyWeapons;      // empty every weapon station at the start (winchester test)
         public bool BanditGunsOnly;    // the bandit keeps only its guns: a pure gun chase, no missile defence muddying it
@@ -111,6 +112,9 @@ internal static class RecordMode
         new() { Name = "Sea-dive", OverSea = true, AltitudeAgl = 1500f, AceSpeed = 390f, BanditOffset = new Vector3(0f, -1430f, 2500f), BanditYaw = 0f,
                 BanditSpeed = 200f, Seconds = 30f, BanditGunsOnly = true,
                 Expect = "fast and high over the sea with a bandit skimming the water just ahead: the ace dives on it and must pull out, not fly into the sea" },
+        new() { Name = "Wingman-split", Aces = 4, AceSpeed = 230f, BanditOffset = new Vector3(0f, 0f, 22000f), BanditYaw = 180f, BanditSpeed = 230f,
+                BanditWingmen = 2, Seconds = 90f,
+                Expect = "a four-ship against a bandit with two wingmen: after the break, one ace splits off after a bandit wingman (split call) and comes back later" },
         new() { Name = "Target-gone", Aces = 2, AceSpeed = 230f, BanditOffset = new Vector3(0f, 0f, 8000f), BanditYaw = 180f, BanditSpeed = 230f, Seconds = 45f,
                 KillBanditAfter = 4f,
                 Expect = "the bandit vanishes 4 s in; after the game's 15 s with no target the aces leave for the edge instead of trying to land and ejecting" },
@@ -264,6 +268,15 @@ internal static class RecordMode
             Application.Quit();
             yield break;
         }
+        if (Environment.GetCommandLineArgs().Any(a => a.Equals("-noahRivals", StringComparison.OrdinalIgnoreCase)))
+        {
+            yield return RivalsTest(aceFrame, outDir);
+            Log(outDir, $"finished {DateTime.Now:O}");
+            File.WriteAllText(Path.Combine(outDir, "ALL-DONE.txt"), DateTime.Now.ToString("O"));
+            yield return new WaitForSecondsRealtime(1f);
+            Application.Quit();
+            yield break;
+        }
         if (Environment.GetCommandLineArgs().Any(a => a.Equals("-noahSpawnModes", StringComparison.OrdinalIgnoreCase)))
         {
             yield return SpawnModesTest(aceFrame, outDir);
@@ -323,6 +336,51 @@ internal static class RecordMode
     /// testing spawn mode in turn (4. Squadrons, Spawn mode) and logs where the flight appeared, which way it faced,
     /// whose side it flies for and what it went after, 1 s and 20 s in.
     /// </summary>
+    /// <summary>
+    /// -noahRivals: a random squadron is launched, two of its four pilots are marked lost and the fight is recorded
+    /// as a withdrawal; then a returning squadron is rolled (chance forced to 1) and launched: same name, the two
+    /// survivors' callsigns, two replacements, a tier up. The test squadron is forgotten again at the end.
+    /// </summary>
+    private static IEnumerator RivalsTest(AircraftDefinition airframe, string outDir)
+    {
+        string clip = "rivals";
+        var bdf = Factions.HQFor(Side.BDF);
+        var pala = Factions.HQFor(Side.PALA);
+        var anchor = new GlobalPosition(0f, 4000f, 0f);
+        var first = AceSpawner.SpawnAt(new SquadronDef { Tier = 2, Mission = "hunt", Aircraft = new List<string> { AirframeChecklist.Key(airframe) },
+            Members = Enumerable.Range(0, 4).Select(i => new MemberDef { Lead = i == 0 }).ToList() }, anchor, null, bdf, 0, 20000f, null);
+        if (first == null) { Log(outDir, $"{clip}: first launch failed"); yield break; }
+        yield return new WaitForSecondsRealtime(2f);
+        Log(outDir, $"{clip}: first {first.SquadronName} tier {first.Tier}: {string.Join(", ", first.Members.Select(m => m.Callsign))}");
+        first.Members[1].Alive = false;
+        first.Members[3].Alive = false;
+        Rivals._testing = true;
+        Rivals.OnEnd(first, "withdraw");
+        Rivals._testing = false;
+        string name = first.SquadronName;
+        Encounters.DespawnActiveForTest();
+        foreach (var m in first.Members) if (m.Aircraft != null) Despawn(m.Aircraft);
+        yield return new WaitForSecondsRealtime(1f);
+        float chance = Plugin.RivalReturnChance.Value;
+        Plugin.RivalReturnChance.Value = 1f;
+        var def = Rivals.TryReturn(Side.PALA);
+        Plugin.RivalReturnChance.Value = chance;
+        if (def == null) { Log(outDir, $"{clip}: nothing returned"); Rivals.Forget(name); yield break; }
+        var back = AceSpawner.SpawnAt(def, anchor, null, bdf, 0, 20000f, null);
+        yield return new WaitForSecondsRealtime(2f);
+        if (back != null)
+        {
+            Rivals.OnLaunch(back);
+            Log(outDir, $"{clip}: returned {back.SquadronName} tier {back.Tier}, prior meetings {back.PriorMeetings}, fallen {back.PriorFallen}: " +
+                        string.Join(", ", back.Members.Select(m => m.Callsign)) + $"; keys for intro: {string.Join(",", Chatter.Keys(back, "intro"))}");
+            Encounters.DespawnActiveForTest();
+            foreach (var m in back.Members) if (m.Aircraft != null) Despawn(m.Aircraft);
+        }
+        else Log(outDir, $"{clip}: return launch failed");
+        Rivals.Forget(name);
+        Log(outDir, $"{clip}: test squadron {name} forgotten; same name as first: {back?.SquadronName == name}");
+    }
+
     private static IEnumerator SpawnModesTest(AircraftDefinition airframe, string outDir)
     {
         string clip = "spawn-modes";
@@ -468,6 +526,9 @@ internal static class RecordMode
             foreach (var slot in Music.Slots)
                 if (File.Exists(Path.Combine(musicDir, slot + ".wav"))) def.Music[slot] = slot + ".wav";
         }
+        // -noahShots NAME: the intro shot list (entrances: bombburst, peeloff, vertical).
+        string wantShots = Arg("-noahShots", "");
+        if (wantShots.Length > 0) def.IntroShots = wantShots;
         // -noahSquadron "Name": fly a handmade squadron (its own emblem, music, lines) instead of the test one.
         string wantSquadron = Arg("-noahSquadron", "");
         if (wantSquadron.Length > 0)
@@ -816,6 +877,16 @@ internal static class RecordMode
         if (sc.BanditNoFlares)
             foreach (var ej in _bandit.GetComponentsInChildren<FlareEjector>(true)) ej.ammo = 0;
         Encounters.TestTarget = _bandit;
+        var banditMates = new List<Aircraft>();
+        for (int i = 0; i < sc.BanditWingmen; i++)
+        {
+            Vector3 off = right * (i % 2 == 0 ? 1500f : -1500f) - fwd * 0f + Vector3.up * 200f * i - (Quaternion.AngleAxis(sc.BanditYaw, Vector3.up) * fwd) * 600f * (i / 2 + 1);
+            var mate = AceSpawner.SpawnPlain(banditFrame, banditHQ, (pos + off).ToGlobalPosition(), rot, sc.BanditSpeed, $"Bandit {i + 2}", 2f);
+            if (mate == null) continue;
+            banditMates.Add(mate);
+            try { (enc?.EnemyHQ ?? _ace.NetworkHQ)?.RpcUpdateTrackingInfo(mate.persistentID); } catch { /* tracking only */ }
+        }
+        if (banditMates.Count > 0) Log(outDir, $"{clip}: bandit has {banditMates.Count} wingmen");
         // Both sides know where the other is from the start.
         try
         {
@@ -1054,6 +1125,7 @@ internal static class RecordMode
         Encounters.DespawnActiveForTest();
         if (baseline) Despawn(_ace);
         Despawn(_bandit);
+        foreach (var mate in banditMates) if (mate != null) Despawn(mate);
         _ace = _bandit = null;
         _missile = null;
     }

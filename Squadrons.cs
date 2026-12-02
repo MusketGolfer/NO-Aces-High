@@ -54,6 +54,8 @@ internal sealed class SquadronDef
     [JsonProperty("mission")] public string Mission;
     /// <summary>Generated livery style: ace, split, racer, boss, bold-splinter, air-superiority, splinter, blotch, digital (unset: picked from the name).</summary>
     [JsonProperty("liveryStyle")] public string LiveryStyle;
+    /// <summary>"pack" (wingmen never split off), "free" (they split readily), or empty (by tier).</summary>
+    [JsonProperty("wingmen")] public string Wingmen;
     [JsonProperty("aircraft")] public List<string> Aircraft;
     /// <summary>{"builtin": 2} or {"builtin": "name"}, {"appdata": "folder"}, {"workshop": 123}.</summary>
     /// <summary>One livery or a list, each for one jet (see Liveries).</summary>
@@ -69,6 +71,8 @@ internal sealed class SquadronDef
 
     [JsonIgnore] public string Folder;
     [JsonIgnore] public bool Handmade;
+    /// <summary>A remembered random squadron coming back for a rematch (Rivals).</summary>
+    [JsonIgnore] public Rivals.Rival Returning;
     /// <summary>Loaded once with the squadron so the intro never hitches on disk reads.</summary>
     [JsonIgnore] public Emblem LoadedEmblem;
     /// <summary>What SquadronCheck found wrong with the file (shown in the squadron menu).</summary>
@@ -182,6 +186,12 @@ internal static class RandomNames
         "Crooked", "Broken", "Bleeding", "Laughing", "Howling", "Weeping", "Winter", "Summer", "Bone", "Copper", "Bronze", "Obsidian",
         "Smoking", "Restless", "Vengeful", "Ancient", "Feral", "Grim", "Lucky", "Nameless", "Cursed", "Blind", "Sleepless",
         "Iron-Willed", "Sun", "Moon", "Star",
+        "Rusted", "Hungry", "Wicked", "Gilded", "Painted", "Crowned", "Hooded", "Masked", "Scarred", "Blood", "Dark", "Bright",
+        "Charred", "Molten", "Electric", "Raging", "Roaring", "Screaming", "Whispering", "Wandering", "Fallen", "Risen", "Last",
+        "Eternal", "Hidden", "Forgotten", "Desert", "Arctic", "Eastern", "Western", "Mad", "Rabid", "Starving", "Blackened",
+        "Frostbitten", "Shadow", "Night", "Autumn", "Spring", "Glass", "Stone", "Granite", "Jade", "Amber", "Crystal", "Velvet",
+        "Ragged", "Proud", "Fearless", "Reckless", "Merciless", "Relentless", "Faithless", "Sinister", "Spectral", "Emerald",
+        "Cinder", "Thorned", "Drifting", "Sunken",
     };
 
     private static readonly string[] Animals =
@@ -192,6 +202,13 @@ internal static class RandomNames
         "Lynxes", "Cobras", "Adders", "Barracudas", "Marlins", "Orcas", "Wasps", "Locusts", "Bats", "Foxes", "Coyotes", "Boars",
         "Rams", "Bulls", "Mustangs", "Dragons", "Griffins", "Basilisks", "Hydras", "Krakens", "Phoenixes", "Gargoyles", "Banshees",
         "Valkyries", "Djinn", "Harpies", "Centaurs", "Minotaurs",
+        "Pumas", "Jaguars", "Cougars", "Hyenas", "Badgers", "Wolverines", "Ferrets", "Mongooses", "Rattlesnakes", "Pythons",
+        "Anacondas", "Vultures", "Buzzards", "Albatrosses", "Pelicans", "Cranes", "Peregrines", "Merlins", "Gyrfalcons",
+        "Goshawks", "Sparrowhawks", "Swallows", "Rooks", "Jackdaws", "Piranhas", "Stingrays", "Eels", "Morays", "Wolfhounds",
+        "Mastiffs", "Bloodhounds", "Bison", "Rhinos", "Wildcats", "Ocelots", "Cheetahs", "Raptors", "Chimeras", "Manticores",
+        "Sphinxes", "Hellhounds", "Leviathans", "Behemoths", "Golems", "Rocs", "Sirens", "Cyclopes", "Trolls", "Salamanders",
+        "Wyrms", "Drakes", "Hippogriffs", "Pegasi", "Unicorns", "Ghouls", "Beetles", "Tarantulas", "Mosquitoes", "Dragonflies",
+        "Moths",
     };
 
     private static readonly string[] TitleNouns =
@@ -199,6 +216,9 @@ internal static class RandomNames
         "Knights", "Shadows", "Reapers", "Wardens", "Hunters", "Ghosts", "Blades", "Saints", "Butchers", "Kings",
         "Devils", "Angels", "Lords", "Widows", "Furies", "Executioners", "Prophets", "Heralds", "Wolves", "Jackals", "Thieves",
         "Pilgrims", "Sentinels", "Outlaws", "Phantoms", "Heroes", "Monsters", "Martyrs", "Ravens", "Crows",
+        "Champions", "Avengers", "Guardians", "Watchers", "Keepers", "Shepherds", "Sons", "Daughters", "Children", "Orphans",
+        "Exiles", "Wanderers", "Demons", "Wraiths", "Spirits", "Titans", "Giants", "Ravagers", "Raiders", "Marauders",
+        "Pirates", "Bandits", "Mourners", "Gravediggers", "Undertakers", "Assassins", "Sinners", "Judges", "Witches", "Seraphs",
     };
 
     private static readonly string[] Places =
@@ -209,6 +229,12 @@ internal static class RandomNames
         "the Long Night", "the Broken Isles", "the Northern Lights", "the Cold Front", "the Glass Lakes", "the Red River",
         "the Dead Sea", "the White Wastes", "the Thunder Coast", "the Twin Peaks", "the Deep South", "the Endless Steppe",
         "the Sunken City", "the Iron Hills",
+        "the Shattered Coast", "the Ember Fields", "the Pale Shore", "the Cold Sea", "the Black Coast", "the Silver Lakes",
+        "the Hollow Mountains", "the Frozen Peaks", "the Burning Sands", "the Copper Hills", "the Red Canyon",
+        "the Ghost Coast", "the Lost Valley", "the Bitter Sea", "the Grey Wastes", "the Ashen Shore", "the Thousand Lakes",
+        "the Iron Gate", "the Broken Bridge", "the Western Sky", "the Drowned Lands", "the Storm Coast", "the Sleeping Giant",
+        "the Glass Desert", "the Midnight Sun", "the Cinder Wastes", "the High Plains", "the Bone Coast", "the Weeping Cliffs",
+        "the Far Islands",
     };
 
     private static readonly string[] Callsigns =
@@ -219,6 +245,12 @@ internal static class RandomNames
         "Rapier", "Cutlass", "Scimitar", "Halberd", "Mace", "Javelin", "Arrow", "Bolt", "Spike", "Razor", "Scythe", "Thunder",
         "Typhoon", "Monsoon", "Avalanche", "Volcano", "Meteor", "Comet", "Orbit", "Vector", "Zero", "Static", "Gremlin", "Goblin",
         "Wraith", "Ronin", "Shogun",
+        "Dagger", "Stiletto", "Glaive", "Spear", "Flail", "Cleaver", "Machete", "Katana", "Bayonet", "Dirk", "Blizzard",
+        "Twister", "Hailstorm", "Whirlwind", "Sandstorm", "Tsunami", "Quake", "Tremor", "Landslide", "Inferno", "Firestorm",
+        "Magma", "Bulldog", "Mongoose", "Panther", "Jackal", "Hyena", "Rattler", "Taipan", "Krait", "Asp", "Barracuda",
+        "Piranha", "Wolverine", "Grizzly", "Kodiak", "Rhino", "Deuce", "Trey", "Dice", "Desperado", "Pirate", "Gunslinger",
+        "Bounty", "Neutron", "Quantum", "Fusion", "Nitro", "Hex", "Jinx", "Ogre", "Imp", "Poltergeist", "Revenant",
+        "Juggernaut", "Colossus", "Goliath", "Spartan", "Gladiator", "Samurai",
     };
 
     private static readonly string[] FirstNames =
@@ -228,6 +260,11 @@ internal static class RandomNames
         "Lukas", "Mira", "Stefan", "Petra", "Anton", "Zofia", "Matteo", "Ingrid", "Pavel", "Elsa", "Bruno", "Daria", "Felix",
         "Greta", "Igor", "Hana", "Jonas", "Leni", "Kasimir", "Olga", "Rafael", "Sonja", "Teodor", "Ursula", "Valentin", "Wanda",
         "Yuri", "Zara", "Adrian", "Bianca", "Cyril", "Dora", "Edvard", "Freya", "Gustav", "Helena", "Ivo", "Jana", "Karel", "Lidia",
+        "Aleksander", "Beata", "Dominik", "Ewa", "Filip", "Gabriela", "Hugo", "Ida", "Jakub", "Klara", "Leon", "Magda",
+        "Nikolai", "Olena", "Piotr", "Renata", "Sven", "Tatiana", "Ulrik", "Vesna", "Xenia", "Yaroslav", "Zdenka", "Aleksei",
+        "Branka", "Dusan", "Fyodor", "Galina", "Hannes", "Inga", "Jiri", "Kira", "Lev", "Marta", "Oksana", "Pieter", "Roza",
+        "Sergei", "Tamara", "Uwe", "Varvara", "Wim", "Yana", "Zoltan", "Agata", "Bogdan", "Celina", "Eliska", "Frantisek",
+        "Gisela", "Josef", "Kristof", "Ludmila", "Milos", "Natalia", "Rurik", "Selma", "Tibor", "Vadim", "Arvid",
     };
 
     private static readonly string[] LastNames =
@@ -238,15 +275,78 @@ internal static class RandomNames
         "Lazar", "Mertens", "Nordin", "Ostrowski", "Petrov", "Quist", "Rasmussen", "Sorensen", "Tanaka", "Ulrich", "Volkov",
         "Weiss", "Yilmaz", "Zielinski", "Abramov", "Becker", "Costa", "Dahl", "Eriksen", "Fischer", "Gallo", "Hoffmann", "Ivic",
         "Jovanovic", "Klein", "Lindgren", "Moretti", "Nikolaev", "Okafor",
+        "Brandt", "Czerny", "Eklund", "Fontaine", "Gorski", "Ivanovic", "Jaeger", "Kaminski", "Lund", "Marin", "Nemeth",
+        "Olsen", "Pavlenko", "Romano", "Schulz", "Toth", "Urbanski", "Vidal", "Winther", "Zoric", "Popescu", "Bergstrom",
+        "Danko", "Esposito", "Fomin", "Gruber", "Halloran", "Ibarra", "Kowalski", "Lehmann", "Mazur", "Orsini", "Pospisil",
+        "Radu", "Sandoval", "Takeda", "Vogel", "Wolff", "Zajac", "Adeyemi", "Borisov", "Conti", "Fabbri", "Gunnarsson",
+        "Hayashi", "Ionescu", "Jelinek", "Karlsson", "Lombardi", "Malik", "Nakamura", "Petrenko", "Rocha", "Szabo", "Tomic",
+        "Urquhart", "Valdez", "Wendt", "Zubov", "Andrade",
     };
 
+    // Keys are looked up most specific first (Chatter.Keys): "<key>Helo" for helicopters, "<key>Support" for a friendly
+    // flight fighting hostile aces, "<key>Cas" / "<key>Strike" and then "<key>Ground" on a ground mission, then "<key>".
     internal static readonly Dictionary<string, string[]> DefaultLines = new()
     {
+        // ---- launch ----
         ["awacs"] = new[]
         {
             "AWACS: New contacts inbound, they're flying in tight formation... Ace emblem confirmed. Watch yourself.",
             "AWACS: Heads up, the enemy just put up their best. {squadron}, closing on your position.",
             "AWACS: Bandits inbound, high and fast. That's {squadron}. Don't get greedy.",
+            "AWACS: Contacts on an intercept course for {target}. Formation's too clean for regulars. It's {squadron}.",
+            "AWACS: All flights, priority bandits. {squadron} is up, and they came for {target}.",
+            "AWACS: New group, bearing straight for you. Squadron markings on the lead... {squadron}. Good luck.",
+        },
+        ["awacsCas"] = new[]
+        {
+            "AWACS: Fast movers heading for the front line. Ace markings: {squadron}. They're after our ground forces.",
+            "AWACS: {squadron} inbound, low and loaded. They're going for our troops at the front. Get between them.",
+            "AWACS: Ground units, take cover. {squadron} is coming in for an attack run on the line.",
+            "AWACS: Contacts carrying air-to-ground ordnance. That's {squadron}, heading for {objective}.",
+        },
+        ["awacsStrike"] = new[]
+        {
+            "AWACS: Strike package inbound. {squadron}, with escorts. Target looks like {objective}.",
+            "AWACS: Heavy contacts heading for {objective}. That's {squadron}. Intercept before they reach the release point.",
+            "AWACS: {squadron} is running a strike on {objective}. Air defence, wake up. All fighters, break off and intercept.",
+            "AWACS: Package forming up on the way to {objective}. Ace emblem on the lead: {squadron}. Stop them short.",
+        },
+        ["awacsHelo"] = new[]
+        {
+            "AWACS: Low, slow contacts hugging the terrain. Rotary wing. That's {squadron}, going for our ground forces.",
+            "AWACS: Helicopters inbound under the radar. Squadron markings: {squadron}. Watch the valleys.",
+            "AWACS: Attack helicopters moving on the front. {squadron}. Don't let them get comfortable.",
+        },
+        ["awacsRematch"] = new[]
+        {
+            "AWACS: Contacts inbound... I know that formation. {squadron} is back.",
+            "AWACS: It's {squadron} again. They didn't learn last time. Make sure they do now.",
+            "AWACS: Heads up. {squadron}, the ones that got away. They're coming for {target}.",
+        },
+        ["awacsGrudge"] = new[]
+        {
+            "AWACS: {squadron} is back, and they're out for blood. You shot down {fallen} last time.",
+            "AWACS: It's {squadron}. Their survivors, and some new faces. Expect them to fly angry.",
+        },
+        ["introRematch"] = new[]
+        {
+            "{target}. We meet again.",
+            "Round {meetings}, {target}. Let's finish it this time.",
+            "Last time was a warm-up. Now we're serious.",
+            "You got lucky before. Luck runs out.",
+        },
+        ["introGrudge"] = new[]
+        {
+            "{target}. You remember {fallen}? I do.",
+            "This one's for {fallen}. {squadron}, no mercy.",
+            "We've been waiting for this. You owe us for {fallen}.",
+            "New wingmen, same grudge. {target}, you're mine.",
+        },
+        ["chatterFightGrudge"] = new[]
+        {
+            "For {fallen}! Keep on them!",
+            "Not again. Not this time.",
+            "Remember what they did to {fallen}. Make it count.",
         },
         ["intro"] = new[]
         {
@@ -254,8 +354,92 @@ internal static class RandomNames
             "So you're the one. {squadron}, engage.",
             "Command wants you gone. Personally, I just want to see if you're any good.",
             "All flights, this one's mine. Stay on my wing.",
+            "{target}. I've been looking forward to this.",
+            "You've had a good run. It ends today.",
+            "They sent us for one pilot. Must be some pilot.",
+            "{squadron}, weapons hot. Let's see what all the fuss is about.",
         },
-        // Ambient banter (AmbientChatter): no event, just the aces talking.
+        ["introCas"] = new[]
+        {
+            "{squadron}, on me. We're here for the ground war. Anything that flies at us is a bonus.",
+            "Our boys are getting hammered at the front. Let's even the odds.",
+            "Attack run on the line. Pick your targets and don't waste a bomb.",
+            "Armour's out in the open down there. Let's go to work.",
+        },
+        ["introStrike"] = new[]
+        {
+            "Package, check in. Target is {objective}. Escorts, keep the fighters off us.",
+            "{objective}. In, drop, out. Nobody goes sightseeing.",
+            "We hit {objective} and we hit it hard. Radar hunters first, then the rest of us.",
+            "Strike package, stay tight. Escorts, anything comes at the bombers, you kill it.",
+        },
+        ["introHelo"] = new[]
+        {
+            "{squadron}, stay low. Use the hills. We hit them before they know we're there.",
+            "Nap of the earth, everyone. If you can see the horizon, you're too high.",
+            "Rotors up, guns hot. Let's go hunting.",
+        },
+        ["allied"] = new[]
+        {
+            "Command: {squadron} is airborne, moving to intercept {target}.",
+            "Command: Friendly aces launching. {squadron} has {target}.",
+            "Command: {squadron} is up. Clear the way, they're after {target}.",
+        },
+        ["alliedCas"] = new[]
+        {
+            "Command: {squadron} is airborne with air-to-ground. Front-line units, help is on the way.",
+            "Command: Close air support inbound. {squadron} is heading for the front.",
+        },
+        ["alliedStrike"] = new[]
+        {
+            "Command: {squadron} is airborne. Strike package en route to {objective}.",
+            "Command: Strike on {objective} is go. {squadron} is leading the package.",
+        },
+        ["alliedSupport"] = new[]
+        {
+            "Command: Enemy aces in the area. We're sending {squadron} to deal with {target}.",
+            "Command: {squadron} is scrambling. They'll take {target}. Give them room to work.",
+            "Command: Friendly aces inbound. {squadron} has been tasked with {target}.",
+        },
+
+        // ---- squadron against squadron ----
+        ["duel"] = new[]
+        {
+            "More aces? Good. I was getting bored.",
+            "So they sent {rival}. Finally, someone worth the fuel.",
+            "{rival}... I know that emblem. All flights, they're the priority now.",
+            "Their aces are here. Forget the small fry. Take {rival} apart.",
+        },
+        ["split"] = new[]
+        {
+            "Breaking off. I'll keep their wingman busy.",
+            "Lead, you've got {target}. I'm taking the other one.",
+            "Splitting. Don't wait for me.",
+            "Going after the straggler. Back in a minute.",
+            "Peeling off. That one's mine.",
+        },
+        ["splitThreat"] = new[]
+        {
+            "Someone's on your tail! Breaking off to get them.",
+            "I see your bandit. Coming around.",
+            "Hold on, I'm on the one behind you.",
+        },
+        ["rejoin"] = new[]
+        {
+            "Rejoining. Where do you want me?",
+            "Lost them. Coming back to you, Lead.",
+            "On my way back. Save some for me.",
+            "Back with you.",
+        },
+        ["duelSupport"] = new[]
+        {
+            "{squadron} here. We'll take {target} off your hands.",
+            "This is {squadron}. {target} is ours. Everyone else, keep your heads down.",
+            "{squadron}, engaging {target}. Let's show them what real aces look like.",
+            "We've been waiting for a crack at {target}. {squadron}, weapons free.",
+        },
+
+        // ---- ambient banter (AmbientChatter): no event, just the aces talking ----
         ["chatterIngress"] = new[]
         {
             "Tighten it up. We do this clean.",
@@ -266,6 +450,43 @@ internal static class RandomNames
             "Feels quiet. I don't like quiet.",
             "Nobody gets ahead of me on this one.",
             "{squadron}, check in. ...Good.",
+            "Check your switches. Masters arm, on.",
+            "Fuel's good, weapons are good. Let's not waste either.",
+            "Anyone else's hands shaking? ...Good. Mine neither.",
+            "Remember the brief. We stay together until I say otherwise.",
+        },
+        ["chatterIngressGround"] = new[]
+        {
+            "Check your ordnance. We're not flying all this way to bring it home.",
+            "Escorts, stay high. Strikers, follow me down.",
+            "Watch for SAM launches. If your warner lights up, you go low.",
+            "Remember, the ground's the mission. Don't get dragged into a dogfight.",
+            "Radar hunters, you're up first. Nobody goes in until their radars are dark.",
+            "Heavy jets fly like bricks. Don't do anything clever until the bombs are gone.",
+        },
+        ["chatterIngressCas"] = new[]
+        {
+            "Our people down there are counting on us. Let's not keep them waiting.",
+            "Friendlies are close to the targets. Check your aim.",
+            "Find the armour first. The trucks can wait.",
+        },
+        ["chatterIngressStrike"] = new[]
+        {
+            "{objective}, twenty minutes. Stay tight.",
+            "They'll have fighters up over {objective}. Escorts, that's your problem.",
+            "Release point in sight soon. Nobody breaks formation early.",
+        },
+        ["chatterIngressHelo"] = new[]
+        {
+            "Watch that ridge line. Stay under it.",
+            "Treetops, people. They can't shoot what they can't see.",
+            "Easy on the collective. We're not in a hurry until we are.",
+        },
+        ["chatterIngressSupport"] = new[]
+        {
+            "{target} is out there somewhere. Eyes open.",
+            "Remember, they're aces. Don't treat them like anyone else.",
+            "We've got friendlies counting on us. Let's not disappoint them.",
         },
         ["chatterFight"] = new[]
         {
@@ -279,27 +500,60 @@ internal static class RandomNames
             "Patience. They'll make a mistake.",
             "Don't get greedy. Pick your shot.",
             "{target} flies like they've got something to prove.",
+            "Energy, people. Whoever runs out first loses.",
+            "Stop showing off and kill something.",
+            "Not bad, {target}. Not good enough, but not bad.",
+            "Keep it tight. Call your targets.",
+        },
+        ["chatterFightGround"] = new[]
+        {
+            "Keep hitting them. They can't hold that position forever.",
+            "Watch the smoke, it's hiding a SAM. Go around.",
+            "Good hits! Come around for another pass.",
+            "Strikers, don't get fixated. Check your altitude.",
+            "Fighters closing on the package! Escorts, get on them!",
+            "Triple-A's thick down there. Stay out of the gun envelope.",
+        },
+        ["chatterFightHelo"] = new[]
+        {
+            "Pop up, fire, back down. Don't hang there.",
+            "They've got air defence on the hill. Mask behind the ridge.",
+            "Keep moving. A hovering helicopter is a dead helicopter.",
+        },
+        ["chatterFightSupport"] = new[]
+        {
+            "They're good. We're better. Keep at it.",
+            "Don't let {target} pull you away from each other.",
+            "One of theirs is smoking. Stay on it!",
+            "Watch their lead. That one's the dangerous one.",
         },
         ["chatter"] = new[]
         {
             "Stay sharp.",
             "Eyes open.",
         },
-        ["wingmanDown"] = new[]
+
+        // ---- the fight ----
+        ["break"] = new[]
         {
-            "{callsign}! ...You'll pay for that.",
-            "We lost {callsign}! Stay focused, stay on the target!",
-            "Damn it, {callsign} is down!",
+            "{squadron}, break formation. Weapons free.",
+            "Break, break. Take them apart.",
+            "Contact. {squadron}, engage at will.",
+            "Splitting up. Don't let them get behind you.",
+            "Here they come. Spread out and pick a target.",
+            "Tally. {squadron}, go!",
         },
-        ["leadDown"] = new[]
+        ["breakGround"] = new[]
         {
-            "Lead is down! ...Break off, break off!",
-            "No... Lead's gone. Everyone, disengage!",
+            "Target area. Package, split up. Radar hunters, you're in first.",
+            "Push, push. Strikers, find your targets. Escorts, cover them.",
+            "We're in. Break and attack. Watch for SAMs.",
+            "Target area in sight. {squadron}, start your runs.",
         },
-        ["defeated"] = new[]
+        ["breakHelo"] = new[]
         {
-            "AWACS: {squadron} is broken. Outstanding flying.",
-            "AWACS: That's the last of {squadron}. They'll be talking about this one.",
+            "Spread out along the ridge. Engage when you have a shot.",
+            "Break up. Find your own firing positions.",
         },
         ["evade"] = new[]
         {
@@ -307,31 +561,190 @@ internal static class RandomNames
             "Is that all you've got?",
             "Missed me. Try again.",
             "You'll need more than that.",
+            "Close. Not close enough.",
+            "Missile defeated. Your turn.",
         },
         ["snap"] = new[]
         {
             "Fox two. Got you.",
             "Right there. Don't move.",
             "In my sights.",
+            "Snap shot! Away!",
+            "Missile off the rail.",
         },
         ["cover"] = new[]
         {
             "Get off my wingman!",
-            "I see him. Coming around.",
+            "I see them. Coming around.",
             "Hold on, I've got your six.",
-            "Break right, I'm on him.",
+            "Break right, I'm on them.",
+            "Nobody touches my wingman.",
+            "Keep turning, I'm almost there!",
         },
         ["pincer"] = new[]
         {
-            "Taking the far side. Squeeze him.",
-            "I'll cut him off. Drive him to me.",
+            "Taking the far side. Squeeze them.",
+            "I'll cut them off. Drive them to me.",
             "Pincer. Nowhere to run.",
+            "Split. You go high, I go low.",
         },
+        ["parthian"] = new[]
+        {
+            "You followed me in. Mistake.",
+            "Right across my nose. Fox two.",
+            "Still on my tail? Have one of these.",
+            "Behind me isn't as safe as you think.",
+        },
+        ["overshoot"] = new[]
+        {
+            "You flew right past me.",
+            "Overshoot. Now I'm behind you.",
+            "Rookie mistake.",
+            "Too fast, {target}. My turn.",
+        },
+        ["intercept"] = new[]
+        {
+            "Missile inbound, shooting it down.",
+            "Not today. Killing that missile.",
+            "Counter-missile away.",
+        },
+        ["dark"] = new[]
+        {
+            "Radars off. Let them wonder.",
+            "Going quiet.",
+            "Lights out, everyone. Emitters off.",
+            "Nobody's looking. Let's keep it that way.",
+        },
+
+        // ---- ground missions ----
+        ["lowIngress"] = new[]
+        {
+            "SAM coverage ahead. Going low.",
+            "Taking it down to the deck. Stay under their radar.",
+            "Their air defence is up. Down in the weeds, everyone.",
+            "Low level from here. Watch the terrain.",
+        },
+        ["hold"] = new[]
+        {
+            "Holding outside the SAM ring. Radar hunters, clear us a path.",
+            "Too hot to go in. Orbiting until the radars are down.",
+            "Waiting on SEAD. Somebody kill that SAM.",
+            "Holding. Let me know when it's safe to go in.",
+        },
+        ["rifle"] = new[]
+        {
+            "Rifle, rifle. Weapon away.",
+            "Weapon's away. Turning off.",
+            "Release. Breaking away from the target.",
+            "Stand-off shot away. Heading out before they answer.",
+        },
+        ["magnum"] = new[]
+        {
+            "Magnum, magnum. Anti-radiation missile away.",
+            "Magnum! Their radar's got about thirty seconds left.",
+            "Locked on their emitter. Magnum.",
+            "Radar's lit, and that's their mistake. Magnum.",
+        },
+        ["escort"] = new[]
+        {
+            "Bandit closing on the strikers. Engaging.",
+            "Keep your bombs on target. I'll handle the fighter.",
+            "Fighter on the package! I'm on it.",
+            "Leave the bombers alone. You're dancing with me.",
+        },
+        ["groundKill"] = new[]
+        {
+            "Target destroyed.",
+            "Good hit. Next one.",
+            "That one's done. Moving on.",
+            "Direct hit!",
+            "Scratch one.",
+            "Hit! Coming around for another pass.",
+        },
+        ["groundKillHelo"] = new[]
+        {
+            "Target down. Popping back behind the ridge.",
+            "Good hit. Shifting position.",
+        },
+        ["radarKill"] = new[]
+        {
+            "Radar's down. The door's open.",
+            "SAM site destroyed. Strikers, you're clear.",
+            "That's one less radar. Keep going.",
+            "Their air defence is blind. Go, go!",
+        },
+        ["shipKill"] = new[]
+        {
+            "Ship hit! She's going down.",
+            "Scratch one ship.",
+            "She's burning. Hit the next one.",
+            "That one won't be firing again.",
+        },
+
+        // ---- kills in the air ----
+        ["splash"] = new[]
+        {
+            "Splash one.",
+            "Got them. Scratch one.",
+            "Splash. Who's next?",
+            "Target destroyed.",
+            "That's a kill.",
+            "Too bad. You flew well.",
+        },
+        ["aceKill"] = new[]
+        {
+            "Got one of their aces! Splash!",
+            "{rival}'s one short. Keep pressing.",
+            "One less ace in the sky.",
+            "That was one of theirs. I'll paint it on my nose.",
+        },
+
+        // ---- losses ----
+        ["wingmanDown"] = new[]
+        {
+            "{callsign}! ...You'll pay for that.",
+            "We lost {callsign}! Stay focused, stay on the target!",
+            "Damn it, {callsign} is down!",
+            "{callsign}, get out of there! ...No chute. Damn it.",
+            "{callsign}'s gone. Close it up, keep fighting.",
+        },
+        ["leadDown"] = new[]
+        {
+            "Lead is down! ...Hold it together!",
+            "No... Lead's gone. Make them pay for it!",
+            "Lead's hit! ...They got the boss. I'm in command.",
+            "We lost Lead! Keep your heads, keep fighting!",
+        },
+        ["defeated"] = new[]
+        {
+            "AWACS: {squadron} is broken. Outstanding flying.",
+            "AWACS: That's the last of {squadron}. They'll be talking about this one.",
+            "AWACS: {squadron} is gone. Every one of them. Good work.",
+        },
+        ["defeatedGround"] = new[]
+        {
+            "AWACS: {squadron} is down. Their attack's broken. Good work.",
+            "AWACS: That's the last of {squadron}. {objective} is safe.",
+        },
+        ["defeatedSupport"] = new[]
+        {
+            "AWACS: We've lost {squadron}. All of them. {target} is still out there.",
+            "AWACS: {squadron} is gone. They took the fight to {target}. Now it's on you.",
+        },
+
+        // ---- leaving ----
         ["winchester"] = new[]
         {
             "Winchester. I'm out, heading home.",
             "Nothing left to shoot. Breaking off.",
             "I'm dry. You got lucky this time.",
+        },
+        ["winchesterGround"] = new[]
+        {
+            "Ordnance gone. Heading home.",
+            "That's all my bombs. I'm out of here.",
+            "Weapons expended. Escorts, cover me on the way out.",
+            "Bombs gone. Job's done.",
         },
         ["bingo"] = new[]
         {
@@ -339,43 +752,16 @@ internal static class RandomNames
             "Fuel's low. Disengaging.",
             "Bingo. This isn't over.",
         },
-        ["dark"] = new[]
-        {
-            "Radars off. Let him wonder.",
-            "Going quiet.",
-        },
-        ["intercept"] = new[]
-        {
-            "Missile inbound, shooting it down.",
-            "Not today. Killing that missile.",
-        },
-        ["parthian"] = new[]
-        {
-            "You followed me in. Mistake.",
-            "Right across my nose. Fox two.",
-            "Still on my tail? Have one of these.",
-        },
-        ["overshoot"] = new[]
-        {
-            "You flew right past me.",
-            "Overshoot. Now I'm behind you.",
-            "Rookie mistake.",
-        },
-        ["allied"] = new[]
-        {
-            "Command: {squadron} is airborne, moving to intercept {target}.",
-            "Command: Friendly aces launching. {squadron} has {target}.",
-        },
-        ["break"] = new[]
-        {
-            "{squadron}, break formation. Weapons free.",
-            "Break, break. Take them apart.",
-            "Contact. {squadron}, engage at will.",
-            "Splitting up. Don't let them get behind you.",
-        },
         ["withdraw"] = new[]
         {
             "This isn't over. {squadron}, withdrawing.",
+            "Enough. {squadron}, disengage. We'll meet again.",
+            "Pull out, everyone. That's an order.",
+        },
+        ["withdrawGround"] = new[]
+        {
+            "Package, we're done here. Egress, egress.",
+            "That's enough damage for one day. {squadron}, head home.",
         },
     };
 
@@ -388,9 +774,38 @@ internal static class RandomNames
     internal static string Place() => Pick(Places);
 
     /// <summary>The squadron's own line for the key, else a default: side-flavoured ones (BDF/PALA) more often than generic.</summary>
-    internal static string Line(SquadronDef def, string key, Side aceSide = Side.Unknown)
+    /// <summary>A line key the mod says: a default key, or one with a Helo / Support / Cas / Strike / Ground ending.</summary>
+    internal static bool KnownLineKey(string key)
     {
-        if (def.Lines != null && def.Lines.TryGetValue(key, out var own) && own is { Count: > 0 })
+        if (string.IsNullOrEmpty(key)) return false;
+        if (DefaultLines.ContainsKey(key)) return true;
+        foreach (var end in new[] { "Helo", "Support", "Cas", "Strike", "Ground", "Rematch", "Grudge" })
+            if (key.EndsWith(end, System.StringComparison.Ordinal) && key.Length > end.Length && DefaultLines.ContainsKey(key.Substring(0, key.Length - end.Length)))
+                return true;
+        return false;
+    }
+
+    internal static string Line(SquadronDef def, string key, Side aceSide = Side.Unknown) => Line(def, new[] { key }, aceSide);
+
+    /// <summary>
+    /// The first of the keys that has any line, most specific first (say "winchesterStrike", "winchesterGround",
+    /// "winchester"): for each, the squadron's own lines, then the defaults. A squadron's own lines for a general
+    /// key never win over a default written for the situation, so a strike flight doesn't taunt a player it isn't
+    /// hunting.
+    /// </summary>
+    internal static string Line(SquadronDef def, IList<string> keys, Side aceSide)
+    {
+        foreach (var key in keys)
+        {
+            string line = OneLine(def, key, aceSide);
+            if (line != null) return line;
+        }
+        return null;
+    }
+
+    private static string OneLine(SquadronDef def, string key, Side aceSide)
+    {
+        if (def?.Lines != null && def.Lines.TryGetValue(key, out var own) && own is { Count: > 0 })
             return Pick(own);
         string[] sided = null;
         if (Factions.Lines.TryGetValue(aceSide, out var bySide)) bySide.TryGetValue(key, out sided);

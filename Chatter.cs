@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using UnityEngine;
 
@@ -44,8 +45,11 @@ internal static class Chatter
     internal static void Say(ActiveEncounter enc, string key, AceMember speaker, float delay, string subjectCallsign = null,
         bool announce = false, bool closes = false)
     {
-        FactionHQ audience = key == "allied" ? enc.EnemyHQ : enc.TargetHQ;
-        string line = RandomNames.Line(enc.Def, key, enc.Side);
+        // A friendly flight come to fight hostile aces talks on its own side's radio; everyone else is heard by the
+        // side they hunt.
+        bool friendly = enc.Supporting != null;
+        FactionHQ audience = key == "allied" || friendly ? enc.EnemyHQ : enc.TargetHQ;
+        string line = RandomNames.Line(enc.Def, Keys(enc, key), enc.Side);
         if (string.IsNullOrEmpty(line)) return;
         line = line.Replace("{squadron}", enc.SquadronName)
                    .Replace("{title}", enc.Title)
@@ -54,11 +58,17 @@ internal static class Chatter
                    .Replace("{callsign}", subjectCallsign ?? speaker?.Callsign ?? "")
                    .Replace("{pilot}", speaker?.PilotName ?? "")
                    .Replace("{target}", TargetName(enc))
+                   .Replace("{objective}", string.IsNullOrEmpty(enc.MissionName) ? "the target area" : enc.MissionName)
+                   .Replace("{rival}", Encounters.RivalOf(enc)?.SquadronName ?? "the other aces")
+                   .Replace("{fallen}", enc.PriorFallen ?? "my wingman")
+                   .Replace("{meetings}", (enc.PriorMeetings + 1).ToString())
                    .Replace("{factionLong}", Factions.Long(enc.EnemyHQ))
                    .Replace("{faction}", Factions.Short(enc.EnemyHQ))
                    .Replace("{country}", Factions.Country(enc.EnemyHQ))
                    .Replace("{foeLong}", Factions.Long(enc.TargetHQ))
                    .Replace("{foe}", Factions.Short(enc.TargetHQ));
+        // A filled-in name opening a sentence ("{objective} is safe" -> "the fleet is safe") gets its capital.
+        line = System.Text.RegularExpressions.Regex.Replace(line, @"(^|[.!?] )([a-z])", m => m.Groups[1].Value + char.ToUpperInvariant(m.Groups[2].Value[0]));
 
         string who;
         Color colour;
@@ -81,12 +91,37 @@ internal static class Chatter
         Queue.Add(new Pending
         {
             At = Time.time + delay, Speaker = who, Colour = colour, Text = line, Audience = audience,
-            Announce = announce ? enc : null, EndId = closes ? enc.NetId : 0, Enemy = !aceIsController,
+            Announce = announce ? enc : null, EndId = closes ? enc.NetId : 0, Enemy = !aceIsController && !friendly, // red chevrons for the other side's aces only
         });
+    }
+
+    /// <summary>
+    /// The keys to try for a line, most specific first: "Helo" for a helicopter flight, "Support" for friendly aces
+    /// come to fight a hostile flight, "Cas" / "Strike" and then "Ground" for a ground mission, then the key itself.
+    /// </summary>
+    internal static List<string> Keys(ActiveEncounter enc, string key)
+    {
+        var keys = new List<string>(7);
+        // A squadron that has fought this side before: a grudge if it lost pilots, else a rematch.
+        if (enc.PriorMeetings > 0 && enc.Supporting == null)
+        {
+            if (!string.IsNullOrEmpty(enc.PriorFallen)) keys.Add(key + "Grudge");
+            keys.Add(key + "Rematch");
+        }
+        if (enc.Members.Any(m => m.Aircraft != null && Helos.Is(m.Aircraft))) keys.Add(key + "Helo");
+        if (enc.Supporting != null) keys.Add(key + "Support");
+        else if (enc.Mission != AceMission.Hunt)
+        {
+            keys.Add(key + (enc.Mission == AceMission.Strike ? "Strike" : "Cas"));
+            keys.Add(key + "Ground");
+        }
+        keys.Add(key);
+        return keys;
     }
 
     private static string TargetName(ActiveEncounter enc)
     {
+        if (enc.Supporting != null) return enc.Supporting.SquadronName;
         string name = Session.PlayerName(enc.TargetPlayer);
         return string.IsNullOrEmpty(name) ? "the target" : name;
     }

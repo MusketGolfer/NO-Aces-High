@@ -32,6 +32,9 @@ internal sealed class ActiveEncounter
     public AceMission Mission;
     public GlobalPosition MissionPoint;
     public string MissionName = "";
+    /// <summary>Rivalry: how many times this squadron had fought before this launch, and a pilot it lost then (Rivals).</summary>
+    public int PriorMeetings;
+    public string PriorFallen;
     public Unit MissionUnit; // a fleet strike's ship: the mission point follows it
     /// <summary>Debug spawns: particular aircraft to hunt (the player's selected targets), nearest first.</summary>
     public readonly List<Aircraft> TargetUnits = new();
@@ -89,6 +92,10 @@ internal static class Encounters
     /// <summary>The flight this ace belongs to (the main encounter when it is not one of ours).</summary>
     internal static ActiveEncounter EncounterOf(Aircraft a) => a != null && EncByAce.TryGetValue(a, out var e) ? e : _active;
 
+    /// <summary>The ace flight this one is fighting: a support flight's hostile squadron, or the friendly aces sent against this one.</summary>
+    internal static ActiveEncounter RivalOf(ActiveEncounter enc) =>
+        enc == null ? null : enc.Supporting ?? Live.FirstOrDefault(e => e.Supporting == enc);
+
     /// <summary>Every squadron up and not yet ended, the main one first.</summary>
     internal static IEnumerable<ActiveEncounter> Live
     {
@@ -100,7 +107,8 @@ internal static class Encounters
     }
 
     /// <summary>What this ace's flight is after (its target pilot, or for a support flight the nearest enemy ace).</summary>
-    internal static Aircraft TargetOf(Aircraft a) => EncounterOf(a) is { Ended: false } e ? TargetAircraft(e) : null;
+    internal static Aircraft TargetOf(Aircraft a) =>
+        EncounterOf(a) is { Ended: false } e ? (Wingmen.TryGetSplit(a, out var own) ? own : TargetAircraft(e)) : null;
     private static readonly HashSet<Aircraft> AceAircraft = new();
 
     // Egress: run for the nearest map edge that does not lead back past the player, defending only against
@@ -450,6 +458,9 @@ internal static class Encounters
         VoiceLines.Reset();
         SquadronDown.Reset();
         AmbientChatter.Reset();
+        KillWatch.Reset();
+        Wingmen.Reset();
+        Entrances.Reset();
         DebugQueue.Cancel();
         SettingsMenu.SkipThisMission = false;
         _nextTaunt = 0f;
@@ -631,7 +642,9 @@ internal static class Encounters
             }
             AceTactics.Tick(_active, TargetAircraft(_active));
             GroundWar.Tick();
-            AmbientChatter.Tick(_active, TargetAircraft(_active));
+            foreach (var e in Live.ToList()) AmbientChatter.Tick(e, TargetAircraft(e));
+            KillWatch.Tick();
+            Wingmen.Tick();
             TickActive(_active, TargetAircraft(_active));
             return;
         }
@@ -888,9 +901,10 @@ internal static class Encounters
 
     private static void AnnounceLaunch(ActiveEncounter encounter, System.Diagnostics.Stopwatch launchClock)
     {
+        Rivals.OnLaunch(encounter);
         // The first AWACS line carries the encounter to modded clients on the hunted side, who play the intro themselves.
         Chatter.Say(encounter, "awacs", null, 0f, announce: true);
-        Chatter.Say(encounter, "allied", null, 1f);
+        Chatter.Say(encounter, "allied", null, 1f, announce: true); // the aces' own side learns of them too (their looks)
         bool localHunted = Session.LocalHQ != null && Session.LocalHQ == encounter.TargetHQ && Session.LocalAircraft != null;
         if (localHunted) { Music.Begin(encounter); VoiceLines.Prepare(encounter); }
         Stats.OnLaunch(encounter);
@@ -967,7 +981,10 @@ internal static class Encounters
 
     private static void AnnounceSupport(ActiveEncounter support, ActiveEncounter hostile)
     {
-        Chatter.Say(support, "allied", null, 6f);
+        Chatter.Say(support, "allied", null, 6f, announce: true);
+        // Each lead has a word about the other flight: the friendly one to its own side, the hostile one to the side it hunts.
+        Chatter.Say(support, "duel", support.LeadMember, 10f);
+        if (hostile is { Ended: false }) Chatter.Say(hostile, "duel", hostile.LeadMember, 15f);
         Plugin.Log.LogInfo($"Friendly support: '{support.SquadronName}' for {Factions.Short(support.EnemyHQ)} tier {support.Tier} against '{hostile.SquadronName}' " +
                            $"(tier {hostile.Tier}): {string.Join(", ", support.Members.Select(x => $"{x.Callsign} [{x.Aircraft.definition.unitName}]"))} " +
                            $"vs {string.Join(", ", hostile.Members.Select(x => $"{x.Callsign} [{x.Aircraft.definition.unitName}]"))}.");
@@ -1104,7 +1121,7 @@ internal static class Encounters
             .ToList();
         if (handmade.Count > 0 && Random.value < Plugin.HandmadeWeight.Value)
             return handmade[Random.Range(0, handmade.Count)];
-        return new SquadronDef();
+        return Rivals.TryReturn(side) ?? new SquadronDef();
     }
 
     private static void TickActive(ActiveEncounter enc, Aircraft target)
@@ -1350,6 +1367,7 @@ internal static class Encounters
         if (IntroDirector.Encounter == enc) IntroDirector.Abort();
         Music.End(enc, reason);
         Stats.OnEnd(enc, reason);
+        Rivals.OnEnd(enc, reason);
         enc.Ended = true;
         if (enc == _active) _cooldownUntil = Time.time + Plugin.Cooldown.Value;
         if (announce)

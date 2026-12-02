@@ -29,6 +29,12 @@ internal enum IntroShots
     Silhouette,
     /// <summary>Straight down on the formation as it turns under the camera, a beam pass, then riding behind the lead.</summary>
     Overhead,
+    /// <summary>Entrance: the formation comes head-on, then bursts apart in every direction (three or more jets).</summary>
+    BombBurst,
+    /// <summary>Entrance: watched side-on, the jets peel away out of the formation one after another (two or more).</summary>
+    PeelOff,
+    /// <summary>Entrance: the flight passes the camera, pulls up into a vertical climb together and bursts apart at the top (two or more).</summary>
+    Vertical,
 }
 
 /// <summary>Title-card designs.</summary>
@@ -93,7 +99,10 @@ internal sealed class IntroPlan
 
         IntroShots kind = enc.Shots;
         if (kind == IntroShots.Random) kind = PickShots(enc.AliveCount);
-        if (enc.AliveCount < 2 && kind is IntroShots.Tails or IntroShots.Cockpit or IntroShots.Escort) kind = IntroShots.Lead;
+        if (enc.AliveCount < 2 && kind is IntroShots.Tails or IntroShots.Cockpit or IntroShots.Escort or IntroShots.PeelOff or IntroShots.Vertical) kind = IntroShots.Lead;
+        if (enc.AliveCount < 3 && kind == IntroShots.BombBurst) kind = enc.AliveCount == 2 ? IntroShots.Vertical : IntroShots.Lead;
+        // Entrances are flown by jets; helicopters keep to the camera-only lists.
+        if (Entrances.IsEntrance(kind) && enc.Members.Any(m => m.Aircraft != null && Helos.Is(m.Aircraft))) kind = IntroShots.Classic;
         plan.Shots = kind;
         plan.LeadFocus = kind == IntroShots.Lead;
 
@@ -129,6 +138,15 @@ internal sealed class IntroPlan
             case IntroShots.Silhouette:
                 add(ShotKind.Silhouette, 2.8f); add(ShotKind.PushIn, 5.6f); add(ShotKind.FormationRear, 7.8f); plan.CardAt = 5.7f;
                 break;
+            case IntroShots.BombBurst:
+                add(ShotKind.HeadOn, 3.6f); add(ShotKind.FrontWide, 7.8f); plan.CardAt = 4.4f;
+                break;
+            case IntroShots.PeelOff:
+                add(ShotKind.FormationRear, 2.6f); add(ShotKind.BeamWide, 7.8f); plan.CardAt = 4.0f;
+                break;
+            case IntroShots.Vertical:
+                add(ShotKind.Flyby, 3.2f); add(ShotKind.BelowWide, 7.8f); plan.CardAt = 5.0f;
+                break;
             case IntroShots.Overhead:
                 add(ShotKind.TopDown, 3.4f); add(ShotKind.BeamPass, 4.9f); add(ShotKind.ChaseLead, 7.8f); plan.CardAt = 5.0f;
                 break;
@@ -146,7 +164,8 @@ internal sealed class IntroPlan
     private static IntroShots PickShots(int alive)
     {
         var pool = new List<IntroShots> { IntroShots.Classic, IntroShots.HeadOn, IntroShots.Lead, IntroShots.Nose, IntroShots.Distant, IntroShots.Silhouette, IntroShots.Overhead };
-        if (alive >= 2) pool.AddRange(new[] { IntroShots.Tails, IntroShots.Cockpit, IntroShots.Escort });
+        if (alive >= 2) pool.AddRange(new[] { IntroShots.Tails, IntroShots.Cockpit, IntroShots.Escort, IntroShots.PeelOff, IntroShots.Vertical });
+        if (alive >= 3) pool.Add(IntroShots.BombBurst);
         return pool[Random.Range(0, pool.Count)];
     }
 

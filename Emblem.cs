@@ -23,6 +23,20 @@ internal enum EmblemShape
     Tab,
     Bolt,
     Spade,
+    Star,
+    Octagon,
+    Gear,
+    Chevron,
+    Laurel,
+    Skull,
+    Compass,
+    Banner,
+    Aviator,
+    Propeller,
+    Reticle,
+    Dagger,
+    Comet,
+    Anchor,
 }
 
 /// <summary>A squadron emblem: one texture, or a frame sequence played at a fixed rate.</summary>
@@ -191,6 +205,20 @@ internal sealed class Emblem
                 EmblemShape.Tab => painter.Tab(uv),
                 EmblemShape.Bolt => painter.BoltRoundel(uv),
                 EmblemShape.Spade => painter.Spade(uv),
+                EmblemShape.Star => painter.StarBadge(uv),
+                EmblemShape.Octagon => painter.Octagon(uv),
+                EmblemShape.Gear => painter.Gear(uv),
+                EmblemShape.Chevron => painter.Chevron(uv),
+                EmblemShape.Laurel => painter.Laurel(uv),
+                EmblemShape.Skull => painter.Skull(uv),
+                EmblemShape.Compass => painter.Compass(uv),
+                EmblemShape.Banner => painter.Banner(uv),
+                EmblemShape.Aviator => painter.Aviator(uv),
+                EmblemShape.Propeller => painter.Propeller(uv),
+                EmblemShape.Reticle => painter.Reticle(uv),
+                EmblemShape.Dagger => painter.Dagger(uv),
+                EmblemShape.Comet => painter.Comet(uv),
+                EmblemShape.Anchor => painter.Anchor(uv),
                 _ => painter.Roundel(uv),
             };
         }
@@ -201,7 +229,7 @@ internal sealed class Emblem
     internal static void WriteGallery(string path)
     {
         var shapes = ((EmblemShape[])Enum.GetValues(typeof(EmblemShape))).Where(s => s != EmblemShape.Match).ToArray();
-        const int cell = 128, cols = 8;
+        const int cell = 128, cols = 16;
         var sheet = new Texture2D(cols * cell, shapes.Length * cell, TextureFormat.RGBA32, false);
         var bg = new Color32[cols * cell * shapes.Length * cell];
         for (int i = 0; i < bg.Length; i++) bg[i] = new Color32(30, 34, 42, 255);
@@ -210,7 +238,7 @@ internal sealed class Emblem
         for (int row = 0; row < shapes.Length; row++)
         for (int col = 0; col < cols; col++)
         {
-            int seed = (col << 8) | (row * 37 + col * 11) & 0xFF | ((col & 1) << 6);
+            int seed = (col << 8) | (row * 37 + col * 11) & 0xFF | ((col & 1) << 6) | ((row & 1) << 20);
             var px = Paint(seed, colours[(row + col) % colours.Length], shapes[row], row % 2 == 0 ? Side.BDF : Side.PALA, cell);
             for (int y = 0; y < cell; y++)
             for (int x = 0; x < cell; x++)
@@ -436,12 +464,79 @@ internal sealed class Emblem
             new(0.18f, 0.95f), new(-0.42f, 0.02f), new(-0.04f, 0.02f), new(-0.22f, -0.95f), new(0.44f, 0.12f), new(0.06f, 0.12f),
         };
 
-        /// <summary>One of eight centre motifs (picked by the seed's bits 8-10), at the given scale, over c.</summary>
+        private static readonly Vector2[] Star4 = Star(4, 1f, 0.28f);
+        private static readonly Vector2[] ArrowHead = { new(0f, 0.96f), new(0.62f, -0.44f), new(0f, -0.14f), new(-0.62f, -0.44f) };
+
+        /// <summary>
+        /// One of sixteen centre motifs (picked by the seed's bits 8-11), at the given scale, over c. The first eight
+        /// keep their old numbers, so squadrons from before 1.5 keep their emblems.
+        /// </summary>
         private Color Motif(Color c, Vector2 p, float s, Color ink, Color accent)
         {
             var q = p / s;
-            switch ((_seed >> 8) & 7)
+            switch ((_seed >> 8) & 15)
             {
+                case 8: // crown
+                {
+                    var crown = new Vector2[] { new(-0.78f, -0.38f), new(-0.78f, 0.58f), new(-0.4f, 0.12f), new(0f, 0.8f), new(0.4f, 0.12f), new(0.78f, 0.58f), new(0.78f, -0.38f) };
+                    c = Over(c, ink, Cover(Poly(q, crown) * s));
+                    c = Over(c, accent, Cover(Box(q - new Vector2(0f, -0.5f), new Vector2(0.82f, 0.16f)) * s));
+                    for (int k = -1; k <= 1; k++)
+                        c = Over(c, accent, Cover(((q - new Vector2(k * 0.78f, k == 0 ? 0.88f : 0.66f)).magnitude - 0.11f) * s));
+                    return c;
+                }
+                case 9: // flame
+                {
+                    float outer = Mathf.Min((q - new Vector2(0f, -0.32f)).magnitude - 0.56f, Poly(q, new Vector2[] { new(0.08f, 0.98f), new(0.52f, -0.2f), new(-0.5f, -0.2f) }));
+                    c = Over(c, ink, Cover(outer * s));
+                    var iq = (q - new Vector2(0f, -0.42f)) / 0.5f;
+                    float inner = Mathf.Min((iq - new Vector2(0f, -0.32f)).magnitude - 0.56f, Poly(iq, new Vector2[] { new(-0.05f, 0.98f), new(0.52f, -0.2f), new(-0.5f, -0.2f) }));
+                    return Over(c, accent, Cover(inner * 0.5f * s));
+                }
+                case 10: // a sheaf of three arrows
+                    for (int k = -1; k <= 1; k++)
+                    {
+                        var v = Rot(q - new Vector2(0f, -0.5f), k * 30f) + new Vector2(0f, -0.5f);
+                        c = Over(c, ink, Cover(Box(v - new Vector2(0f, -0.05f), new Vector2(0.06f, 0.72f)) * s));
+                        c = Over(c, k == 0 ? accent : ink, Cover(Poly((v - new Vector2(0f, 0.62f)) / 0.32f, ArrowHead) * 0.32f * s));
+                    }
+                    return c;
+                case 11: // eye
+                {
+                    float lens = Mathf.Max((q - new Vector2(0f, -0.6f)).magnitude - 1.02f, (q - new Vector2(0f, 0.6f)).magnitude - 1.02f);
+                    c = Over(c, ink, Cover(lens * s));
+                    c = Over(c, accent, Cover((q.magnitude - 0.36f) * s));
+                    return Over(c, _dark, Cover((q.magnitude - 0.15f) * s));
+                }
+                case 12: // three-bladed propeller
+                    for (int k = 0; k < 3; k++)
+                    {
+                        var v = Rot(q, k * 120f + 20f);
+                        c = Over(c, ink, Cover(Ellipse(v - new Vector2(0.06f, 0.52f), new Vector2(0.2f, 0.44f)) * s));
+                    }
+                    return Over(c, accent, Cover((q.magnitude - 0.2f) * s));
+                case 13: // crosshair
+                {
+                    float r = q.magnitude;
+                    c = Over(c, ink, Cover((Mathf.Abs(r - 0.62f) - 0.08f) * s));
+                    float ticks = Mathf.Min(Box(q - new Vector2(0f, 0f), new Vector2(0.06f, 0.98f)), Box(q, new Vector2(0.98f, 0.06f)));
+                    c = Over(c, ink, Cover(Mathf.Max(ticks, 0.3f - Mathf.Max(Mathf.Abs(q.x), Mathf.Abs(q.y))) * s));
+                    return Over(c, accent, Cover((r - 0.12f) * s));
+                }
+                case 14: // skull
+                {
+                    float head = Mathf.Min((q - new Vector2(0f, 0.16f)).magnitude - 0.66f, Box(q - new Vector2(0f, -0.48f), new Vector2(0.36f, 0.26f)) - 0.04f);
+                    c = Over(c, ink, Cover(head * s));
+                    for (int sd = -1; sd <= 1; sd += 2)
+                        c = Over(c, accent, Cover(((q - new Vector2(sd * 0.26f, 0.08f)).magnitude - 0.17f) * s));
+                    c = Over(c, accent, Cover(Poly((q - new Vector2(0f, -0.2f)) / 0.12f, new Vector2[] { new(0f, 1f), new(0.8f, -0.6f), new(-0.8f, -0.6f) }) * 0.12f * s));
+                    for (int k = -1; k <= 1; k++)
+                        c = Over(c, accent, Cover(Box(q - new Vector2(k * 0.14f, -0.6f), new Vector2(0.025f, 0.14f)) * s));
+                    return c;
+                }
+                case 15: // four-point star
+                    c = Over(c, ink, Cover(Poly(q, Star4) * s));
+                    return Over(c, accent, Cover(Poly(Rot(q, 45f) / 0.45f, Star4) * 0.45f * s));
                 case 0: return Over(c, ink, Cover(Poly(q, _star5) * s));
                 case 1: return Over(c, ink, Cover(Poly(q, _star8) * s));
                 case 2:
@@ -577,7 +672,10 @@ internal sealed class Emblem
             var b = Rot(p, Bit(6) ? 12f : -12f) / 0.8f;
             c = Over(c, White, Cover(Poly(b, BoltShape) * 0.8f - 0.03f));
             c = Over(c, _main, Cover(Poly(b, BoltShape) * 0.8f));
-            return Motif(c, p - new Vector2(0.48f, 0.48f), 0.16f, White, _gold);
+            // Always a star in the corner, never the motif: a second, smaller bolt beside the big one reads as the
+            // SS runes.
+            var sq = (p - new Vector2(0.5f, 0.5f)) / 0.17f;
+            return Over(c, White, Cover(Poly(sq, _star5) * 0.17f));
         }
 
         public Color Spade(Vector2 p)
@@ -594,7 +692,280 @@ internal sealed class Emblem
             return Motif(c, p - new Vector2(0f, 0.12f), 0.32f, _main, _gold);
         }
 
+        // ---- the 1.5 frames ----
+
+        public Color StarBadge(Vector2 p)
+        {
+            Color c = Color.clear;
+            var big = Star(5, 1f, 0.5f);
+            float st = Poly((p - new Vector2(0f, -0.04f)) / 0.98f, big) * 0.98f;
+            c = Over(c, _gold, Cover(st));
+            c = Over(c, _main, Cover(st + 0.05f));
+            // Facets: each arm lit on one side.
+            float ang = Mathf.Atan2(p.y + 0.04f, p.x) - Mathf.PI * 0.5f;
+            float facet = Mathf.Repeat(ang / (Mathf.PI * 2f) * 10f, 2f);
+            if (facet < 1f) c = Over(c, _dark, Cover(st + 0.05f), 0.28f);
+            float disc = (p - new Vector2(0f, -0.04f)).magnitude - 0.32f;
+            c = Over(c, _dark, Cover(disc));
+            c = Over(c, _gold, Cover(Mathf.Abs(disc) - 0.014f));
+            return Motif(c, p - new Vector2(0f, -0.04f), 0.22f, White, _gold);
+        }
+
+        public Color Octagon(Vector2 p)
+        {
+            Color c = Color.clear;
+            var a = new Vector2(Mathf.Abs(p.x), Mathf.Abs(p.y));
+            float oct = Mathf.Max(Mathf.Max(a.x, a.y), (a.x + a.y) * 0.7071f) - 0.92f;
+            c = Over(c, Ink, Cover(oct));
+            c = Over(c, _main, Cover(Mathf.Abs(oct + 0.1f) - 0.04f));
+            c = Over(c, _dark, Cover(oct + 0.16f));
+            if (Bit(6))
+                for (int k = 0; k < 8; k++)
+                {
+                    float an = (k + 0.5f) * Mathf.PI / 4f;
+                    c = Over(c, _gold, Cover((p - new Vector2(Mathf.Cos(an), Mathf.Sin(an)) * 0.84f).magnitude - 0.03f));
+                }
+            return Motif(c, p, 0.44f, White, _gold);
+        }
+
+        public Color Gear(Vector2 p)
+        {
+            Color c = Color.clear;
+            float r = p.magnitude, ang = Mathf.Atan2(p.y, p.x);
+            int n = Bit(6) ? 12 : 10;
+            float t = Mathf.Repeat(ang / (Mathf.PI * 2f) * n, 1f);
+            float side = (Mathf.Abs(t - 0.5f) - 0.24f) * (Mathf.PI * 2f / n) * r;
+            float gear = Mathf.Min(r - 0.8f, Mathf.Max(r - 0.96f, side));
+            c = Over(c, _gold, Cover(gear));
+            c = Over(c, _main, Cover(gear + 0.04f));
+            c = Over(c, _dark, Cover(r - 0.66f));
+            c = Over(c, _gold, Cover(Mathf.Abs(r - 0.66f) - 0.014f));
+            return Motif(c, p, 0.4f, White, _gold);
+        }
+
+        public Color Chevron(Vector2 p)
+        {
+            Color c = Color.clear;
+            var chev = new Vector2[] { new(0f, 0.92f), new(0.95f, 0.08f), new(0.95f, -0.4f), new(0f, 0.42f), new(-0.95f, -0.4f), new(-0.95f, 0.08f) };
+            float ch = Poly(p, chev);
+            c = Over(c, White, Cover(ch));
+            c = Over(c, _main, Cover(ch + 0.045f));
+            if (Bit(6)) c = Over(c, _dark, Cover(Mathf.Max(ch + 0.045f, Mathf.Abs(Mathf.Abs(p.x) * 0.885f + p.y - 0.67f) - 0.04f)), 0.6f);
+            var d = p - new Vector2(0f, -0.4f);
+            float disc = d.magnitude - 0.48f;
+            c = Over(c, _gold, Cover(disc));
+            c = Over(c, _dark, Cover(disc + 0.04f));
+            return Motif(c, d, 0.3f, White, _gold);
+        }
+
+        public Color Laurel(Vector2 p)
+        {
+            Color c = Color.clear;
+            float r = p.magnitude;
+            // Two branches rising from the bottom, open at the top; drawn on the mirrored half.
+            var m = new Vector2(Mathf.Abs(p.x), p.y);
+            float leaves = 9f;
+            for (int i = 0; i < 9; i++)
+            {
+                float th = (-80f + i * 17f) * Mathf.Deg2Rad;
+                float rr = i % 2 == 0 ? 0.8f : 0.74f;
+                var v = m - new Vector2(Mathf.Cos(th), Mathf.Sin(th)) * rr;
+                v = Rot(v, -(th * Mathf.Rad2Deg + 90f + (i % 2 == 0 ? 28f : -28f)));
+                leaves = Mathf.Min(leaves, Ellipse(v, new Vector2(0.06f, 0.15f)));
+            }
+            float stem = Mathf.Max(Mathf.Abs((m).magnitude - 0.77f) - 0.012f, m.y - 0.6f);
+            c = Over(c, _gold, Cover(Mathf.Min(leaves, stem)));
+            c = Over(c, _dark, Cover(Mathf.Abs(leaves) - 0.008f), 0.5f);
+            float disc = r - 0.6f;
+            c = Over(c, _gold, Cover(disc));
+            c = Over(c, _main, Cover(disc + 0.04f));
+            return Motif(c, p, 0.38f, White, _gold);
+        }
+
+        public Color Skull(Vector2 p)
+        {
+            Color c = Color.clear;
+            float r = p.magnitude;
+            c = Over(c, Ink, Cover(r - 0.96f), 0.92f);
+            c = Over(c, _main, Cover(Mathf.Abs(r - 0.9f) - 0.04f));
+            if (Bit(6))
+                for (int sd = -1; sd <= 1; sd += 2)
+                {
+                    var v = Rot(p - new Vector2(0f, -0.12f), sd * 45f);
+                    float bone = Mathf.Min(Box(v, new Vector2(0.06f, 0.66f)),
+                        Mathf.Min(Mathf.Min((v - new Vector2(0.06f, 0.68f)).magnitude, (v - new Vector2(-0.06f, 0.68f)).magnitude),
+                                  Mathf.Min((v - new Vector2(0.06f, -0.68f)).magnitude, (v - new Vector2(-0.06f, -0.68f)).magnitude)) - 0.08f);
+                    c = Over(c, White, Cover(bone));
+                    c = Over(c, _dark, Cover(Mathf.Abs(bone) - 0.008f), 0.7f);
+                }
+            float head = Mathf.Min((p - new Vector2(0f, 0.12f)).magnitude - 0.46f, Box(p - new Vector2(0f, -0.3f), new Vector2(0.25f, 0.18f)) - 0.03f);
+            c = Over(c, White, Cover(head));
+            c = Over(c, _dark, Cover(Mathf.Abs(head) - 0.01f), 0.7f);
+            for (int sd = -1; sd <= 1; sd += 2)
+                c = Over(c, Ink, Cover(Ellipse(p - new Vector2(sd * 0.18f, 0.06f), new Vector2(0.13f, 0.11f))));
+            c = Over(c, Ink, Cover(Poly((p - new Vector2(0f, -0.13f)) / 0.07f, new Vector2[] { new(0f, 1f), new(0.8f, -0.6f), new(-0.8f, -0.6f) }) * 0.07f));
+            for (int k = -2; k <= 2; k++)
+                c = Over(c, Ink, Cover(Box(p - new Vector2(k * 0.09f, -0.37f), new Vector2(0.012f, 0.09f))), 0.8f);
+            // The squadron colour in the eyes.
+            for (int sd = -1; sd <= 1; sd += 2)
+                c = Over(c, _main, Cover((p - new Vector2(sd * 0.18f, 0.06f)).magnitude - 0.04f));
+            return c;
+        }
+
+        public Color Compass(Vector2 p)
+        {
+            Color c = Color.clear;
+            float r = p.magnitude;
+            c = Over(c, _dark, Cover(r - 0.86f), 0.92f);
+            c = Over(c, _gold, Cover(Mathf.Abs(r - 0.86f) - 0.02f));
+            c = Over(c, _gold, Cover(Mathf.Abs(r - 0.7f) - 0.008f), 0.7f);
+            float minor = Poly(Rot(p, 45f) / 0.72f, Star4) * 0.72f;
+            c = Over(c, _main, Cover(minor));
+            float major = Poly(p / 0.98f, Star4) * 0.98f;
+            c = Over(c, White, Cover(major));
+            // Half of each point shaded, as on a chart's compass rose.
+            if (p.x * p.y > 0f) c = Over(c, _main, Cover(major + 0.02f), 0.55f);
+            c = Over(c, _dark, Cover(r - 0.2f));
+            c = Over(c, _gold, Cover(Mathf.Abs(r - 0.2f) - 0.012f));
+            return Motif(c, p, 0.13f, White, _gold);
+        }
+
+        public Color Banner(Vector2 p)
+        {
+            Color c = Color.clear;
+            var d = p - new Vector2(0f, 0.16f);
+            float disc = d.magnitude - 0.7f;
+            c = Over(c, _gold, Cover(disc));
+            c = Over(c, _main, Cover(disc + 0.045f));
+            c = Over(c, _gold, Cover(Mathf.Abs(disc + 0.1f) - 0.01f), 0.8f);
+            // A ribbon across the bottom with notched, folded-back tails.
+            for (int sd = -1; sd <= 1; sd += 2)
+            {
+                var tail = new Vector2[] { new(sd * 0.62f, -0.48f), new(sd * 0.98f, -0.48f), new(sd * 0.86f, -0.64f), new(sd * 0.98f, -0.8f), new(sd * 0.62f, -0.8f) };
+                float t = Poly(p, tail);
+                c = Over(c, Color.Lerp(_gold, Color.black, 0.35f), Cover(t));
+            }
+            float band = Box(p - new Vector2(0f, -0.56f), new Vector2(0.76f, 0.14f));
+            c = Over(c, _gold, Cover(band));
+            c = Over(c, _dark, Cover(Mathf.Max(band + 0.03f, Mathf.Abs(p.y + 0.56f) - 0.012f)), 0.6f);
+            return Motif(c, d, 0.4f, White, _gold);
+        }
+
+        public Color Aviator(Vector2 p)
+        {
+            Color c = Color.clear;
+            var m = new Vector2(-Mathf.Abs(p.x), p.y);
+            float wing = 9f;
+            for (int k = 0; k < 6; k++)
+                wing = Mathf.Min(wing, Seg(m, new Vector2(-0.26f, 0.2f - k * 0.08f), new Vector2(-0.96f + k * 0.09f, 0.52f - k * 0.17f)) - (0.075f - k * 0.004f));
+            c = Over(c, Color.Lerp(White, _gold, 0.25f), Cover(wing));
+            c = Over(c, _dark, Cover(Mathf.Abs(wing) - 0.01f), 0.75f);
+            var s = (p - new Vector2(0f, 0.02f)) / 0.56f;
+            float shield = Poly(s, _shield) * 0.56f;
+            c = Over(c, _gold, Cover(shield));
+            c = Over(c, _main, Cover(shield + 0.04f));
+            return Motif(c, p - new Vector2(0f, 0.06f), 0.26f, White, _gold);
+        }
+
+        public Color Propeller(Vector2 p)
+        {
+            Color c = Color.clear;
+            float r = p.magnitude;
+            c = Over(c, Ink, Cover(r - 0.96f), 0.9f);
+            c = Over(c, _main, Cover(Mathf.Abs(r - 0.9f) - 0.03f));
+            int n = Bit(6) ? 4 : 3;
+            float blades = 9f;
+            for (int k = 0; k < n; k++)
+            {
+                var v = Rot(p, k * 360f / n + 10f);
+                blades = Mathf.Min(blades, Ellipse(v - new Vector2(0.05f, 0.47f), new Vector2(0.15f, 0.38f)));
+            }
+            c = Over(c, White, Cover(blades));
+            c = Over(c, _main, Cover(blades + 0.035f));
+            // Yellow-tipped blades.
+            c = Over(c, _gold, Cover(Mathf.Max(blades + 0.035f, 0.72f - r)));
+            float spinner = r - 0.2f;
+            c = Over(c, _gold, Cover(spinner));
+            float light = Mathf.Clamp01(0.5f + Vector2.Dot(p, new Vector2(-0.6f, 0.6f)) * 2.5f);
+            return Over(c, Color.Lerp(_dark, White, light * 0.6f), Cover(spinner + 0.03f), 0.7f);
+        }
+
+        public Color Reticle(Vector2 p)
+        {
+            Color c = Color.clear;
+            float r = p.magnitude;
+            c = Over(c, _dark, Cover(r - 0.95f), 0.92f);
+            c = Over(c, _main, Cover(Mathf.Abs(r - 0.88f) - 0.035f));
+            c = Over(c, White, Cover(Mathf.Abs(r - 0.58f) - 0.014f), 0.85f);
+            float ticks = Mathf.Min(Box(p, new Vector2(0.025f, 0.84f)), Box(p, new Vector2(0.84f, 0.025f)));
+            c = Over(c, White, Cover(Mathf.Max(ticks, 0.38f - Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y)))));
+            for (int k = 0; k < 4; k++)
+            {
+                var v = Rot(p, k * 90f + 45f) - new Vector2(0f, 0.72f);
+                c = Over(c, _main, Cover(Poly(v / 0.09f, new Vector2[] { new(0f, -1f), new(0.8f, 0.6f), new(-0.8f, 0.6f) }) * 0.09f));
+            }
+            return Motif(c, p, 0.24f, _main, _gold);
+        }
+
+        public Color Dagger(Vector2 p)
+        {
+            Color c = Color.clear;
+            float r = p.magnitude;
+            c = Over(c, _gold, Cover(Mathf.Abs(r - 0.66f) - 0.11f));
+            c = Over(c, _main, Cover(Mathf.Abs(r - 0.66f) - 0.08f));
+            c = Over(c, _dark, Cover(r - 0.57f), 0.85f);
+            var q = Rot(p, Bit(6) ? 30f : 0f);
+            float blade = Poly(q, new Vector2[] { new(0f, -0.97f), new(0.12f, -0.62f), new(0.12f, 0.3f), new(-0.12f, 0.3f), new(-0.12f, -0.62f) });
+            c = Over(c, Ink, Cover(blade - 0.03f));
+            c = Over(c, White, Cover(blade));
+            c = Over(c, Color.Lerp(White, Ink, 0.3f), Cover(Mathf.Max(blade, q.x)));
+            float hilt = Mathf.Min(Mathf.Min(Box(q - new Vector2(0f, 0.36f), new Vector2(0.38f, 0.05f)), Box(q - new Vector2(0f, 0.58f), new Vector2(0.055f, 0.18f))),
+                (q - new Vector2(0f, 0.82f)).magnitude - 0.08f);
+            c = Over(c, Ink, Cover(hilt - 0.03f));
+            return Over(c, _gold, Cover(hilt));
+        }
+
+        public Color Comet(Vector2 p)
+        {
+            Color c = Color.clear;
+            var head = new Vector2(0.34f, 0.34f);
+            for (int k = 0; k < 3; k++)
+            {
+                float w = 0.34f - k * 0.08f;
+                var dir = new Vector2(0.7071f, -0.7071f) * w;
+                var tail = new Vector2[] { head + dir, new(-0.94f + k * 0.12f, -0.94f + k * 0.12f), head - dir };
+                c = Over(c, k == 0 ? _main : k == 1 ? _gold : White, Cover(Poly(p, tail)), k == 0 ? 0.9f : 1f);
+            }
+            float h = (p - head).magnitude - 0.4f;
+            c = Over(c, White, Cover(h));
+            c = Over(c, _main, Cover(h + 0.04f));
+            return Motif(c, p - head, 0.24f, White, _gold);
+        }
+
+        public Color Anchor(Vector2 p)
+        {
+            Color c = Color.clear;
+            float r = p.magnitude;
+            c = Over(c, _gold, Cover(r - 0.96f));
+            c = Over(c, _navy, Cover(r - 0.92f));
+            c = Over(c, _main, Cover(Mathf.Abs(r - 0.84f) - 0.025f));
+            float ring = Mathf.Abs((p - new Vector2(0f, 0.6f)).magnitude - 0.1f) - 0.035f;
+            float shank = Box(p - new Vector2(0f, 0.02f), new Vector2(0.05f, 0.5f));
+            float stock = Box(p - new Vector2(0f, 0.36f), new Vector2(0.3f, 0.045f)) - 0.01f;
+            float arc = Mathf.Max(Mathf.Abs((p - new Vector2(0f, 0.02f)).magnitude - 0.5f) - 0.05f, p.y + 0.08f);
+            float flukes = 9f;
+            for (int sd = -1; sd <= 1; sd += 2)
+                flukes = Mathf.Min(flukes, Poly(p, new Vector2[] { new(sd * 0.36f, -0.3f), new(sd * 0.6f, -0.06f), new(sd * 0.48f, -0.4f) }));
+            float anchor = Mathf.Min(Mathf.Min(Mathf.Min(ring, shank), Mathf.Min(stock, arc)), flukes);
+            c = Over(c, _main, Cover(anchor - 0.03f));
+            return Over(c, White, Cover(anchor));
+        }
+
         // ---- helpers ----
+
+        /// <summary>Approximate signed distance to an axis-aligned ellipse.</summary>
+        private static float Ellipse(Vector2 p, Vector2 radii) =>
+            (new Vector2(p.x / radii.x, p.y / radii.y).magnitude - 1f) * Mathf.Min(radii.x, radii.y);
 
         private float Cover(float sdf) => Mathf.Clamp01(0.5f - sdf / _edge);
 

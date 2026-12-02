@@ -188,6 +188,9 @@ internal static class FormationFlying
     /// Flies a wanted velocity by bank-to-turn. baseThrottle is where the throttle sits at the right speed;
     /// below refSpeed less 50 km/h it goes to full power; maxBank bounds the lift's lean from vertical.
     /// </summary>
+    /// <summary>Flies the jet toward a velocity (scripted entrances): bank-to-turn at up to maxBank, the given throttle.</summary>
+    internal static void SteerTo(Aircraft a, Vector3 velocity, float throttle, float maxBank) => Steer(a, velocity, throttle, 0f, maxBank, 0f);
+
     private static void Steer(Aircraft a, Vector3 want, float baseThrottle, float refSpeed, float maxBank, float dist)
     {
         var rb = a.CockpitRB() ?? a.rb;

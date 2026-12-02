@@ -51,7 +51,7 @@ internal static class LiveryForge
         if (!Plugin.GeneratedLiveries.Value || Time.unscaledTime < _nextScan) return;
         _nextScan = Time.unscaledTime + 1f;
         var flights = Encounters.Live.ToList();
-        if (flights.Count == 0 && NetSync.Mirror is { Ended: false } mirror) flights.Add(mirror);
+        if (flights.Count == 0) flights.AddRange(NetSync.AllMirrors);
         foreach (var enc in flights)
         {
             if (enc.Def != null && enc.Def.Livery != null) continue; // the squadron chose its own livery

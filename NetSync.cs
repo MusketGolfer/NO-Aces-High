@@ -149,7 +149,7 @@ internal static class NetSync
             if (!Session.Authoritative)
             {
                 if (packet.Encounter != null) BeginMirror(packet.Encounter);
-                if (packet.EndId != 0 && _mirror != null && _mirror.NetId == packet.EndId) EndMirror("ended by the host");
+                if (packet.EndId != 0 && Mirrors.TryGetValue(packet.EndId, out var ending)) EndMirror(ending, "ended by the host");
             }
             return false;
         }
@@ -183,26 +183,36 @@ internal static class NetSync
 
     // ---- the client's copy of the encounter ---------------------------------------------------------
 
-    private static ActiveEncounter _mirror;
-    private static float _mirrorStart;
+    // Every flight the host has told this client about, by encounter id: the ones hunting this side (intro, music,
+    // health bars) and the ones flying for it (friendly support, or this side's own aces), which only need their
+    // looks (generated liveries).
+    private static readonly Dictionary<int, ActiveEncounter> Mirrors = new();
+    private static readonly HashSet<int> FriendlyMirrors = new();
     private const float ResolveGrace = 15f; // seconds to wait for an ace's aircraft to reach this client
 
-    internal static ActiveEncounter Mirror => _mirror;
+    /// <summary>The flight hunting this client's side, if any (the first one told about).</summary>
+    internal static ActiveEncounter Mirror => Mirrors.Values.FirstOrDefault(e => !e.Ended && !FriendlyMirrors.Contains(e.NetId));
+
+    /// <summary>Every flight copy on this client, hostile and friendly.</summary>
+    internal static IEnumerable<ActiveEncounter> AllMirrors => Mirrors.Values.Where(e => !e.Ended);
 
     private static void BeginMirror(EncounterInfo info)
     {
-        if (_mirror != null) EndMirror("replaced");
+        if (Mirrors.ContainsKey(info.Id)) return; // told twice (the AWACS and command lines both carry it)
         var def = (!string.IsNullOrEmpty(info.Key) ? Squadrons.Handmade.FirstOrDefault(d => d.Key == info.Key) : null) ?? new SquadronDef();
         ColorUtility.TryParseHtmlString(info.Colour ?? "", out var colour);
         if (colour.a <= 0f) colour = Color.white;
 
+        // Aces of this client's own side: a friendly copy, for their looks only.
+        var acesHQ = Factions.HQFor(info.Side);
+        bool friendly = acesHQ != null && acesHQ == Session.LocalHQ;
         var enc = new ActiveEncounter
         {
             NetId = info.Id,
             Def = def,
             Side = info.Side,
-            TargetHQ = Session.LocalHQ,
-            EnemyHQ = Factions.HQFor(info.Side) ?? Factions.Opponent(Session.LocalHQ),
+            TargetHQ = friendly ? Factions.Opponent(Session.LocalHQ) : Session.LocalHQ,
+            EnemyHQ = acesHQ ?? Factions.Opponent(Session.LocalHQ),
             SquadronName = info.Name ?? "Aces",
             Title = info.Title ?? "",
             Unit = info.Unit ?? "",
@@ -221,11 +231,11 @@ internal static class NetSync
             enc.Members.Add(new AceMember { NetId = m.Id, Callsign = m.Callsign, PilotName = m.Pilot, Lead = m.Lead, Aircraft = Resolve(m.Id) });
         if (enc.Members.Count > 0 && !enc.Members.Any(x => x.Lead)) enc.Members[0].Lead = true;
 
-        _mirror = enc;
-        _mirrorStart = Time.time;
-        Plugin.Log.LogInfo($"Host launched {enc.SquadronName} ({info.Side}, {enc.Members.Count} aces) at this side; " +
+        Mirrors[enc.NetId] = enc;
+        if (friendly) FriendlyMirrors.Add(enc.NetId);
+        Plugin.Log.LogInfo($"Host launched {enc.SquadronName} ({info.Side}, {enc.Members.Count} aces) {(friendly ? "for" : "at")} this side; " +
                            $"{enc.Members.Count(x => x.Aircraft != null)} aircraft found so far.");
-        if (Session.LocalAircraft != null)
+        if (!friendly && Session.LocalAircraft != null && Mirror == enc)
         {
             Music.Begin(enc);
             VoiceLines.Prepare(enc);
@@ -246,37 +256,44 @@ internal static class NetSync
         }
     }
 
-    private static void EndMirror(string why)
+    private static void EndMirror(ActiveEncounter mirror, string why)
     {
-        if (_mirror == null) return;
-        if (IntroDirector.Encounter == _mirror) IntroDirector.Abort();
-        Music.End(_mirror, _mirror.AliveCount == 0 ? "defeated" : "withdraw");
-        if (_mirror.AliveCount == 0) SquadronDown.Show(_mirror, Time.time - _mirror.StartTime, -1, _mirror.Members.Count, null);
-        _mirror.Ended = true;
-        Plugin.Log.LogInfo($"Encounter copy of {_mirror.SquadronName} closed ({why}).");
-        _mirror = null;
+        if (mirror == null || mirror.Ended) return;
+        bool friendly = FriendlyMirrors.Remove(mirror.NetId);
+        Mirrors.Remove(mirror.NetId);
+        if (!friendly)
+        {
+            if (IntroDirector.Encounter == mirror) IntroDirector.Abort();
+            Music.End(mirror, mirror.AliveCount == 0 ? "defeated" : "withdraw");
+            if (mirror.AliveCount == 0) SquadronDown.Show(mirror, Time.time - mirror.StartTime, -1, mirror.Members.Count, null);
+        }
+        mirror.Ended = true;
+        Plugin.Log.LogInfo($"Encounter copy of {mirror.SquadronName} closed ({why}).");
     }
 
     /// <summary>Client upkeep: find aces' aircraft as they arrive and close the copy when they are all gone.</summary>
     internal static void Tick()
     {
-        if (_mirror == null) return;
+        if (Mirrors.Count == 0) return;
         if (Session.Authoritative || GameManager.gameState != GameState.Multiplayer)
         {
-            EndMirror("left the game");
+            foreach (var m in Mirrors.Values.ToList()) EndMirror(m, "left the game");
             return;
         }
-        bool waiting = Time.time - _mirrorStart < ResolveGrace;
-        foreach (var m in _mirror.Members)
+        foreach (var mirror in Mirrors.Values.ToList())
         {
-            if (m.Aircraft == null && m.NetId != 0) m.Aircraft = Resolve(m.NetId);
-            m.Alive = m.Aircraft != null ? !m.Aircraft.disabled : waiting;
+            bool waiting = Time.time - mirror.StartTime < ResolveGrace;
+            foreach (var m in mirror.Members)
+            {
+                if (m.Aircraft == null && m.NetId != 0) m.Aircraft = Resolve(m.NetId);
+                m.Alive = m.Aircraft != null ? !m.Aircraft.disabled : waiting;
+            }
+            if (mirror.AliveCount == 0) EndMirror(mirror, "all aces gone");
         }
-        if (_mirror.AliveCount == 0) EndMirror("all aces gone");
     }
 
     internal static void Reset()
     {
-        EndMirror("mission changed");
+        foreach (var m in Mirrors.Values.ToList()) EndMirror(m, "mission changed");
     }
 }

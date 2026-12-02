@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
@@ -7,15 +8,16 @@ namespace NOAcesHigh;
 /// Radio banter not tied to any action: every so often (a random gap between ChatterMinSeconds and ChatterMaxSeconds,
 /// then a ChatterChance roll) one of the aces says something. On the way in the line comes from "chatterIngress",
 /// once the fight is on from "chatterFight"; a squadron can also give a plain "chatter" list for both. Never during
-/// the intro, and never within a few seconds of another radio line, so it does not talk over the action.
+/// the intro, and never within a few seconds of another radio line, so it does not talk over the action. Every
+/// flight up keeps its own clock (a friendly flight talks on its own side's radio; see Chatter.Keys for the
+/// ground-mission, helicopter and support variants).
 /// </summary>
 internal static class AmbientChatter
 {
     private const float QuietAfterOtherLines = 6f;
-    private static ActiveEncounter _for;
-    private static float _next;
+    private static readonly Dictionary<ActiveEncounter, float> Next = new();
 
-    internal static void Reset() => _for = null;
+    internal static void Reset() => Next.Clear();
 
     internal static void Tick(ActiveEncounter enc, Aircraft target)
     {
@@ -23,9 +25,14 @@ internal static class AmbientChatter
         if (IntroDirector.Active || IntroGate.Holding) return;
         float now = Time.time;
         float min = Mathf.Max(5f, Plugin.ChatterMinSeconds.Value), max = Mathf.Max(min, Plugin.ChatterMaxSeconds.Value);
-        if (_for != enc) { _for = enc; _next = now + Random.Range(min * 0.4f, min); return; } // first line soon after the intro
-        if (now < _next) return;
-        _next = now + Random.Range(min, max);
+        if (!Next.TryGetValue(enc, out float next))
+        {
+            Next.Keys.Where(e => e.Ended).ToList().ForEach(e => Next.Remove(e));
+            Next[enc] = now + Random.Range(min * 0.4f, min); // first line soon after the intro
+            return;
+        }
+        if (now < next) return;
+        Next[enc] = now + Random.Range(min, max);
         if (now - Chatter.LastLineAt < QuietAfterOtherLines) return;
         if (Random.value > Plugin.ChatterChance.Value) return;
 

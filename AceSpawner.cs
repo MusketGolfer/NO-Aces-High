@@ -420,10 +420,17 @@ internal static class AceSpawner
         }
 
         // Missing callsigns follow the naming scheme: Viper 1, Vermilion II, Vesper 99, Sapsan 02, Nomad 202...
+        var used = new HashSet<string>(list.Select(m => m.Callsign).Where(c => !string.IsNullOrWhiteSpace(c)));
         for (int i = 0; i < list.Count; i++)
         {
-            string generated = i < id.Callsigns.Count ? id.Callsigns[i] : $"{id.Name} {i + 1}";
-            list[i].Callsign = Or(list[i].Callsign, generated);
+            if (!string.IsNullOrWhiteSpace(list[i].Callsign)) { list[i].Name = Or(list[i].Name, RandomNames.PilotName()); continue; }
+            // The scheme's next callsign nobody in the flight has (a returning squadron keeps its survivors' callsigns).
+            string generated;
+            int next = i; // its own slot's callsign first, as before
+            do { generated = next < id.Callsigns.Count ? id.Callsigns[next] : $"{id.Name} {next + 1}"; next++; }
+            while (used.Contains(generated) && next < id.Callsigns.Count + list.Count + 4);
+            used.Add(generated);
+            list[i].Callsign = generated;
             list[i].Name = Or(list[i].Name, RandomNames.PilotName());
         }
         if (!list.Any(m => m.Lead)) list[0].Lead = true;
@@ -531,7 +538,10 @@ internal static class AceSpawner
         if (usable.Count > 0)
         {
             float best = usable.Max(s => AirToAirScore(s.loadout));
-            var pool = usable.Where(s => AirToAirScore(s.loadout) >= best * 0.85f).ToList();
+            // An attack jet's loadouts can all score below zero (bombs count against); "within 85%" of a negative
+            // best left nothing, and the spawn failed.
+            float floor = best > 0f ? best * 0.85f : best;
+            var pool = usable.Where(s => AirToAirScore(s.loadout) >= floor).ToList();
             var pick = pool[Random.Range(0, pool.Count)];
             fuel = pick.FuelRatio;
             Plugin.Log.LogInfo($"Ace loadout for {airframe.unitName}: {pick.Name} (air-to-air score {AirToAirScore(pick.loadout):0.0}, best {best:0.0}).");
