@@ -11,6 +11,7 @@
 - The new 3D cockpit HUD no longer shows over the entrance cutscenes.
 - Loadout presets find a gun again after its number of rounds changes ("120mm Cannon (20 rounds)" now matches the
   60-round pod), and a preset marked for aces says in the log what it could not fit.
+- The mirror entrance no longer gets called off halfway, leaving an empty sky, when a Revoker's wingman swings wide.
 - Boss music gives way properly to the game's new area music, and comes back after it.
 - Cargo jets and drones are no longer picked as ace airframes, and cargo or vehicle loads are not used as ace loadouts.
 - Another mod's patch left over from an older game version can no longer switch off parts of Aces High: it is taken out

@@ -133,6 +133,7 @@ internal static class Entrances
     private static ActiveEncounter _abortedFor;
     private static float _abortT;
     private const float MirrorOrbitAt = MirrorFlipAt - 0.8f; // the wingman's corkscrew begins, still up to its right
+    private const float MirrorLost = 70f;        // m apart at which the corkscrew is given up (a Revoker can swing out past 45 and come back)
     private const float MirrorOrbitR = 22f;      // m canopy to canopy as the wingman goes round the lead
     private const float MirrorOrbitRate = 0.82f; // rad/s round the lead: a 7.7 s turn, even all the way, about 2 g
     private const float MirrorCrossSpeed = 16f;  // m/s sideways as the wingman comes over the lead (about that rate x the gap)
@@ -169,12 +170,12 @@ internal static class Entrances
         Vector3 relV = wing.rb.velocity - lead.rb.velocity;
         float tClose = relV.sqrMagnitude > 1e-3f ? Mathf.Clamp(-Vector3.Dot(apart, relV) / relV.sqrMagnitude, 0f, 0.7f) : 0f;
         float closest = (apart + relV * tClose).magnitude;
-        bool lost = t >= MirrorFlipAt && apart.magnitude > 50f;
+        bool lost = t >= MirrorFlipAt && apart.magnitude > MirrorLost;
         if (_abortedFor != IntroDirector.Encounter && (closest < 10f || lost))
         {
             _abortedFor = IntroDirector.Encounter;
             _abortT = t;
-            Plugin.Log.LogInfo(lost ? "Mirror: abandoned, the wingman lost its place (over 50 m off)."
+            Plugin.Log.LogInfo(lost ? $"Mirror: abandoned, the wingman lost its place (over {MirrorLost:0} m off)."
                                     : $"Mirror: abandoned, the pair would pass {closest:0} m apart ({apart.magnitude:0} m now).");
         }
         if (_abortedFor == IntroDirector.Encounter)
@@ -346,6 +347,8 @@ internal static class Entrances
         // the full turn would drag it in toward the lead.)
         float vRound = Mathf.Clamp(vT, 0f, wantT);
         float pullIn = vRound * vRound / radius + Mathf.Clamp(0.6f * (r - radius) + 2.0f * radialSpeed, -15f, 10f);
+        // Swinging wide: a firmer pull, still under 1 g more, and only for as long as it is still going out.
+        pullIn += Mathf.Clamp(0.8f * (r - radius - 6f), 0f, 8f) * Mathf.Clamp01((radialSpeed + 4f) / 8f);
         float aroundAccel = Mathf.Clamp(1.2f * (wantT - vT), -8f, 8f);
         // What it needs relative to the lead (gravity acts on both alike, so it is left out): the turn round it.
         Vector3 lift = -outward * pullIn + around * aroundAccel;
