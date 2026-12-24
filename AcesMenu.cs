@@ -93,6 +93,17 @@ internal static class AcesMenu
             yield return Shot(System.IO.Path.Combine(dir, $"{n++}-{t}.png"));
             yield return new WaitForSecondsRealtime(1f);
         }
+        // The pointer over the first and last medals: their conditions should show.
+        Open(Tab.Record);
+        GetCursorPos(out var before);
+        foreach (var id in new[] { Stats.Medals[0].Id, Stats.Medals[4].Id, Stats.Medals[Stats.Medals.Length - 1].Id })
+        {
+            Stats.TestMedal = id;
+            yield return new WaitForSecondsRealtime(1f);
+            yield return Shot(System.IO.Path.Combine(dir, $"{n++}-medal-{id}.png"));
+        }
+        Stats.TestMedal = null;
+        SetCursorPos(before.X, before.Y);
         Close();
         System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "ALL-DONE.txt"), "");
         yield return new WaitForSecondsRealtime(1f);
@@ -125,8 +136,8 @@ internal static class AcesMenu
 
     // ---- the panel ---------------------------------------------------------------------------------------
 
-    private static GUIStyle _panel, _title, _tabOn, _tabOff, _rich, _heading, _small;
-    private static Texture2D _bg, _tabBg, _tabBgOn;
+    private static GUIStyle _panel, _title, _tabOn, _tabOff, _rich, _heading, _small, _tip;
+    private static Texture2D _bg, _tabBg, _tabBgOn, _tipEdge;
     private static readonly Color Gold = new(0.95f, 0.76f, 0.31f);
 
     private static void Styles()
@@ -136,6 +147,8 @@ internal static class AcesMenu
         _tabBg = Solid(new Color(0.10f, 0.13f, 0.18f, 1f));
         _tabBgOn = Solid(new Color(0.20f, 0.17f, 0.10f, 1f));
         _panel = new GUIStyle(GUI.skin.box) { normal = { background = _bg }, padding = new RectOffset(24, 24, 18, 18) };
+        _tipEdge = Solid(new Color(0.95f, 0.76f, 0.31f, 0.7f));
+        _tip = new GUIStyle(GUI.skin.label) { fontSize = 14, wordWrap = true, padding = new RectOffset(10, 10, 7, 7), normal = { background = Solid(new Color(0.09f, 0.12f, 0.17f, 1f)), textColor = Color.white } };
         _title = new GUIStyle(GUI.skin.label) { fontSize = 30, fontStyle = FontStyle.Bold, normal = { textColor = Gold } };
         _tabOff = new GUIStyle(GUI.skin.button) { fontSize = 16, fixedHeight = 34, normal = { background = _tabBg, textColor = new Color(0.8f, 0.84f, 0.9f) }, hover = { background = _tabBgOn, textColor = Color.white } };
         _tabOn = new GUIStyle(_tabOff) { normal = { background = _tabBgOn, textColor = Gold }, fontStyle = FontStyle.Bold };
@@ -193,8 +206,41 @@ internal static class AcesMenu
         if (!string.IsNullOrEmpty(_message)) GUILayout.Label(_message, _small);
         GUILayout.Label("Every setting, the testing tools and the fine HUD placement are in the F1 settings window under NO Aces High.", _small);
         GUILayout.EndArea();
+        DrawTip(sw, sh);
         GUI.matrix = keepMatrix;
     }
+
+    /// <summary>A box by the pointer with what is under it: a medal's condition, a kill marking's squadron.</summary>
+    private static void DrawTip(float sw, float sh)
+    {
+        if (Event.current.type != EventType.Repaint || string.IsNullOrEmpty(GUI.tooltip)) return;
+        var content = new GUIContent(GUI.tooltip);
+        float w = Mathf.Min(340f, Mathf.Ceil(_tip.CalcSize(content).x) + 2f), h = _tip.CalcHeight(content, w);
+        var pointer = Event.current.mousePosition;
+        var at = pointer + new Vector2(16f, 20f);
+        if (at.x + w > sw - 8f) at.x = sw - 8f - w;
+        if (at.y + h > sh - 8f) at.y = pointer.y - h - 8f; // no room below: above the pointer
+        var box = new Rect(at.x, at.y, w, h);
+        GUI.DrawTexture(new Rect(box.x - 1f, box.y - 1f, box.width + 2f, box.height + 2f), _tipEdge);
+        _tip.Draw(box, content, false, false, false, false);
+    }
+
+    /// <summary>Test screenshots only: puts the real pointer on a point of the panel's scroll view.</summary>
+    internal static void TestPointAt(Vector2 at)
+    {
+        // GUIToScreenPoint scales the point but not the offset of the areas around it; undo that.
+        float scale = Mathf.Max(1f, Screen.height / 1080f);
+        var px = (GUIUtility.GUIToScreenPoint(at) - at * scale + at) * scale;
+        var p = new NativePoint { X = Mathf.RoundToInt(px.x), Y = Mathf.RoundToInt(px.y) };
+        ClientToScreen(GetActiveWindow(), ref p);
+        SetCursorPos(p.X, p.Y);
+    }
+
+    private struct NativePoint { public int X, Y; }
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr GetActiveWindow();
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr window, ref NativePoint p);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetCursorPos(out NativePoint p);
 
     private static void DrawSquadrons()
     {

@@ -2,6 +2,8 @@
 
 ## 1.6.0
 
+Needs Nuclear Option 0.35. 1.5.1 was never released on its own, so its changes, listed below this section, are new too.
+
 - **Up to 20 squadrons a mission, counted per side.** `MaxEncountersPerMission` used to be one count for the whole
   mission with a ceiling of 3. It now goes to 20, and each side has its own count and its own waiting times. The default
   is 4 (it was 1). A value you already have saved is kept.
@@ -31,7 +33,7 @@
 - **Packages** (`"packages"` in a squadron's file): a pilot can have several loadouts, and comes with a different one that
   fits the mission each time.
 - An ace leaving low over the ground climbs clear of the hills on its way out.
-- With *UnlimitedPower* on, an ace's laser has the power to fire even on a jet that would need an extra power unit for it.
+- With *UnlimitedPower* on, an ace's weapons have the power to fire even on a jet that would need an extra power unit for them.
 - A handmade squadron can fly drones by name (`"aircraft": ["Hammerhead"]`). Random squadrons still leave them out
   unless you tick the Hammerhead under *5. Airframes*.
 - **Aces no longer give up before the fight.** A squadron whose own radars had not found you inside *VectorUntilKm* turned
@@ -47,6 +49,8 @@
 - Difficulty presets set the new limits: Rookie 1 squadron at a time, Veteran 1, Ace 2, Nightmare 3.
 - **New emblems** for Umbra Solis, Vermilion Team, Cathedral and Leviathan, drawn for them in place of the generated
   ones. The rivals page now shows a squadron's own artwork too.
+- **Medal conditions in the Aces menu.** Point at a medal on the Record page to see what earns it, and the date if you have it.
+  Pointing at a kill marking names the squadron.
 
 ## 1.5.1
 

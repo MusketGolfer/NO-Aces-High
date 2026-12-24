@@ -291,6 +291,9 @@ internal static class Stats
         GUILayout.EndHorizontal();
     }
 
+    /// <summary>The medal the test screenshots hold the pointer over (null in play).</summary>
+    internal static string TestMedal;
+
     private static void DrawMedals(Record r)
     {
         GUILayout.Label($"<b>Medals</b> ({r.Medals.Count}/{Medals.Length})", Rich);
@@ -302,8 +305,10 @@ internal static class Stats
             bool has = r.Medals.TryGetValue(m.Id, out string date);
             var keep = GUI.color;
             GUI.color = has ? new Color(1f, 0.82f, 0.35f) : new Color(1f, 1f, 1f, 0.35f);
-            GUILayout.Label(new GUIContent((has ? "★ " : "☆ ") + m.Name, m.How + (has ? $" Earned {date}." : " Not earned yet.")), GUILayout.Width(150));
+            string tip = m.How + (has ? $"\nEarned {date}." : "\nNot earned yet.");
+            GUILayout.Label(new GUIContent((has ? "★ " : "☆ ") + m.Name, tip), GUILayout.Width(150));
             GUI.color = keep;
+            if (m.Id == TestMedal && Event.current.type == EventType.Repaint) AcesMenu.TestPointAt(GUILayoutUtility.GetLastRect().center);
             n++;
         }
         GUILayout.FlexibleSpace();

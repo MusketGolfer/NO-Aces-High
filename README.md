@@ -27,7 +27,7 @@ its own music, and pilots who fly like they mean it.
 - **Loadouts.** A loadout editor in the settings: view every jet's loadouts, build your own presets, and choose what
   random aces carry.
 - **A record.** The settings page keeps your score: squadrons faced and beaten, aces you shot down, your fastest win,
-  a kill marking (its emblem) for every squadron you have beaten, and ten medals to earn.
+  a kill marking (its emblem) for every squadron you have beaten, and ten medals to earn (point at one to see how).
 - **Squadron Down.** Wipe out a squadron and its emblem is stamped DESTROYED, with your time, how many of its aces
   were yours, and any medal you just earned.
 
@@ -35,6 +35,7 @@ its own music, and pilots who fly like they mean it.
 
 | | |
 | --- | --- |
+| Nuclear Option 0.35 | Required. For older versions of the game, use Aces High 1.5.0. |
 | [BepInEx 5](https://github.com/BepInEx/BepInEx) (5.4.x) | Required. |
 | **BepInEx Configuration Manager** | Strongly recommended: it is the settings page (F1). |
 | **UI Plus** | Recommended. The threat gauge, health bars and subtitles sit inside its HUD, and can be placed with its *Customize HUD Layout*. Without it they are drawn plainly over the screen. |
@@ -109,8 +110,8 @@ Run together with these mods during development. "Loads fine" means no errors or
 
 ## Troubleshooting
 
-- **Nothing happens.** Aces only come once your side has built up threat (watch the gauge), at most once per
-  mission by default. To test, use *4. Squadrons → Spawn*: the settings window closes and they launch 2 s later.
+- **Nothing happens.** Aces only come once your side has built up threat (watch the gauge), at most four
+  squadrons per side in a mission by default. To test, use *4. Squadrons → Spawn*: the settings window closes and they launch 2 s later.
 - **My squadron doesn't show up.** The squadron list in *4. Squadrons* shows each file's problems, with line numbers
   and suggestions.
 - **"Some features are off".** The game has updated in a way this version does not know. The features named at the
