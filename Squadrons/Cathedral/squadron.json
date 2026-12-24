@@ -1,0 +1,159 @@
+{
+  "squadron": "Cathedral",
+  "title": "The Choir Without Breath",
+  "unit": "7th",
+  "designation": "7th Autonomous Tactical Evaluation Group",
+  "naming": "experimental",
+  "color": "#9FD8E8",
+  "emblemShape": "sunburst",
+  "introStyle": "typewriter",
+  "introShots": "bombburst, silhouette, overhead",
+  "formation": "vic, diamond",
+  "mission": "hunt",
+  "tier": 4,
+  "aircraft": ["Hammerhead"],
+  "loadout": { "fuel": 1.0 },
+  "liveryStyle": "air-superiority",
+  "members": [
+    { "callsign": "Cathedral One", "name": "Airframe 7-01", "lead": true },
+    { "callsign": "Cathedral Two", "name": "Airframe 7-02" },
+    { "callsign": "Cathedral Three", "name": "Airframe 7-03" },
+    { "callsign": "Cathedral Four", "name": "Airframe 7-04" },
+    { "callsign": "Cathedral Five", "name": "Airframe 7-05" },
+    { "callsign": "Cathedral Six", "name": "Airframe 7-06" }
+  ],
+  "lines": {
+    "awacs": [
+      "AWACS: Six contacts, spacing exact to the metre. No voice traffic at all. Those aren't pilots.",
+      "AWACS: Hammerheads inbound, and nobody is flying them. It's Cathedral. {target}, they're coming for you."
+    ],
+    "awacsRematch": [
+      "AWACS: Cathedral is back up. Assume they've studied everything you did last time, {target}."
+    ],
+    "awacsGrudge": [
+      "AWACS: Six Hammerheads again. You shot down {fallen}, and they've already replaced it. Cathedral is inbound."
+    ],
+    "allied": [
+      "Evaluation Control: Cathedral is released. All friendly aircraft, keep out of the test area.",
+      "Evaluation Control: Group Seven is autonomous. Subject is {target}. Recording."
+    ],
+    "alliedSupport": [
+      "Evaluation Control: Cathedral is released against {target}. Friendly pilots, hold your course. They will go around you."
+    ],
+    "intro": [
+      "Subject {target} acquired. Evaluation begins.",
+      "Six airframes. One solution. Evaluation begins."
+    ],
+    "introRematch": [
+      "Subject {target}. Prior data loaded. Trial {meetings} begins."
+    ],
+    "introGrudge": [
+      "{fallen} returned useful data. Applying it now, {target}."
+    ],
+    "duel": [
+      "Secondary subject: {rival}. Adding to evaluation."
+    ],
+    "duelSupport": [
+      "Subject {target} acquired. Friendly aircraft excluded from solution."
+    ],
+    "break": [
+      "Formation released. All elements, execute.",
+      "Solution distributed. Executing."
+    ],
+    "snap": [
+      "Window open. Window used.",
+      "Predicted."
+    ],
+    "parthian": [
+      "Rear aspect is not a constraint.",
+      "Shot valid. Releasing."
+    ],
+    "evade": [
+      "Intercept geometry rejected.",
+      "Missile defeated. Margin acceptable."
+    ],
+    "overshoot": [
+      "Subject has overshot. As modelled.",
+      "Energy error detected. Not ours."
+    ],
+    "cover": [
+      "{callsign} assigned. Pursuer will be removed.",
+      "Threat to element. Correcting."
+    ],
+    "pincer": [
+      "Two axes. No exit.",
+      "Elements in position. Closing."
+    ],
+    "intercept": [
+      "Incoming missile removed.",
+      "Threat deleted."
+    ],
+    "dark": [
+      "Emissions to zero.",
+      "All elements silent."
+    ],
+    "winchester": [
+      "{callsign}, stores expended. Returning data.",
+      "Weapons at zero. Withdrawing to upload."
+    ],
+    "bingo": [
+      "{callsign}, fuel at return threshold. Leaving test area."
+    ],
+    "splash": [
+      "Subject destroyed. Result logged.",
+      "Kill confirmed. Confidence one hundred percent."
+    ],
+    "aceKill": [
+      "Human ace removed. Baseline revised downward."
+    ],
+    "split": [
+      "{callsign} reassigned. Secondary subject acquired."
+    ],
+    "splitThreat": [
+      "{callsign} reassigned. Clearing pursuer from element."
+    ],
+    "rejoin": [
+      "{callsign} returning to solution."
+    ],
+    "wingmanDown": [
+      "{callsign} lost. Redistributing.",
+      "{callsign} removed from solution. Solution unchanged."
+    ],
+    "leadDown": [
+      "Cathedral One lost. Lead function transferred. No interruption.",
+      "Lead airframe lost. Lead was never one airframe."
+    ],
+    "defeated": [
+      "AWACS: That's all six. Cathedral is down. Somebody, somewhere, is reading the data.",
+      "AWACS: Cathedral is off the scope. No mayday, no voices. There was never anyone in there."
+    ],
+    "defeatedSupport": [
+      "AWACS: We've lost Cathedral, all six airframes. {target} is still up. It's on you now."
+    ],
+    "withdraw": [
+      "Evaluation complete. Sufficient data collected.",
+      "Trial ended. Withdrawing."
+    ],
+    "chatterIngress": [
+      "Position error, four centimetres. Correcting.",
+      "Subject model at ninety-one percent.",
+      "All elements agree."
+    ],
+    "chatterFight": [
+      "Subject favours the left turn. Noted.",
+      "Updating model.",
+      "Subject heart rate estimated. Elevated."
+    ],
+    "chatterFightGrudge": [
+      "Condition that defeated {fallen} has been removed.",
+      "Previous error will not repeat."
+    ],
+    "chatterFightSupport": [
+      "Subject {target} degrading.",
+      "Human assistance not required."
+    ],
+    "chatterIngressSupport": [
+      "Subject {target} on scope. All elements agree."
+    ]
+  }
+}

@@ -316,4 +316,5 @@ covers the spawn, so they stay lit; in missions without AWACS or radar coverage 
   keeps going-dark and retreat state per flight.
 - `EntryHeights`: spawn heights and the terrain look-ahead (8 km along track) used by the lead (`FormationFlying.FlyLead`)
   and as a floor under every formation steer below 1,500 m. `Entrances._low` flies the climbing versions.
+- `-noahDuel -noahSquadron NAME -noahAircraft JET`: a handmade squadron against as many tier 3 aces, to the finish (210 s at most).
 - Tests: `-noahLowEntry`, `-noahLowShots`, `-noahRolls`, `-noahStealth`; `_runs/port035/multi2.sh alone|mods TEST...`.

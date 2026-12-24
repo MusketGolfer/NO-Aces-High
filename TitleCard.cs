@@ -93,7 +93,8 @@ internal static class TitleCard
         }
 
         float emblemAt = _plan.CardAt;
-        float gap = Mathf.Min(2.4f, (_plan.CameraEnd - _plan.CardAt) * 0.55f);
+        // Typing takes time to read, so that card starts its text sooner after the emblem.
+        float gap = Mathf.Min(2.4f, (_plan.CameraEnd - _plan.CardAt) * (_style == CardStyle.Typewriter ? 0.2f : 0.55f));
         float nameAt = _style == CardStyle.Stamp ? emblemAt : emblemAt + gap;
         float titleAt = _style == CardStyle.Stamp ? emblemAt : nameAt + 0.35f;
         float pilotAt = _style == CardStyle.Stamp ? emblemAt : nameAt + 0.7f;
@@ -179,7 +180,9 @@ internal static class TitleCard
         switch (_style)
         {
             case CardStyle.Typewriter:
-                shown = Typed(text, local, 30f);
+                // Every line is finished well before the card goes, however long it is.
+                float time = Mathf.Max(0.3f, (_plan.CameraEnd - at) * 0.45f);
+                shown = Typed(text, local, Mathf.Max(30f, text.Length / time));
                 break;
             case CardStyle.Stamp:
                 break;
@@ -189,6 +192,9 @@ internal static class TitleCard
                 break;
         }
         if (shown.Length == 0) return;
+        // A long squadron and unit name shrinks to fit the screen instead of running off both edges.
+        float width = Measure(text, fontSize, fontStyle).x, room = Screen.width * 0.92f;
+        if (width > room) fontSize = Mathf.FloorToInt(fontSize * room / width);
 
         Matrix4x4 m = GUI.matrix;
         GUIUtility.ScaleAroundPivot(Vector2.one * scale, centre);

@@ -272,6 +272,8 @@ internal static class Encounters
             float breakRange = Plugin.FormationBreakKm.Value * 1000f;
             var hunters = Session.FlyingPlayers(enc.TargetHQ).Select(p => p.Aircraft).ToList();
             if (target != null && !hunters.Contains(target)) hunters.Add(target);
+            // Aces of the other side sent against them count too: they used to fly straight on until one of those fired.
+            hunters.AddRange(AceAircraft.Where(a => a != null && !a.disabled && a.NetworkHQ == enc.TargetHQ && !hunters.Contains(a)));
             foreach (var m in enc.Members)
             {
                 if (!m.Alive || m.Aircraft == null || m.Aircraft.disabled) continue;
@@ -1005,7 +1007,7 @@ internal static class Encounters
     /// tier. It comes from its own side's nearest base toward the hunted pilot, skips the intro, says so on the
     /// radio, hunts the hostile aces, and leaves once none is left. Returns the flight, or null.
     /// </summary>
-    internal static ActiveEncounter LaunchSupport(ActiveEncounter hostile, float? distance = null)
+    internal static ActiveEncounter LaunchSupport(ActiveEncounter hostile, float? distance = null, SquadronDef chosen = null)
     {
         if (hostile is not { Ended: false } || hostile.TargetHQ == null || hostile.EnemyHQ == null) return null;
         var ownSide = hostile.TargetHQ;
@@ -1016,14 +1018,15 @@ internal static class Encounters
             .Where(d => d.Members is not { Count: > 0 } || Mathf.Abs(d.Members.Count - hostile.Members.Count) <= 1)
             .ToList();
         SquadronDef def;
-        if (handmade.Count > 0 && Random.value < Plugin.HandmadeWeight.Value)
+        if (chosen != null) def = chosen;
+        else if (handmade.Count > 0 && Random.value < Plugin.HandmadeWeight.Value)
             def = handmade[Random.Range(0, handmade.Count)];
         else
         {
             int n = hostile.Members.Count;
             def = new SquadronDef
             {
-                Tier = hostile.Tier,
+                Tier = Mathf.Min(hostile.Tier, 3),
                 Mission = "hunt",
                 Members = Enumerable.Range(0, n).Select(i => new MemberDef { Lead = i == 0 }).ToList(),
             };
@@ -1219,7 +1222,12 @@ internal static class Encounters
                 if (!m.Alive || m.Aircraft == null) continue;
                 nearest = Mathf.Min(nearest, (m.Aircraft.GlobalPosition() - target.GlobalPosition()).magnitude);
             }
-            if (nearest > vectorRange)
+            // A support flight is told again whenever its side loses the squadron it was sent against: that one may be flying
+            // dark, and with nothing on the scope the support used to turn for home before the fight.
+            bool lost = false;
+            if (enc.Supporting is { Ended: false })
+                try { lost = !enc.EnemyHQ.IsTargetBeingTracked(target); } catch { /* no tracking info */ }
+            if (nearest > vectorRange || lost)
                 enc.EnemyHQ.RpcUpdateTrackingInfo(target.persistentID);
         }
     }
@@ -1324,6 +1332,8 @@ internal static class Encounters
                 (aircraft.GlobalPosition() - enc.MissionPoint).magnitude > 6000f) return true;
             if (role == AceRole.Escort && GroundWar.Attackers(enc).Any()) return true;
         }
+        // Nor does a support flight leave while the squadron it was sent against is still up (out of weapons is handled elsewhere).
+        if (!lowFuel && enc is { Ended: false, Supporting: { Ended: false } foe } && foe.AliveCount > 0 && AceAircraft.Contains(aircraft)) return true;
         string why = lowFuel ? "low on fuel" : "nothing left to fight";
         RetreatMember(aircraft, lowFuel ? "bingo" : null, why + " (instead of landing)");
         if (!Egressing.ContainsKey(aircraft))

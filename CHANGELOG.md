@@ -18,6 +18,17 @@
 - **An on/off button for one mission**, at the top of the F1 page and of the Aces menu's settings. Set it in flight or in
   the menus before you start. It stops new squadrons, friendly support included, and goes back to normal after the
   mission. If some are already up, a second button sends them home.
+- **New squadron: Cathedral**, of the 7th Autonomous Tactical Evaluation Group. Six Hammerhead drones with nobody
+  aboard, flying as one. They carry four missiles each and no guns.
+- A handmade squadron can fly drones by name (`"aircraft": ["Hammerhead"]`). Random squadrons still leave them out
+  unless you tick the Hammerhead under *5. Airframes*.
+- Friendly support no longer turns for home before the fight when the squadron it was sent against flies dark.
+- The typewriter title card finishes typing before it fades.
+- Long squadron and unit names on the title card shrink to fit the screen instead of running off its edges.
+- Friendly support sent against a squadron is never better than tier 3.
+- Squadrons react to the aces sent against them. They break formation when those get within range; before, they flew
+  straight on until one of them fired.
+- The warning list in the squadron menu shows proper bullets instead of stray characters.
 - Difficulty presets set the new limits: Rookie 1 squadron at a time, Veteran 1, Ace 2, Nightmare 3.
 
 ## 1.5.1

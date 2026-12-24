@@ -287,7 +287,7 @@ internal static class RecordMode
             yield break;
         }
         foreach (var (flag, test) in new (string, Func<IEnumerator>)[] { ("-noahLowEntry", () => LowEntryTest(aceList, outDir)),
-                     ("-noahLowShots", () => LowShotsTest(aceFrame, outDir)), ("-noahRolls", () => RollsTest(aceFrame, outDir)), ("-noahStealth", () => StealthTest(aceFrame, outDir)) })
+                     ("-noahLowShots", () => LowShotsTest(aceFrame, outDir)), ("-noahRolls", () => RollsTest(aceFrame, outDir)), ("-noahStealth", () => StealthTest(aceFrame, outDir)), ("-noahDuel", () => DuelTest(aceFrame, outDir)) })
         {
             if (!Environment.GetCommandLineArgs().Any(a => a.Equals(flag, StringComparison.OrdinalIgnoreCase))) continue;
             yield return test();
@@ -506,6 +506,44 @@ internal static class RecordMode
             Encounters.EndAll(true);
             yield return new WaitForSecondsRealtime(1f);
         }
+    }
+
+    /// <summary>
+    /// -noahDuel -noahSquadron "Name": the handmade squadron against as many tier 3 aces in the -noahAircraft jet, up to
+    /// 100 s; who is left every 10 s, and the turns, speeds and losses in the log.
+    /// </summary>
+    private static IEnumerator DuelTest(AircraftDefinition frame, string outDir)
+    {
+        yield return PlayerUp(frame, new GlobalPosition(8000f, 9000f, 18000f), outDir);
+        var me = Session.LocalAircraft;
+        string want = Arg("-noahSquadron", "");
+        var def = Squadrons.Handmade.FirstOrDefault(s => (s.Squadron ?? s.Key).IndexOf(want, StringComparison.OrdinalIgnoreCase) >= 0);
+        if (me == null || def == null) { Log(outDir, $"no player, or no handmade squadron matching '{want}'"); yield break; }
+        Log(outDir, $"{def.Squadron}: problems in its file: {(def.Problems is { Count: > 0 } ? string.Join(" | ", def.Problems) : "none")}");
+        Plugin.Instance.StartCoroutine(HoldLevel(me)); // away from the fight
+        Plugin.FriendlySupportChance.Value = 0f;
+        AceSpawner.Placement = (Vector3.back, false);
+        var a = Encounters.LaunchTest(me, Factions.HQFor(Side.BDF), def, 45000f, true, false);
+        yield return new WaitForSecondsRealtime(2f);
+        if (a == null) { Log(outDir, "launch failed"); yield break; }
+        AceSpawner.Placement = (Vector3.back, false); // the humans in between
+        var b = Encounters.LaunchSupport(a, 15000f, TestFlight(frame, "Humans", a.Members.Count, "medium"));
+        yield return new WaitForSecondsRealtime(2f);
+        foreach (var e in new[] { a, b })
+            if (e != null) Log(outDir, $"{e.SquadronName}: tier {e.Tier}, {string.Join(", ", e.Members.Select(m => $"{m.Callsign} / {m.PilotName} [{m.Aircraft?.definition.unitName}, skill {m.Aircraft?.skill:0.0}, " +
+                $"{string.Join("+", m.Aircraft?.weaponStations.Where(s => s?.WeaponInfo != null).Select(s => $"{s.Ammo}x{s.WeaponInfo.shortName}") ?? Array.Empty<string>())}]"))}");
+        float t0 = Time.time, next = 0f;
+        while (Time.time - t0 < 210f && !a.Ended && b is { Ended: false } && me != null && !me.disabled && a.AliveCount > 0 && b is { AliveCount: > 0 })
+        {
+            if (Time.time - t0 >= next)
+            {
+                next += 10f;
+                Log(outDir, $"t={Time.time - t0:0}s: {Encounters.FlightsSummary()}; {a.SquadronName} speeds {string.Join("/", a.Members.Where(m => m.Alive && m.Aircraft != null).Select(m => $"{m.Aircraft.speed * 3.6f:0}"))} km/h, " +
+                              $"g {string.Join("/", a.Members.Where(m => m.Alive && m.Aircraft != null).Select(m => $"{m.Aircraft.gForce:0.0}"))}");
+            }
+            yield return null;
+        }
+        Log(outDir, $"end after {Time.time - t0:0} s{(me == null || me.disabled ? " (player lost)" : "")}: {a.SquadronName} {a.AliveCount}/{a.Members.Count}, Humans {b?.AliveCount}/{b?.Members.Count}");
     }
 
     /// <summary>

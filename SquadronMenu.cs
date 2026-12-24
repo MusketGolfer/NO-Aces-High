@@ -118,7 +118,7 @@ internal static class SquadronMenu
         }.Where(x => x != null));
         if (style.Length > 0) GUILayout.Label(style, _small);
         foreach (var problem in def.Problems ?? new List<string>())
-            GUILayout.Label("<color=#ffc04d>â€¢ " + problem + "</color>", _small);
+            GUILayout.Label("<color=#ffc04d>• " + problem + "</color>", _small);
         GUILayout.EndVertical();
 
         GUILayout.FlexibleSpace();
