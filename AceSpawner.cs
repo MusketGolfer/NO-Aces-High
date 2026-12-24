@@ -72,6 +72,15 @@ internal static class AceSpawner
         }
     }
 
+    /// <summary>A dropped drone gets the squadron's skill and paint.</summary>
+    internal static void DroneSkill(ActiveEncounter enc, GameObject prefab, ref LiveryKey livery, ref float skill, ref float bravery)
+    {
+        skill = TierSkill[enc.Tier - 1] * Plugin.SkillMultiplier.Value;
+        bravery = Mathf.Clamp01(TierBravery[enc.Tier - 1] * Plugin.SkillMultiplier.Value);
+        var frame = Encyclopedia.i.aircraft.FirstOrDefault(a => a != null && a.unitPrefab == prefab);
+        if (frame != null) livery = ResolveLivery(enc.Def, frame, enc.EnemyHQ);
+    }
+
     /// <summary>The side that flies a squadron against <paramref name="targetHQ"/>: its own faction if it names one, else the opponent.</summary>
     internal static FactionHQ AceSideFor(SquadronDef def, FactionHQ targetHQ)
     {
@@ -156,7 +165,7 @@ internal static class AceSpawner
         enc.Shots = Variants.IsRandom(shotsText) ? IntroShots.Random // picked for the flight size when the intro plays
             : Variants.TryParse(shotsText, out IntroShots shots) && shots != IntroShots.Random ? shots : Plugin.ShotsSetting.Value;
 
-        List<MemberDef> members = BuildMembers(def, memberCount, id);
+        List<MemberDef> members = BuildMembers(def, memberCount, id, targetHQ);
         // The shot list is decided at launch (not when the intro plays) so an entrance can shape the ingress: a
         // mirror two-ship flies in line abreast. The intro still swaps it if the flight has changed by then.
         if (enc.Shots == IntroShots.Random) enc.Shots = IntroPlan.PickShots(members.Count);
@@ -430,13 +439,13 @@ internal static class AceSpawner
         string.Equals(a.unitName, wanted, StringComparison.OrdinalIgnoreCase) ||
         string.Equals(a.name, wanted, StringComparison.OrdinalIgnoreCase);
 
-    private static List<MemberDef> BuildMembers(SquadronDef def, int count, SquadronIdentity id)
+    private static List<MemberDef> BuildMembers(SquadronDef def, int count, SquadronIdentity id, FactionHQ targetHQ)
     {
         var list = new List<MemberDef>();
         if (def.Members is { Count: > 0 })
         {
             foreach (var m in def.Members.OrderByDescending(x => x.Lead).Take(count)) // the lead always flies
-                list.Add(new MemberDef { Callsign = m.Callsign, Name = m.Name, Lead = m.Lead, Skill = m.Skill, Aircraft = m.Aircraft, Loadout = m.Loadout, Livery = m.Livery, Role = m.Role, Vital = m.Vital, Post = m.Post });
+                list.Add(new MemberDef { Callsign = m.Callsign, Name = m.Name, Lead = m.Lead, Skill = m.Skill, Aircraft = m.Aircraft, Loadout = Packages.Pick(def, m, targetHQ) ?? m.Loadout, Livery = m.Livery, Role = m.Role, Vital = m.Vital, Post = m.Post });
         }
         else
         {

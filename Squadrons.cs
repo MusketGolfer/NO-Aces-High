@@ -98,6 +98,10 @@ internal sealed class MemberDef
     [JsonProperty("vital")] public bool Vital;
     /// <summary>With a vital member: where this one flies around it: close, ahead or behind (unset: by role).</summary>
     [JsonProperty("post")] public string Post;
+    /// <summary>Several loads to come with: one that fits the map is picked per flight and used as the "loadout" (see Packages).</summary>
+    [JsonProperty("packages")] public List<PackageDef> Packages;
+    /// <summary>Names for the drones this one drops, in order (see Carrier).</summary>
+    [JsonProperty("drones")] public List<string> Drones;
     /// <summary>This pilot's own airframe, as a priority list like the squadron's (the first installed is flown); unset = the squadron's.</summary>
     [JsonProperty("aircraft")] public List<string> Aircraft;
     /// <summary>This pilot's own loadout, like the squadron's "loadout"; unset = the squadron's.</summary>
@@ -728,6 +732,24 @@ internal static class RandomNames
             "{callsign} is hit! {callsign} is going down! ...It was all for that aircraft.",
             "We've lost {callsign}. There's nothing left to protect.",
             "{callsign} is gone. Break off, all of you. It's over.",
+        },
+        ["vitalLaunch"] = new[]
+        {
+            "Now. Off you go.",
+            "They're away. Give them time to work.",
+        },
+        ["vitalLeaving"] = new[]
+        {
+            "My part's done. Escort, we're going home.",
+            "Turning for home. The rest is up to them.",
+        },
+        ["dronesDone"] = new[]
+        {
+            "AWACS: That's the last of what {squadron} left behind. Sky's clear.",
+        },
+        ["vitalAway"] = new[]
+        {
+            "AWACS: {callsign} is off the scope, out of reach. Deal with what's left.",
         },
         ["vitalArrived"] = new[]
         {

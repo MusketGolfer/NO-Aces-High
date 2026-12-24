@@ -472,21 +472,44 @@ internal static class RecordMode
         var bodies = a.GetComponentsInChildren<Rigidbody>();
         while (a != null && !a.disabled)
         {
+            // The nose too: flight aids can turn it slowly until the jet counts as pulling hard.
+            Vector3 level = Vector3.Cross(a.transform.forward, Vector3.forward);
             foreach (var rb in bodies)
-                if (rb != null && !rb.isKinematic) { rb.velocity = Vector3.forward * 200f; rb.angularVelocity = Vector3.zero; }
+                if (rb != null && !rb.isKinematic) { rb.velocity = Vector3.forward * 200f; rb.angularVelocity = level; }
             yield return new WaitForFixedUpdate();
         }
+    }
+
+    /// <summary>Test only: logs missiles at the player's jet and the parts it loses, and the moment it leaves its course.</summary>
+    private static IEnumerator WatchTumble(Aircraft a, string outDir)
+    {
+        float hp = -1f; bool warned = false, off = false;
+        while (a != null && !a.disabled)
+        {
+            float now = a.partLookup.Where(p => p != null).Sum(p => Mathf.Max(0f, p.hitPoints));
+            bool warn = a.GetMissileWarningSystem()?.IsWarning() ?? false, tipped = Vector3.Angle(a.transform.forward, a.rb.velocity) > 15f;
+            if (hp >= 0f && now < hp - 0.5f || warn != warned || tipped != off)
+                Log(outDir, $"    player's jet: parts {hp:0} -> {now:0}, {a.partLookup.Count(p => p == null || p.IsDetached())} gone, missile warning {warn}, off its course {tipped}, at {a.GlobalPosition().AsVector3():0}");
+            // Nobody flies this jet, so it is not to be shot down: a hit made it tumble, and no entrance cuts away from that.
+            if (warn) foreach (var m in a.GetMissileWarningSystem().knownMissiles.Where(m => m != null && !m.disabled).ToList())
+            { Log(outDir, $"    removed a missile from {m.owner?.definition?.unitName}"); m.DisableUnit(); }
+            hp = now; warned = warn; off = tipped;
+            yield return null;
+        }
+        Log(outDir, "    player's jet lost");
     }
 
     /// <summary>-noahLowShots: every entrance flown by a low flight, over the hills to the south and over the sea to the north.</summary>
     private static IEnumerator LowShotsTest(AircraftDefinition frame, string outDir)
     {
         var bdf = Factions.HQFor(Side.BDF);
-        yield return PlayerUp(frame, new GlobalPosition(8000f, 5000f, 24000f), outDir);
+        bool seaOnly = Environment.GetCommandLineArgs().Contains("-noahSeaOnly");
+        yield return PlayerUp(frame, new GlobalPosition(8000f, 5000f, seaOnly ? 40000f : 24000f), outDir);
         var me = Session.LocalAircraft;
         if (me == null) yield break;
         Plugin.Instance.StartCoroutine(HoldLevel(me));
-        foreach (bool sea in new[] { false, true })
+        Plugin.Instance.StartCoroutine(WatchTumble(me, outDir));
+        foreach (bool sea in seaOnly ? new[] { true } : new[] { false, true })
         foreach (var (shots, n) in new[] { ("bombburst", 6), ("peeloff", 4), ("vertical", 4), ("mirror", 2) })
         {
             AceSpawner.Placement = (sea ? Vector3.forward : Vector3.back, false);
@@ -503,6 +526,7 @@ internal static class RecordMode
             float after = Time.time + 10f;
             while (Time.time < after) { w.Look(); yield return null; }
             Log(outDir, $"{(sea ? "sea" : "hills")} {shots} -> flown {flown}: {w}");
+            Log(outDir, $"    player: nose {Vector3.Angle(me.transform.forward, me.rb.velocity):0} deg off its course, facing {me.transform.eulerAngles:0}, velocity {me.rb.velocity:0}, spin {me.rb.angularVelocity:0.00}, {me.radarAlt:0} m up, bodies {me.GetComponentsInChildren<Rigidbody>().Length}, disabled {me.disabled}");
             Encounters.EndAll(true);
             yield return new WaitForSecondsRealtime(1f);
         }
@@ -570,6 +594,7 @@ internal static class RecordMode
         Vector3 at = goal != null ? goal.transform.GlobalPosition().AsVector3() : Vector3.zero;
         Log(outDir, $"objective {goal?.name}; units there: " + string.Join(", ", UnitRegistry.allUnits.Where(u => u != null && !u.disabled && u.NetworkHQ == bdf && (u.GlobalPosition().AsVector3() - at).magnitude < 12000f)
             .GroupBy(u => $"{u.definition?.unitName} (armour {u.definition?.armorTier:0.#})").Select(g => $"{g.Count()}x {g.Key}")));
+        Packages.Forced = Arg("-noahPackage", null);
         Vector3 from = at.x > 0f ? Vector3.left : Vector3.right; // over the longer side of the map
         float km = float.TryParse(Arg("-noahDistance", "45"), out var dkm) ? dkm : 45f;
         AceSpawner.Placement = (from, false);
@@ -652,6 +677,9 @@ internal static class RecordMode
                               $"escorts at {string.Join("/", a.Members.Where(m => !m.Vital).Select(m => m.Aircraft == null || m.Aircraft.disabled ? "down" : one == null ? "-" : $"{Vector3.Distance(m.Aircraft.transform.position, one.transform.position) / 1000f:0.0}{(Convoy.ThreatFor(a, m.Aircraft) != null ? "*" : "")}"))} km; " +
                               $"raiders {raiders.Count(r => r != null && !r.disabled)}/{raid}; objective units {Standing()}/{lost0}{LaserState()}{(a.Ended ? "; ENDED" : "")}");
             }
+            foreach (var m in a.Members.Where(m => m.Launched && m.Aircraft != null && !m.Aircraft.disabled))
+                if (t >= next - 10f + Time.deltaTime * 0f && Mathf.Abs(next - 10f - t) < Time.deltaTime * 1.01f)
+                    Log(outDir, $"    {m.Callsign} [{m.Role}]: {(m.Aircraft.GlobalPosition() - a.MissionPoint).magnitude / 1000f:0.0} km from the objective, {m.Aircraft.radarAlt:0} m up, {m.Aircraft.speed * 3.6f:0} km/h, fuel {m.Aircraft.GetFuelLevel():P0}, {string.Join(" ", m.Aircraft.weaponStations.Where(s => s?.WeaponInfo != null).Select(s => $"{s.Ammo}x{s.WeaponInfo.shortName}"))}; {Busy(m)}{(Encounters.IsEgressing(m.Aircraft) ? "; leaving" : "")}");
             if (a.Ended && ended < 0f) { ended = Time.time; Log(outDir, $"t={t:0}s: encounter over; One {(one == null || one.disabled ? "down" : "flying")}, {a.AliveCount}/{a.Members.Count} left, leaving: {a.Members.Count(m => m.Aircraft != null && Encounters.IsEgressing(m.Aircraft))}"); }
             if (ended > 0f && Time.time - ended > (one != null && !one.disabled ? 55f : 20f)) break; // bombs from 8 km fall for 40 s
             if (me == null || me.disabled) { Log(outDir, "player lost"); break; }

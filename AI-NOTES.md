@@ -331,5 +331,16 @@ covers the spawn, so they stay lit; in missions without AWACS or radar coverage 
   bunkers (8) are not chosen. Bombs from 8 km fall for 40 s, so the encounter ends before they hit.
 - The player is not to know Leviathan's target or load (the user's wish): no line of its own, and nothing in the player
   docs, may name either. Its file covers every key whose built-in line has `{objective}`, bombs or a "package".
+- Packages.cs (`"packages"` on a member: `name`, `needs` ("airbase" or nothing), `loadout`): picked in `BuildMembers`, not
+  the same twice running. `-noahPackage NAME` forces one. Leviathan has Demolition and Drones.
+- Carrier.cs: a vital aircraft with drones in its bays (weapons of type `MountedUnit`). Drops them one at a time within 30 km
+  of the objective (the air-to-air ones earlier if a hostile aircraft is within 30 km), then turns for the nearest edge
+  with its escort: a drone cannot be taken back aboard (the user's wish). Down before that = beaten. 5 km from the edge
+  the convoy departs (`Encounters.Depart`, members marked not alive) and the drones fight on alone, 6 minutes at most.
+  Drones are `AceMember.Launched`: no convoy rules (`Convoy.Escorts`), no radio. Names: `"drones"` on the member. Lines:
+  `vitalLaunch`, `vitalLeaving`, `vitalAway`, `dronesDone`. The `drones` key and these lines are left out of the
+  player docs on purpose. The game's own handling that had to go: a jet with drones aboard counts as a transport
+  (`AssessPrefix`); in missile mode the destination is never refreshed, so a jet passes a crossing target without a shot,
+  and radar warnings lower a jet to the treetops (`Carrier.Steer`, drones only).
 - `-noahConvoy [-noahRaid N] [-noahKill S] [-noahDistance KM] [-noahBase NAME]`: a convoy against an airbase.
 - Tests: `-noahLowEntry`, `-noahLowShots`, `-noahRolls`, `-noahStealth`; `_runs/port035/multi2.sh alone|mods TEST...`.

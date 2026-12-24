@@ -22,7 +22,7 @@ internal static class SquadronCheck
         "squadron", "faction", "title", "emblem", "emblemFps", "color", "introStyle", "introShots", "naming", "unit",
         "designation", "emblemShape", "formation", "tier", "aircraft", "livery", "loadout", "members", "lines", "music", "voice", "mission", "liveryStyle", "wingmen", "altitude", "coordinated",
     };
-    private static readonly string[] MemberKeys = { "callsign", "name", "lead", "skill", "aircraft", "loadout", "livery", "role", "vital", "post" };
+    private static readonly string[] MemberKeys = { "callsign", "name", "lead", "skill", "aircraft", "loadout", "livery", "role", "vital", "post", "packages", "drones" };
 
     internal static List<string> Validate(SquadronDef def, JObject raw)
     {
@@ -60,6 +60,13 @@ internal static class SquadronCheck
             foreach (var m in def.Members.Where(x => !string.IsNullOrWhiteSpace(x?.Post)))
                 if (!Variants.TryParse(m.Post, out ConvoyPost post) || post == ConvoyPost.None)
                     p.Add($"Member {m.Callsign ?? "?"}: \"post\": \"{m.Post}\" is not a post; use \"close\", \"ahead\" or \"behind\".");
+            foreach (var m in def.Members.Where(x => x?.Packages != null))
+                foreach (var k in m.Packages)
+                {
+                    if (k == null) continue;
+                    if (!Packages.KnownNeed(k.Needs)) p.Add($"Member {m.Callsign ?? "?"}, package {k.Name ?? "?"}: \"needs\": \"{k.Needs}\" is not known; use \"airbase\" or leave it out.");
+                    CheckLoadout(p, m.Aircraft is { Count: > 0 } ? m.Aircraft : def.Aircraft, k.Loadout, $"Member {m.Callsign ?? "?"}, package {k.Name ?? "?"}: the loadout");
+                }
             if (def.Members.Count(m => m is { Vital: true }) > 1) p.Add("More than one member has \"vital\": true; only the first of them decides the fight.");
         }
 

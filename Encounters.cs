@@ -19,6 +19,8 @@ internal sealed class AceMember
     /// <summary>The squadron is there for this aircraft: lose it and the squadron is beaten (Convoy).</summary>
     public bool Vital;
     public ConvoyPost Post;
+    /// <summary>A drone its carrier dropped (Carrier): it fights on its own, not as an escort.</summary>
+    public bool Launched;
     public bool Alive = true;
 }
 
@@ -326,7 +328,7 @@ internal static class Encounters
     /// Bearing to the closest map edge, with edges that point toward the player made to look further away,
     /// so a retreating ace does not run back through the person chasing it.
     /// </summary>
-    private static Vector3 ExitDirection(Aircraft ace, Aircraft player)
+    internal static Vector3 ExitDirection(Aircraft ace, Aircraft player)
     {
         GlobalPosition p = ace.GlobalPosition();
         Vector3 away = Vector3.zero;
@@ -368,11 +370,13 @@ internal static class Encounters
         return v.sqrMagnitude > 1e-4f ? v.normalized : Vector3.forward;
     }
 
-    private static bool AtMapEdge(Aircraft aircraft)
+    private static bool AtMapEdge(Aircraft aircraft) => NearMapEdge(aircraft, EdgeMargin);
+
+    internal static bool NearMapEdge(Aircraft aircraft, float margin)
     {
         if (!TryGetMapHalfExtents(out var half)) return false;
         GlobalPosition p = aircraft.GlobalPosition();
-        return Mathf.Abs(p.x) > half.x - EdgeMargin || Mathf.Abs(p.z) > half.y - EdgeMargin;
+        return Mathf.Abs(p.x) > half.x - margin || Mathf.Abs(p.z) > half.y - margin;
     }
 
     /// <summary>
@@ -402,6 +406,7 @@ internal static class Encounters
         {
             UpdateFormed(group, leader);
             destination = here + group.Direction * 10000f;
+            if (aircraft.radarAlt < 500f) destination += Vector3.up * 1500f; // clear of the hills ahead
             throttle = group.Formed ? 1f : cruise * 0.85f;
             return true;
         }
@@ -706,7 +711,7 @@ internal static class Encounters
             if (e.Ended) continue;
             any = true;
             PruneLost(e);
-            if (e.AliveCount == 0) { End(e, "defeated"); continue; }
+            if (e.AliveCount == 0) { End(e, Carrier.Escaped(e) ? "withdraw" : "defeated"); continue; }
             // A convoy is decided by its vital aircraft: shot down, or done and on its way home. The rest leave with it.
             if (Convoy.Over(e, out bool beaten))
             {
@@ -715,7 +720,7 @@ internal static class Encounters
                 continue;
             }
             Convoy.Serve(e);
-            if (Convoy.NothingLeft(e)) { RetreatMember(Convoy.VitalAircraft(e), null, "nothing left to bomb in the target area"); continue; }
+            if (Convoy.NothingLeft(e)) { RetreatMember(Convoy.VitalAircraft(e), null, "the job is done"); continue; }
             if (Retreated.Count > 0 && e.PendingSpawns.Count == 0 && e.Members.All(m => !m.Alive || m.Aircraft == null || !AceAircraft.Contains(m.Aircraft)))
             {
                 End(e, "withdraw");
@@ -963,6 +968,18 @@ internal static class Encounters
         EncByAce[m.Aircraft] = enc;
         LossLog.Track(m.Aircraft);
         m.Aircraft.onDisableUnit += _ => OnAceDown(enc, m);
+    }
+
+    /// <summary>One more ace for a flight already up (a drone its carrier has dropped).</summary>
+    internal static void Join(ActiveEncounter enc, AceMember m)
+    {
+        if (enc == null || enc.Ended || m?.Aircraft == null) return;
+        Roles.Set(m.Aircraft, m.Role);
+        AceFlight.BoostFlares(m.Aircraft, Plugin.FlareMultiplier.Value);
+        enc.Members.Add(m);
+        Register(enc, m);
+        Plugin.Log.LogInfo($"{m.Callsign} joins {enc.SquadronName}: {m.Aircraft.definition.unitName}, {Roles.Describe(m.Role)}, fuel {m.Aircraft.GetFuelLevel():P0}, " +
+                           string.Join(" + ", m.Aircraft.weaponStations.Where(s => s?.WeaponInfo != null).Select(s => $"{s.Ammo}x {s.WeaponInfo.shortName}")) + ".");
     }
 
     /// <summary>Spawns a flight's remaining wingmen, one a frame, then carries on with the launch.</summary>
@@ -1271,7 +1288,8 @@ internal static class Encounters
         Stats.OnAceDown(enc, member.Aircraft, enc.Tier);
 
         if (enc.AliveCount == 0) return; // the 'defeated' line covers it on the next tick
-        var speaker = enc.Members.FirstOrDefault(m => m.Alive);
+        if (member.Launched) return; // nobody mourns a drone
+        var speaker = enc.Members.FirstOrDefault(m => m.Alive && !m.Launched);
         if (member.Vital)
             Chatter.Say(enc, "vitalDown", speaker, 0.3f, member.Callsign);
         else if (member.Lead)
@@ -1391,6 +1409,22 @@ internal static class Encounters
     internal static bool IsRetreating(Aircraft a) => a != null && Retreated.Contains(a) && Egressing.ContainsKey(a);
 
     /// <summary>Survivors stop fighting, re-form and run for a map edge away from their target.</summary>
+    /// <summary>Part of a flight leaves for good, together, while the encounter goes on (a carrier and its escort).</summary>
+    internal static void Depart(ActiveEncounter enc, List<AceMember> leaving, Vector3 direction)
+    {
+        var group = new EgressGroup { Kind = enc.Formation, Direction = direction, Formed = true };
+        foreach (var m in leaving.OrderByDescending(m => m.Vital))
+        {
+            if (!m.Alive || m.Aircraft == null || m.Aircraft.disabled || Egressing.ContainsKey(m.Aircraft)) continue;
+            AceAircraft.Remove(m.Aircraft);
+            group.Order.Add(m.Aircraft);
+            Egressing[m.Aircraft] = new EgressInfo { Group = group, Start = Time.time, Callsign = m.Callsign };
+            Retreated.Add(m.Aircraft);
+            m.Alive = false; // out of this fight: taken off the map at the edge, it is no loss
+        }
+        Plugin.Log.LogInfo($"{group.Order.Count} of {enc.SquadronName} got away; {enc.Members.Count(m => m.Launched && m.Alive)} drone(s) fight on.");
+    }
+
     private static void StartEgress(ActiveEncounter enc)
     {
         Aircraft player = TargetAircraft(enc) ?? Session.LocalAircraft;
@@ -1475,7 +1509,7 @@ internal static class Encounters
         enc.Ended = true;
         if (enc.Supporting == null && enc.TargetHQ != null) CooldownUntil[enc.TargetHQ] = Time.time + Plugin.Cooldown.Value;
         if (announce)
-            Chatter.Say(enc, reason, reason == "withdraw" ? enc.Members.FirstOrDefault(m => m.Alive) : null, 1f, closes: true, beaten: reason == "defeated");
+            Chatter.Say(enc, reason == "withdraw" && Carrier.Escaped(enc) ? "dronesDone" : reason, reason == "withdraw" ? enc.Members.FirstOrDefault(m => m.Alive && !m.Launched) : null, 1f, closes: true, beaten: reason == "defeated");
         // (An ace on its way out still knows whose flight it was: another squadron may be up by then.)
         foreach (var m in enc.Members) AceAircraft.Remove(m.Aircraft);
         Plugin.Log.LogInfo($"Encounter with {enc.SquadronName} ended: {reason}.");

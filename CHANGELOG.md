@@ -28,6 +28,9 @@
   squadron is beaten. All seven always come, whatever *MaxAcesPerSquadron* says.
 - **Squadrons built around one aircraft** (`"vital": true` and `"post"` in a squadron's file): the other members hold
   posts around it, take on what comes near and go back. See the squadron guide.
+- **Packages** (`"packages"` in a squadron's file): a pilot can have several loadouts, and comes with a different one that
+  fits the mission each time.
+- An ace leaving low over the ground climbs clear of the hills on its way out.
 - With *UnlimitedPower* on, an ace's laser has the power to fire even on a jet that would need an extra power unit for it.
 - A handmade squadron can fly drones by name (`"aircraft": ["Hammerhead"]`). Random squadrons still leave them out
   unless you tick the Hammerhead under *5. Airframes*.
@@ -42,6 +45,8 @@
   straight on until one of them fired.
 - The warning list in the squadron menu shows proper bullets instead of stray characters.
 - Difficulty presets set the new limits: Rookie 1 squadron at a time, Veteran 1, Ace 2, Nightmare 3.
+- **New emblems** for Umbra Solis, Vermilion Team, Cathedral and Leviathan, drawn for them in place of the generated
+  ones. The rivals page now shows a squadron's own artwork too.
 
 ## 1.5.1
 

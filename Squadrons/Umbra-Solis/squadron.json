@@ -6,6 +6,7 @@
   "designation": "BDF 3rd Tactical Fighter Wing, 8th Aggressor Squadron",
   "title": "The Shade at Noon",
   "color": "#C9B26B",
+  "emblem": "emblem.png",
   "emblemShape": "shield",
   "introStyle": "unit",
   "introShots": "nose",

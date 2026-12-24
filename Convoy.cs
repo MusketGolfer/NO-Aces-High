@@ -45,6 +45,7 @@ internal static class Convoy
     {
         States.Clear();
         Threats.Clear();
+        Carrier.Reset();
     }
 
     private static State StateOf(ActiveEncounter enc) => States.TryGetValue(enc, out var s) ? s : States[enc] = new State();
@@ -60,13 +61,21 @@ internal static class Convoy
     internal static Aircraft VitalAircraft(ActiveEncounter enc) =>
         VitalOf(enc) is { Alive: true } v && v.Aircraft != null && !v.Aircraft.disabled ? v.Aircraft : null;
 
+    /// <summary>One of a convoy still under way: the vital aircraft or an escort, not a drone it has sent off.</summary>
+    internal static bool Escorts(ActiveEncounter enc, Aircraft a)
+    {
+        if (VitalAircraft(enc) == null) return false;
+        foreach (var m in enc.Members) if (m.Launched && m.Aircraft == a) return false;
+        return true;
+    }
+
     internal static bool IsVital(Aircraft a) => a != null && VitalAircraft(Encounters.EncounterOf(a)) == a;
 
     /// <summary>
     /// A convoy in progress is not turned by a radar lock alone (the game's evasion would have the whole flight wander off
     /// for the deck as soon as a ship's radar touches it). A missile in the air is another matter.
     /// </summary>
-    internal static bool KeepsCourse(Aircraft a) => a != null && Encounters.EncounterOf(a) is { Ended: false } enc && VitalAircraft(enc) != null;
+    internal static bool KeepsCourse(Aircraft a) => a != null && Encounters.EncounterOf(a) is { Ended: false } enc && Escorts(enc, a);
 
     private static readonly System.Reflection.MethodInfo TurretSearch =
         typeof(Turret).GetMethod("DatalinkTargetSearch", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
@@ -87,6 +96,7 @@ internal static class Convoy
             s.NextBrief = Time.time + 10f;
             GroundWar.BriefTargets(enc);
         }
+        Carrier.Tick(enc, a);
         s.Lasers ??= a.GetComponentsInChildren<Turret>(true).Where(t => t.GetComponentInChildren<Laser>(true) != null).ToArray();
         bool inbound = a.GetMissileWarningSystem()?.IsWarning() == true;
         foreach (var t in s.Lasers)
@@ -116,6 +126,7 @@ internal static class Convoy
         beaten = false;
         var vital = VitalOf(enc);
         if (vital == null) return false;
+        if (Carrier.Escaped(enc)) return Carrier.DronesDone(enc);
         if (VitalAircraft(enc) == null) { beaten = true; return true; }
         return Encounters.IsEgressing(vital.Aircraft);
     }
@@ -127,6 +138,7 @@ internal static class Convoy
     {
         var a = VitalAircraft(enc);
         if (a == null || enc.FormationHeld) return false;
+        if (Carrier.Is(a)) return false; // goes home by itself once empty
         var s = StateOf(enc);
         Vector3 to = enc.MissionPoint - a.GlobalPosition();
         to.y = 0f;
@@ -154,10 +166,12 @@ internal static class Convoy
         Vector3 to = mode == "BreakOffAttack" ? ahead
             : (target != null && !target.disabled && target is not (Aircraft or Missile) ? target.GlobalPosition() : enc.MissionPoint) - a.GlobalPosition();
         to.y = 0f;
+        bool leaving = Carrier.TryGetExit(enc, out var exit);
+        if (leaving) to = exit;
         if (to.magnitude < 500f && mode != "BreakOffAttack") to = ahead;
         if (to.sqrMagnitude < 0.0001f) to = Vector3.forward;
         destination = new Vector3(a.transform.position.x, CruiseY(enc, a), a.transform.position.z).ToGlobalPosition() + to.normalized * 8000f;
-        throttle = a.GetAircraftParameters()?.cruiseThrottle ?? 0.9f;
+        throttle = leaving ? 1f : a.GetAircraftParameters()?.cruiseThrottle ?? 0.9f;
         return true;
     }
 

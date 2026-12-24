@@ -43,6 +43,7 @@ internal static class Patches
         Patch(harmony, "a convoy's transport uses its weapons",
             AccessTools.Method(typeof(WeaponStation), nameof(WeaponStation.CalcOpportunityThreat)),
             postfix: nameof(Convoy.OpportunityPostfix), owner: typeof(Convoy));
+        Carrier.Apply(harmony);
         AceFlight.Apply(harmony);
         Helos.Apply(harmony);
         NetSync.Apply(harmony);
@@ -198,7 +199,7 @@ internal static class Patches
 
     // ---- Egress -------------------------------------------------------------------------------
 
-    private static readonly AccessTools.FieldRef<PilotBaseState, Aircraft> StateAircraft =
+    internal static readonly AccessTools.FieldRef<PilotBaseState, Aircraft> StateAircraft =
         AccessTools.FieldRefAccess<PilotBaseState, Aircraft>("aircraft");
     private static readonly AccessTools.FieldRef<PilotBaseState, GlobalPosition> StateDestination =
         AccessTools.FieldRefAccess<PilotBaseState, GlobalPosition>("destination");
@@ -250,7 +251,11 @@ internal static class Patches
                 !Convoy.TryGetVitalCourse(aircraft, CurrentTarget(__instance), AttackModeField?.GetValue(__instance)?.ToString(), out destination, out throttle) &&
                 !ConvoyPosted(aircraft, CurrentTarget(__instance), out destination, out throttle) &&
                 !GroundWar.TryGetEscortDestination(aircraft, out destination, out throttle) &&
-                !GroundWar.TryGetIngress(aircraft, CurrentTarget(__instance), out destination, out throttle)) return true;
+                !GroundWar.TryGetIngress(aircraft, CurrentTarget(__instance), out destination, out throttle))
+            {
+                Carrier.Steer(aircraft, CurrentTarget(__instance), AttackModeField?.GetValue(__instance)?.ToString(), ref StateDestination(__instance), ref TargetHeight(__instance));
+                return true;
+            }
             if (egress) CurrentTarget(__instance) = null;
             StateDestination(__instance) = destination;
             AimVelocity(__instance) = false;
@@ -274,7 +279,7 @@ internal static class Patches
         destination = default;
         throttle = 1f;
         var enc = Encounters.EncounterOf(a);
-        if (enc == null || enc.Ended || Convoy.VitalAircraft(enc) == null) return false;
+        if (enc == null || enc.Ended || !Convoy.Escorts(enc, a)) return false;
         if (Roles.Of(a) == AceRole.Sead ? target != null && !target.disabled && GroundWar.HasTarget(a) : Convoy.ThreatFor(enc, a) != null) return false;
         return Convoy.TryGetPost(a, out destination, out throttle);
     }
@@ -426,7 +431,7 @@ internal static class Patches
             if (!dealt && rival != null && (player == null || player.disabled ||
                 (rival.GlobalPosition() - searcher.GlobalPosition()).magnitude < (player.GlobalPosition() - searcher.GlobalPosition()).magnitude))
                 player = rival;
-            if (Encounters.EncounterOf(searcher as Aircraft) is { Ended: false } convoy && Convoy.VitalAircraft(convoy) != null)
+            if (Encounters.EncounterOf(searcher as Aircraft) is { Ended: false } convoy && Convoy.Escorts(convoy, searcher as Aircraft))
             {
                 // A convoy's escort takes on what comes near the aircraft it guards, and nothing else.
                 player = Convoy.ThreatFor(convoy, searcher as Aircraft);

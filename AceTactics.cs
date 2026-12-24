@@ -302,8 +302,9 @@ internal static class AceTactics
         }
         // An attacker is done when its ground weapons are (its one self-defence missile does not keep it there).
         var role = Roles.Of(a);
+        if (Carrier.Is(a)) return; // leaves when its drones are done
         // Out of missiles in a convoy, a jet with jamming pods or a laser is still of use to the aircraft it came with.
-        if (Convoy.VitalAircraft(Encounters.EncounterOf(a)) is { } vital && vital != a && a.weaponStations != null &&
+        if (Convoy.VitalAircraft(Encounters.EncounterOf(a)) is { } vital && vital != a && Convoy.Escorts(Encounters.EncounterOf(a), a) && a.weaponStations != null &&
             a.weaponStations.Any(s => s?.WeaponInfo != null && (s.WeaponInfo.jammer || s.WeaponInfo.energy))) return;
         if (Roles.IsAttacker(role))
         {

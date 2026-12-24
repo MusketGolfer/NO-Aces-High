@@ -176,6 +176,17 @@ Mark one member `"vital": true` and the squadron is there for that aircraft.
 ]
 ```
 
+A member can bring something different each time. Give it `"packages"` instead of a `loadout`: a list of loadouts with
+names. One that fits is picked per flight, never the same one twice running. `"needs": "airbase"` keeps a package for
+missions where the other side has an airbase.
+
+```json
+"packages": [
+  { "name": "Heavy", "needs": "airbase", "loadout": "Demolition" },
+  { "name": "Light", "loadout": "default" }
+]
+```
+
 Such a squadron always comes with every member: the setting *MaxAcesPerSquadron* does not apply to it.
 
 ### Radio lines

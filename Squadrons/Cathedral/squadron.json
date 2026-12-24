@@ -5,6 +5,7 @@
   "designation": "7th Autonomous Tactical Evaluation Group",
   "naming": "experimental",
   "color": "#9FD8E8",
+  "emblem": "emblem.png",
   "emblemShape": "sunburst",
   "introStyle": "typewriter",
   "introShots": "bombburst, silhouette, overhead",

@@ -5,6 +5,7 @@
   "designation": "Strategic Airlift and Experimental Weapons Group",
   "naming": "experimental",
   "color": "#D98E3F",
+  "emblem": "emblem.png",
   "emblemShape": "hexagon",
   "introStyle": "stamp",
   "introShots": "distant, silhouette, overhead",
@@ -17,18 +18,39 @@
   "members": [
     {
       "callsign": "Leviathan One", "name": "Col. Magda Reyne", "lead": true, "vital": true, "role": "strike",
-      "loadout": {
-        "fuel": 0.5,
-        "stations": {
-          "Cargo Bay": "empty",
-          "Forward Drop Bays": "Demolition Bomb x2",
-          "Rear Drop Bays": "Demolition Bomb x2",
-          "Front Rocket Mount": "JAL Rockets",
-          "Rear Rocket Mount": "JATO Rockets",
-          "Nose Mount": "1.1MW High Energy Laser",
-          "Dorsal Mount": "AESA Radar"
+      "drones": ["Calf One", "Calf Two", "Calf Three", "Calf Four"],
+      "packages": [
+        {
+          "name": "Demolition", "needs": "airbase",
+          "loadout": {
+            "fuel": 0.5,
+            "stations": {
+              "Cargo Bay": "empty",
+              "Forward Drop Bays": "Demolition Bomb x2",
+              "Rear Drop Bays": "Demolition Bomb x2",
+              "Front Rocket Mount": "JAL Rockets",
+              "Rear Rocket Mount": "JATO Rockets",
+              "Nose Mount": "1.1MW High Energy Laser",
+              "Dorsal Mount": "AESA Radar"
+            }
+          }
+        },
+        {
+          "name": "Drones",
+          "loadout": {
+            "fuel": 0.5,
+            "stations": {
+              "Cargo Bay": "empty",
+              "Forward Drop Bays": "Q-4D (A2A)",
+              "Rear Drop Bays": "Q-4D (A2G)",
+              "Front Rocket Mount": "JAL Rockets",
+              "Rear Rocket Mount": "JATO Rockets",
+              "Nose Mount": "1.1MW High Energy Laser",
+              "Dorsal Mount": "AESA Radar"
+            }
+          }
         }
-      }
+      ]
     },
     { "callsign": "Remora One", "name": "Airframe L-11", "aircraft": ["Hammerhead"], "role": "escort", "post": "close", "loadout": { "fuel": 1.0 } },
     { "callsign": "Remora Two", "name": "Airframe L-12", "aircraft": ["Hammerhead"], "role": "escort", "post": "close", "loadout": { "fuel": 1.0 } },
@@ -91,6 +113,18 @@
     "hold": [
       "Leviathan One, holding here. Siren, clear the way.",
       "Not yet. Siren, tell me when it's quiet."
+    ],
+    "vitalLaunch": [
+      "Now.",
+      "This is where it starts. Steady."
+    ],
+    "vitalLeaving": [
+      "Leviathan One, turning for home. Escort, stay with me.",
+      "Leviathan One, that's my part done. Escort, we're leaving."
+    ],
+    "vitalAway": [
+      "AWACS: Leviathan One is out of reach. Deal with what it left behind.",
+      "AWACS: We've lost Leviathan One at the edge of the scope. It got away."
     ],
     "vitalArrived": [
       "Leviathan One. Nearly there. Keep them off me.",

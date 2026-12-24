@@ -200,7 +200,13 @@ internal static class NetSync
 
     private static void BeginMirror(EncounterInfo info)
     {
-        if (Mirrors.ContainsKey(info.Id)) return; // told twice (the AWACS and command lines both carry it)
+        if (Mirrors.TryGetValue(info.Id, out var known)) // told twice (the AWACS and command lines both carry it), or grown since
+        {
+            foreach (var m in info.Members ?? new List<MemberInfo>())
+                if (m.Id != 0 && known.Members.All(x => x.NetId != m.Id))
+                    known.Members.Add(new AceMember { NetId = m.Id, Callsign = m.Callsign, PilotName = m.Pilot, Lead = m.Lead, Aircraft = Resolve(m.Id) });
+            return;
+        }
         var def = (!string.IsNullOrEmpty(info.Key) ? Squadrons.Handmade.FirstOrDefault(d => d.Key == info.Key) : null) ?? new SquadronDef();
         ColorUtility.TryParseHtmlString(info.Colour ?? "", out var colour);
         if (colour.a <= 0f) colour = Color.white;

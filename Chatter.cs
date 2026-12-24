@@ -46,6 +46,7 @@ internal static class Chatter
     internal static void Say(ActiveEncounter enc, string key, AceMember speaker, float delay, string subjectCallsign = null,
         bool announce = false, bool closes = false, bool beaten = false)
     {
+        if (speaker is { Launched: true } && !announce && !closes) return; // drones have no voice
         // A friendly flight come to fight hostile aces talks on its own side's radio; everyone else is heard by the
         // side they hunt.
         bool friendly = enc.Supporting != null;

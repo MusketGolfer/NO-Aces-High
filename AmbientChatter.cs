@@ -36,7 +36,7 @@ internal static class AmbientChatter
         if (now - Chatter.LastLineAt < QuietAfterOtherLines) return;
         if (Random.value > Plugin.ChatterChance.Value) return;
 
-        var alive = enc.Members.Where(m => m.Alive && m.Aircraft != null && !m.Aircraft.disabled).ToList();
+        var alive = enc.Members.Where(m => m.Alive && !m.Launched && m.Aircraft != null && !m.Aircraft.disabled).ToList();
         if (alive.Count == 0) return;
         var wingmen = alive.Where(m => !m.Lead).ToList();
         var speaker = wingmen.Count > 0 && Random.value < 0.6f ? wingmen[Random.Range(0, wingmen.Count)] : alive.FirstOrDefault(m => m.Lead) ?? alive[0];

@@ -5,6 +5,7 @@
   "designation": "PALA Vanguard Squadron",
   "title": "The Red Line",
   "color": "#E2432F",
+  "emblem": "emblem.png",
   "emblemShape": "pennant",
   "introStyle": "caution",
   "introShots": "tails",

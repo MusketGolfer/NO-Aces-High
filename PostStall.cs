@@ -519,7 +519,7 @@ internal static class PostStall
         var role = Roles.Of(a);
         if (Roles.IsAttacker(role)) return false;
         if (role == AceRole.Escort && Encounters.EncounterOf(a) is { Ended: false, Mission: not AceMission.Hunt } ge &&
-            (Convoy.VitalAircraft(ge) != null ? Convoy.ThreatFor(ge, a) : GroundWar.ThreatToAttackers(ge)) == null) return false;
+            (Convoy.Escorts(ge, a) ? Convoy.ThreatFor(ge, a) : GroundWar.ThreatToAttackers(ge)) == null) return false;
         // Never spend energy on a showpiece with a missile in the air at it.
         var warning = a.GetMissileWarningSystem();
         if (warning != null && warning.IsWarning()) return false;

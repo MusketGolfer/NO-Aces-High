@@ -238,7 +238,8 @@ internal static class AcesMenu
         if (colour.a <= 0f) colour = Color.white;
         Enum.TryParse(r.Shape, out EmblemShape shape);
         Enum.TryParse(r.Side, out Side side);
-        e = Emblem.Generate(r.Name, colour, shape, side);
+        // Its own artwork first, as in the record.
+        e = Squadrons.Handmade.FirstOrDefault(d => d.Squadron == r.Name)?.LoadedEmblem ?? Emblem.Generate(r.Name, colour, shape, side);
         RivalEmblems[r.Name] = e;
         return e;
     }
