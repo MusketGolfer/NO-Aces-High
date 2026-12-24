@@ -20,6 +20,7 @@ internal static class Chatter
         public string Text;
         public FactionHQ Audience; // who hears it: the hunted side, or the aces' own side for "allied" lines
         public ActiveEncounter Announce; // multiplayer: this line also tells clients about the encounter
+        public bool Beaten;             // ... and the squadron was beaten, even if some of it is still flying
         public int EndId;                // multiplayer: this line closes the clients' copy of that encounter
         public bool Enemy;               // an ace talking: the hunted side sees it with red chevrons
         public float Waited;             // seconds held back for a recorded line still playing
@@ -43,7 +44,7 @@ internal static class Chatter
     /// {faction} / {factionLong} / {country} for the aces, {foe} / {foeLong} for the hunted side.
     /// </summary>
     internal static void Say(ActiveEncounter enc, string key, AceMember speaker, float delay, string subjectCallsign = null,
-        bool announce = false, bool closes = false)
+        bool announce = false, bool closes = false, bool beaten = false)
     {
         // A friendly flight come to fight hostile aces talks on its own side's radio; everyone else is heard by the
         // side they hunt.
@@ -91,7 +92,7 @@ internal static class Chatter
         Queue.Add(new Pending
         {
             At = Time.time + delay, Speaker = who, Colour = colour, Text = line, Audience = audience,
-            Announce = announce ? enc : null, EndId = closes ? enc.NetId : 0, Enemy = !aceIsController && !friendly, // red chevrons for the other side's aces only
+            Announce = announce ? enc : null, EndId = closes ? enc.NetId : 0, Beaten = beaten, Enemy = !aceIsController && !friendly, // red chevrons for the other side's aces only
         });
     }
 
@@ -159,7 +160,7 @@ internal static class Chatter
             {
                 if (NetworkSceneSingleton<MissionMessages>.i != null)
                 {
-                    string message = NetSync.Encode(p.Speaker, p.Colour, p.Text, p.Announce, p.EndId, p.Enemy);
+                    string message = NetSync.Encode(p.Speaker, p.Colour, p.Text, p.Announce, p.EndId, p.Enemy, p.Beaten);
                     MissionMessages.ShowMessage(message, true, p.Audience, Session.InMultiplayer && Session.IsServer);
                     return;
                 }

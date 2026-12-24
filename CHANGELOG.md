@@ -23,6 +23,12 @@
 - **Coordinated squadrons** (`"coordinated": true` in a squadron's file; Cathedral has it): the flight shares out its
   targets, several jets fire at one target so that the missiles arrive together, and nobody spends a missile on a
   target that already has enough on the way.
+- **New squadron: Leviathan**, the Strategic Airlift and Experimental Weapons Group. One Mercator
+  transport, with four Hammerheads and two Medusas that are there only to get it through. Shoot the Mercator down and the
+  squadron is beaten. All seven always come, whatever *MaxAcesPerSquadron* says.
+- **Squadrons built around one aircraft** (`"vital": true` and `"post"` in a squadron's file): the other members hold
+  posts around it, take on what comes near and go back. See the squadron guide.
+- With *UnlimitedPower* on, an ace's laser has the power to fire even on a jet that would need an extra power unit for it.
 - A handmade squadron can fly drones by name (`"aircraft": ["Hammerhead"]`). Random squadrons still leave them out
   unless you tick the Hammerhead under *5. Airframes*.
 - **Aces no longer give up before the fight.** A squadron whose own radars had not found you inside *VectorUntilKm* turned

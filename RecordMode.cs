@@ -287,7 +287,7 @@ internal static class RecordMode
             yield break;
         }
         foreach (var (flag, test) in new (string, Func<IEnumerator>)[] { ("-noahLowEntry", () => LowEntryTest(aceList, outDir)),
-                     ("-noahLowShots", () => LowShotsTest(aceFrame, outDir)), ("-noahRolls", () => RollsTest(aceFrame, outDir)), ("-noahStealth", () => StealthTest(aceFrame, outDir)), ("-noahDuel", () => DuelTest(aceFrame, outDir)) })
+                     ("-noahLowShots", () => LowShotsTest(aceFrame, outDir)), ("-noahRolls", () => RollsTest(aceFrame, outDir)), ("-noahStealth", () => StealthTest(aceFrame, outDir)), ("-noahDuel", () => DuelTest(aceFrame, outDir)), ("-noahConvoy", () => ConvoyTest(aceFrame, outDir)) })
         {
             if (!Environment.GetCommandLineArgs().Any(a => a.Equals(flag, StringComparison.OrdinalIgnoreCase))) continue;
             yield return test();
@@ -546,6 +546,120 @@ internal static class RecordMode
             yield return null;
         }
         Log(outDir, $"end after {Time.time - t0:0} s{(me == null || me.disabled ? " (player lost)" : "")}: {a.SquadronName} {a.AliveCount}/{a.Members.Count}, Humans {b?.AliveCount}/{b?.Members.Count}");
+    }
+
+    /// <summary>
+    /// -noahConvoy -noahSquadron "Name": a squadron with a vital member goes for the player's side's airbase (one is handed
+    /// to that side if it has none) while the player flies level far away. -noahRaid N: N ordinary AI jets of the
+    /// -noahAircraft kind meet it on the way. -noahKill S: the vital aircraft is destroyed S seconds in.
+    /// </summary>
+    private static IEnumerator ConvoyTest(AircraftDefinition frame, string outDir)
+    {
+        yield return PlayerUp(frame, new GlobalPosition(-38000f, 6000f, -38000f), outDir); // the far corner
+        var me = Session.LocalAircraft;
+        string want = Arg("-noahSquadron", "Leviathan");
+        var def = Squadrons.Handmade.FirstOrDefault(s => (s.Squadron ?? s.Key).IndexOf(want, StringComparison.OrdinalIgnoreCase) >= 0);
+        if (me == null || def == null) { Log(outDir, $"no player, or no handmade squadron matching '{want}'"); yield break; }
+        Plugin.Instance.StartCoroutine(HoldLevel(me));
+        Plugin.FriendlySupportChance.Value = 0f;
+        var bdf = Factions.HQFor(Side.BDF); var pala = Factions.HQFor(Side.PALA);
+        var bases = FactionRegistry.airbaseLookup.Values.Where(b => b != null).ToList();
+        Log(outDir, "airbases: " + string.Join("; ", bases.Select(b => $"{b.name} [{(b.CurrentHQ != null ? Factions.Short(b.CurrentHQ) : "nobody")}] at {b.transform.GlobalPosition().AsVector3():0}")));
+        var goal = bases.FirstOrDefault(b => b.name == Arg("-noahBase", "airbase_city")) ?? bases.Where(b => !b.AttachedAirbase).OrderBy(b => b.transform.GlobalPosition().AsVector3().magnitude).FirstOrDefault();
+        if (goal != null && goal.CurrentHQ != bdf) { HarmonyLib.AccessTools.Method(typeof(Airbase), "CaptureFaction")?.Invoke(goal, new object[] { bdf }); yield return new WaitForSecondsRealtime(3f); }
+        Vector3 at = goal != null ? goal.transform.GlobalPosition().AsVector3() : Vector3.zero;
+        Log(outDir, $"objective {goal?.name}; units there: " + string.Join(", ", UnitRegistry.allUnits.Where(u => u != null && !u.disabled && u.NetworkHQ == bdf && (u.GlobalPosition().AsVector3() - at).magnitude < 12000f)
+            .GroupBy(u => $"{u.definition?.unitName} (armour {u.definition?.armorTier:0.#})").Select(g => $"{g.Count()}x {g.Key}")));
+        Vector3 from = at.x > 0f ? Vector3.left : Vector3.right; // over the longer side of the map
+        float km = float.TryParse(Arg("-noahDistance", "45"), out var dkm) ? dkm : 45f;
+        AceSpawner.Placement = (from, false);
+        AceSpawner.TestAnchor = new GlobalPosition(at.x, me.GlobalPosition().y, at.z);
+        var a = Encounters.LaunchTest(me, bdf, def, km * 1000f, !Environment.GetCommandLineArgs().Contains("-noahIntro"), false);
+        yield return new WaitForSecondsRealtime(2f);
+        AceSpawner.TestAnchor = null;
+        if (a != null && goal != null) { a.MissionPoint = goal.transform.GlobalPosition(); a.MissionName = goal.name; }
+        if (a == null) { Log(outDir, "launch failed"); yield break; }
+        Log(outDir, $"{a.SquadronName}: tier {a.Tier}, mission {a.Mission} on {a.MissionName}; problems in its file: {(def.Problems is { Count: > 0 } ? string.Join(" | ", def.Problems) : "none")}");
+        foreach (var m in a.Members)
+            Log(outDir, $"  {m.Callsign} [{m.Aircraft?.definition.unitName}, {m.Role}, post {m.Post}{(m.Vital ? ", VITAL" : "")}, fuel {m.Aircraft?.GetFuelLevel():P0}]: " +
+                        string.Join(" + ", m.Aircraft?.weaponStations.Where(s => s?.WeaponInfo != null).Select(s => $"{s.Ammo}x {s.WeaponInfo.shortName}") ?? Array.Empty<string>()));
+        var one = Convoy.VitalAircraft(a);
+        if (one == null) { Log(outDir, "no vital aircraft"); yield break; }
+        yield return new WaitForSecondsRealtime(1f);
+        foreach (var g in UnitRegistry.allUnits.Where(u => u != null && !u.disabled && u.NetworkHQ == bdf && u is not Aircraft && u is not Missile && (u.GlobalPosition().AsVector3() - at).magnitude < 12000f).GroupBy(u => u.definition?.unitName))
+        {
+            var u = g.First();
+            var info = one.NetworkHQ.GetTrackingData(u.persistentID);
+            var bomb = one.weaponStations.FirstOrDefault(s => s?.WeaponInfo != null && s.WeaponInfo.bomb);
+            var ot = info != null && bomb != null ? CombatAI.AnalyzeTarget(bomb, one, info, out _, 0f, 30000f, 100f) : default;
+            Log(outDir, $"  {g.Key}: known {g.Count(x => one.NetworkHQ.GetTrackingData(x.persistentID) != null)}/{g.Count()}, exact {g.Count(x => one.NetworkHQ.IsTargetPositionAccurate(x, 1000f))}, bomb worth {(bomb == null ? -1f : u.definition.GetOpportunity(bomb.WeaponInfo.effectiveness)):0.00}, chance {ot.opportunity:0.000}, {u.GetType().Name}, radarAlt {u.radarAlt:0}, bomb armour {bomb?.WeaponInfo.armorTierEffectiveness:0.#}, limits {bomb?.WeaponInfo.targetRequirements.minAltitude:0}-{bomb?.WeaponInfo.targetRequirements.maxAltitude:0} m");
+        }
+        var raiders = new List<Aircraft>();
+        int raid = int.TryParse(Arg("-noahRaid", "0"), out var n) ? n : 0;
+        for (int i = 0; i < raid; i++)
+            raiders.Add(AceSpawner.SpawnPlain(frame, bdf, new GlobalPosition(at.x + from.x * 4000f, 6500f, at.z + (i - raid / 2f) * 900f), Quaternion.LookRotation(from), 260f, $"Raider {i + 1}", 1f));
+        float kill = float.TryParse(Arg("-noahKill", "-1"), out var ks) ? ks : -1f, t0 = Time.time, next = 0f, ended = -1f;
+        var laser = one.GetComponentsInChildren<Laser>(true).FirstOrDefault();
+        var shots = new Dictionary<Missile, (float seen, float lased, float burn, float km, float near)>();
+        Log(outDir, $"laser against a radar missile: {one.weaponStations.Where(s => s?.WeaponInfo != null && s.WeaponInfo.energy).Select(s => $"weapon {s.WeaponInfo.effectiveness.antiMissile:0.00} x aircraft {one.definition.roleIdentity.antiMissile:0.00}").FirstOrDefault()}; bombs: aircraft's part against the ground {one.definition.roleIdentity.antiSurface:0.00}");
+        string Busy(AceMember m)
+        {
+            try
+            {
+                var st = m.Aircraft.pilots[0].currentState as AIPilotCombatModes;
+                var tg = HarmonyLib.AccessTools.Field(typeof(AIPilotCombatModes), "currentTarget")?.GetValue(st) as Unit;
+                return $"{m.Callsign.Replace(" ", "")}={HarmonyLib.AccessTools.Field(typeof(AIPilotCombatModes), "attackMode")?.GetValue(st)}{(tg != null ? $">{tg.unitName} {(tg.transform.position - m.Aircraft.transform.position).magnitude / 1000f:0}km" : "")} with {m.Aircraft.weaponManager.currentWeaponStation?.WeaponInfo?.shortName}";
+            }
+            catch { return m.Callsign + "=?"; }
+        }
+        var turret = laser != null ? laser.GetComponentInParent<Turret>() ?? one.GetComponentsInChildren<Turret>(true).FirstOrDefault(x => x.GetWeapon() == laser) : null;
+        var cones = turret != null ? HarmonyLib.AccessTools.Field(typeof(Turret), "firingCones")?.GetValue(turret) as FiringCone[] : null;
+        if (turret != null && turret.HasFiringCone(out var coneFwd, out float coneAngle)) Log(outDir, $"laser turret: {cones?.Length} cone(s), first {coneAngle:0} deg round {one.transform.InverseTransformDirection(coneFwd):0.0}");
+        else Log(outDir, $"laser turret: {(turret == null ? "none" : "no cone")}");
+        string LaserState()
+        {
+            if (turret == null || one == null || one.disabled) return "";
+            var inbound = shots.Keys.Where(m => m != null && !m.disabled).ToList();
+            var hq = one.NetworkHQ;
+            return $"; laser on {turret.GetTarget()?.unitName ?? "nothing"}{(turret.IsOnTarget() ? " (aimed)" : "")}, missiles {inbound.Count}, tracked {inbound.Count(m => hq.IsTargetPositionAccurate(m, 10f))}, in its cone {inbound.Count(m => cones == null || FiringConeChecker.VectorWithinFiringCones(cones, m.transform.position - turret.transform.position, out _))}, " +
+                   $"missiles left {string.Join("/", a.Members.Where(m => !m.Vital && m.Aircraft != null).Select(m => m.Aircraft.weaponStations.Where(s => s?.WeaponInfo != null && s.WeaponInfo.missile).Sum(s => s.Ammo)))}; {string.Join(", ", a.Members.Where(m => !m.Vital && m.Aircraft != null && !m.Aircraft.disabled).Select(Busy))}";
+        }
+        var beam = laser != null ? HarmonyLib.AccessTools.Field(typeof(Laser), "beamRenderer")?.GetValue(laser) as Renderer : null;
+        var laserTarget = HarmonyLib.AccessTools.Field(typeof(Weapon), "currentTarget");
+        int bombs0 = one.weaponStations.Where(s => s?.WeaponInfo != null && s.WeaponInfo.bomb).Sum(s => s.Ammo), lost0 = Standing();
+        int Standing() => UnitRegistry.allUnits.Count(u => u != null && !u.disabled && u.NetworkHQ == bdf && u is not Aircraft && u is not Missile && (u.GlobalPosition().AsVector3() - at).magnitude < 12000f);
+        while (Time.time - t0 < 420f)
+        {
+            float t = Time.time - t0;
+            if (kill > 0f && t > kill && one != null && !one.disabled) { kill = -1f; Log(outDir, $"t={t:0}s: destroying {one.unitName}"); one.DisableUnit(); }
+            foreach (var u in UnitRegistry.allUnits)
+                if (u is Missile { disabled: false } mi && mi.NetworkHQ == bdf && !shots.ContainsKey(mi) && one != null) shots[mi] = (t, -1f, 0f, 0f, float.MaxValue);
+            foreach (var mi in shots.Keys.ToList())
+            {
+                if (mi == null || mi.disabled || one == null) continue;
+                var s = shots[mi];
+                float d = Vector3.Distance(mi.transform.position, one.transform.position);
+                s.near = Mathf.Min(s.near, d);
+                if (laser != null && beam != null && beam.enabled && laserTarget?.GetValue(laser) as Missile == mi) { if (s.lased < 0f) { s.lased = t; s.km = d / 1000f; } s.burn += Time.deltaTime; }
+                shots[mi] = s;
+            }
+            if (t >= next)
+            {
+                next += 10f;
+                string mode = "?";
+                try { mode = HarmonyLib.AccessTools.Field(typeof(AIPilotCombatModes), "attackMode")?.GetValue(one.pilots[0].currentState as AIPilotCombatModes)?.ToString() ?? one.pilots[0].currentState?.GetType().Name; } catch { /* gone */ }
+                Log(outDir, $"t={t:0}s: One {(one == null || one.disabled ? "DOWN" : $"{(one.GlobalPosition() - a.MissionPoint).magnitude / 1000f:0.0} km out, {one.GlobalPosition().y:0} m, {one.speed * 3.6f:0} km/h, {mode}, bombs {one.weaponStations.Where(s => s?.WeaponInfo != null && s.WeaponInfo.bomb).Sum(s => s.Ammo)}, charge {one.GetPowerSupply().GetChargeKJ():0} kJ")}; " +
+                              $"escorts at {string.Join("/", a.Members.Where(m => !m.Vital).Select(m => m.Aircraft == null || m.Aircraft.disabled ? "down" : one == null ? "-" : $"{Vector3.Distance(m.Aircraft.transform.position, one.transform.position) / 1000f:0.0}{(Convoy.ThreatFor(a, m.Aircraft) != null ? "*" : "")}"))} km; " +
+                              $"raiders {raiders.Count(r => r != null && !r.disabled)}/{raid}; objective units {Standing()}/{lost0}{LaserState()}{(a.Ended ? "; ENDED" : "")}");
+            }
+            if (a.Ended && ended < 0f) { ended = Time.time; Log(outDir, $"t={t:0}s: encounter over; One {(one == null || one.disabled ? "down" : "flying")}, {a.AliveCount}/{a.Members.Count} left, leaving: {a.Members.Count(m => m.Aircraft != null && Encounters.IsEgressing(m.Aircraft))}"); }
+            if (ended > 0f && Time.time - ended > (one != null && !one.disabled ? 55f : 20f)) break; // bombs from 8 km fall for 40 s
+            if (me == null || me.disabled) { Log(outDir, "player lost"); break; }
+            yield return null;
+        }
+        foreach (var s in shots.Values.Where(s => s.lased >= 0f).Take(12))
+            Log(outDir, $"laser: opened up at {s.km:0.0} km, {s.lased - s.seen:0.0} s after it was fired, burned {s.burn:0.0} s, it came no nearer than {s.near / 1000f:0.0} km");
+        Log(outDir, $"end after {Time.time - t0:0} s: bombs dropped {bombs0 - (one != null ? one.weaponStations.Where(s => s?.WeaponInfo != null && s.WeaponInfo.bomb).Sum(s => s.Ammo) : 0)}/{bombs0}; objective units {Standing()}/{lost0}; missiles at them {shots.Count}, lasered {shots.Values.Count(s => s.lased >= 0f)}; One {(one == null || one.disabled ? "DOWN" : "alive")}, escorts lost {a.Members.Count(m => !m.Vital && !m.Alive)}, raiders left {raiders.Count(r => r != null && !r.disabled)}/{raid}");
     }
 
     /// <summary>
@@ -953,6 +1067,9 @@ internal static class RecordMode
             log($"AIRFRAME {AirframeChecklist.Key(a)} = {a.unitName}{(helo ? " (helicopter)" : "")}; role {R(a.roleIdentity)}; " +
                 $"max {p.maxSpeed * 3.6f:0} km/h, corner {p.cornerSpeed * 3.6f:0} km/h, g {p.aircraftGLimit:0.#}, min radar alt {p.minimumRadarAlt:0} m; " +
                 $"allowed for aces: {AirframeChecklist.IsAirframeAllowed(a)}, default: {AirframeChecklist.IsDefaultAirframe(a)}");
+            var sets = Loadouts.Stations(a);
+            for (int i = 0; i < sets.Length; i++)
+                log($"  station '{Loadouts.StationName(sets, i)}' x{sets[i].hardpoints?.Count}: {string.Join(", ", sets[i].weaponOptions.Where(w => w != null).Select(w => $"{Loadouts.WeaponName(w)} [{w.name}] x{w.ammo}"))}");
             if (p.StandardLoadouts == null) continue;
             foreach (var sl in p.StandardLoadouts)
             {

@@ -114,7 +114,7 @@ internal static class SettingsMenu
             "the aces would pick on one side.", null, new ConfigurationManagerAttributes()));
         MaxAcesPerSquadron = config.Bind("1. Encounters", "MaxAcesPerSquadron", 16, new ConfigDescription(
             "Most aces any squadron may launch with (handmade squadrons list up to 16). Lower it on a slower PC: every ace is a full aircraft " +
-            "with its own physics and AI.", new AcceptableValueRange<int>(1, 16), new ConfigurationManagerAttributes()));
+            "with its own physics and AI. Squadrons built around one aircraft, such as Leviathan, always come whole.", new AcceptableValueRange<int>(1, 16), new ConfigurationManagerAttributes()));
     }
 
     /// <summary>After everything is bound: order, advanced flags, the experimental section folded away, old values carried over.</summary>

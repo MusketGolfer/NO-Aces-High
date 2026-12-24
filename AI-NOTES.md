@@ -321,4 +321,15 @@ covers the spawn, so they stay lit; in missions without AWACS or radar coverage 
   (Pilot.Fire prefix, PostStall shots) beyond 6 km or with two in the air. The log gives each salvo missile's closest
   approach and time. `-noahDuel -noahSolo`: the squadron against the player alone, head-on.
 - `-noahDuel -noahSquadron NAME -noahAircraft JET`: a handmade squadron against as many tier 3 aces, to the finish (210 s at most).
+- Convoy.cs (`"vital": true` on a member; Leviathan): `Convoy.Over` ends the encounter (beaten when the vital aircraft is
+  down; NetSync sends `won` so clients agree although escorts still fly). `TryGetVitalCourse` flies it except in the
+  game's bombing modes; escorts use `ThreatFor` (leash by post) and `TryGetPost`. Things the game would do wrong, each
+  handled: a radar lock alone sends a jet off to nowhere (`KeepsCourse`); a transport's role makes every weapon worth
+  nothing (`OpportunityPostfix`, or no bombing and no laser); a side does not know an airbase's buildings until it has
+  seen them (`GroundWar.BriefTargets`); a turret picks a target every 4 s (`Serve`, 0.2 s); the big laser needs 2,000 kJ
+  and the Mercator holds 400 (`AceTactics.KeepCharged`). Demolition bombs are rated to armour 7: shelters and munitions
+  bunkers (8) are not chosen. Bombs from 8 km fall for 40 s, so the encounter ends before they hit.
+- The player is not to know Leviathan's target or load (the user's wish): no line of its own, and nothing in the player
+  docs, may name either. Its file covers every key whose built-in line has `{objective}`, bombs or a "package".
+- `-noahConvoy [-noahRaid N] [-noahKill S] [-noahDistance KM] [-noahBase NAME]`: a convoy against an airbase.
 - Tests: `-noahLowEntry`, `-noahLowShots`, `-noahRolls`, `-noahStealth`; `_runs/port035/multi2.sh alone|mods TEST...`.

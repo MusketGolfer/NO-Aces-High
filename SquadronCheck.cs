@@ -22,7 +22,7 @@ internal static class SquadronCheck
         "squadron", "faction", "title", "emblem", "emblemFps", "color", "introStyle", "introShots", "naming", "unit",
         "designation", "emblemShape", "formation", "tier", "aircraft", "livery", "loadout", "members", "lines", "music", "voice", "mission", "liveryStyle", "wingmen", "altitude", "coordinated",
     };
-    private static readonly string[] MemberKeys = { "callsign", "name", "lead", "skill", "aircraft", "loadout", "livery", "role" };
+    private static readonly string[] MemberKeys = { "callsign", "name", "lead", "skill", "aircraft", "loadout", "livery", "role", "vital", "post" };
 
     internal static List<string> Validate(SquadronDef def, JObject raw)
     {
@@ -37,10 +37,10 @@ internal static class SquadronCheck
                     if (!MemberKeys.Contains(prop.Name))
                         p.Add($"Unknown member field \"{prop.Name}\"{Suggest(prop.Name, MemberKeys)}; it is ignored.");
 
-        CheckLoadout(p, def, def.Loadout, "\"loadout\"");
+        CheckLoadout(p, def.Aircraft, def.Loadout, "\"loadout\"");
         if (def.Members != null)
             foreach (var m in def.Members.Where(x => x?.Loadout != null))
-                CheckLoadout(p, def, m.Loadout, $"{m.Callsign ?? "a member"}'s \"loadout\"");
+                CheckLoadout(p, m.Aircraft is { Count: > 0 } ? m.Aircraft : def.Aircraft, m.Loadout, $"{m.Callsign ?? "a member"}'s \"loadout\"");
         CheckEnum<NamingScheme>(p, "naming", def.Naming);
         CheckEnum<CardStyle>(p, "introStyle", def.IntroStyle);
         CheckEnum<IntroShots>(p, "introShots", def.IntroShots);
@@ -54,6 +54,14 @@ internal static class SquadronCheck
             foreach (var m in def.Members.Where(x => !string.IsNullOrWhiteSpace(x?.Role)))
                 if (!Roles.TryParseRole(m.Role, out _))
                     p.Add($"Member {m.Callsign ?? "?"}: \"role\": \"{m.Role}\" is not a role; use \"fighter\", \"escort\", \"cas\", \"sead\" or \"strike\".");
+
+        if (def.Members != null)
+        {
+            foreach (var m in def.Members.Where(x => !string.IsNullOrWhiteSpace(x?.Post)))
+                if (!Variants.TryParse(m.Post, out ConvoyPost post) || post == ConvoyPost.None)
+                    p.Add($"Member {m.Callsign ?? "?"}: \"post\": \"{m.Post}\" is not a post; use \"close\", \"ahead\" or \"behind\".");
+            if (def.Members.Count(m => m is { Vital: true }) > 1) p.Add("More than one member has \"vital\": true; only the first of them decides the fight.");
+        }
 
         if (!string.IsNullOrWhiteSpace(def.Faction) && Factions.Parse(def.Faction) == Side.Unknown)
             p.Add($"\"faction\": \"{def.Faction}\" is not a side; use \"BDF\" or \"PALA\" (or leave it out for either side).");
@@ -124,11 +132,11 @@ internal static class SquadronCheck
     }
 
     /// <summary>A loadout checked against the squadron's first installed jet (stations and weapons differ per jet).</summary>
-    private static void CheckLoadout(List<string> p, SquadronDef def, JToken token, string what)
+    private static void CheckLoadout(List<string> p, List<string> aircraft, JToken token, string what)
     {
         if (token == null || token.Type == JTokenType.Null) return;
         AircraftDefinition jet;
-        try { jet = AceSpawner.InstalledAirframe(def); } catch { return; }
+        try { jet = AceSpawner.InstalledAirframe(aircraft); } catch { return; }
         if (jet == null) return; // aircraft not loaded yet, or none installed (reported elsewhere)
         if (token.Type == JTokenType.String)
         {

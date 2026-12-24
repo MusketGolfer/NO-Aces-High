@@ -16,6 +16,8 @@ internal static class AceSpawner
 
     /// <summary>Record mode: spawn at exactly this altitude (normal spawns never go below 3,000 m).</summary>
     internal static float? TestAltitude;
+    /// <summary>Record mode: the point the flight comes in on, instead of the hunted pilot.</summary>
+    internal static GlobalPosition? TestAnchor;
     /// <summary>Debug spawns: where the flight appears relative to the anchor (world direction) and whether it faces away. Used once.</summary>
     internal static (Vector3 dir, bool faceAway)? Placement;
     private static readonly float[] TierSkill = { 1.5f, 2.0f, 2.5f, 3.2f };
@@ -108,7 +110,9 @@ internal static class AceSpawner
         // Naming: a handmade squadron that names itself and picks no scheme keeps the plain classic style, so a
         // random scheme does not bolt an organisation onto it.
         int memberCount = def.Members is { Count: > 0 } ? Mathf.Min(def.Members.Count, MaxMembers) : Mathf.Clamp(tier + Random.Range(0, 2), 2, 4);
-        memberCount = Mathf.Clamp(memberCount, 1, SettingsMenu.MaxAcesPerSquadron?.Value ?? MaxMembers);
+        // A squadron built around one aircraft (Leviathan) always comes whole: its escort is the point of it.
+        if (def.Members?.Any(m => m is { Vital: true }) != true)
+            memberCount = Mathf.Clamp(memberCount, 1, SettingsMenu.MaxAcesPerSquadron?.Value ?? MaxMembers);
         // A comma-separated list in any of these fields means "one of these": picked here, once per flight.
         string naming = Variants.Pick(def.Naming), colour = Variants.Pick(def.Color), shapeText = Variants.Pick(def.EmblemShape),
             cardText = Variants.Pick(def.IntroStyle), shotsText = Variants.Pick(def.IntroShots), formationText = Variants.Pick(def.Formation);
@@ -168,7 +172,7 @@ internal static class AceSpawner
         enc.Mission = Roles.ResolveMission(def, frames);
 
         // Come from the enemy's side of the map: the direction of their nearest airbase, else anywhere.
-        GlobalPosition playerPos = anchor;
+        GlobalPosition playerPos = TestAnchor ?? anchor;
         Vector3 fromDir = DirectionToNearestBase(enemy, playerPos);
         var placement = Placement;
         Placement = null;
@@ -204,7 +208,7 @@ internal static class AceSpawner
         Vector3 velocity = heading * Vector3.forward * (speedOverride ?? (helo ? Helos.CruiseSpeed(airframe) : SpawnSpeed));
 
         var roles = Roles.Plan(enc.Mission, members, frames);
-        GroundWar.SetUp(enc, playerPos, leadPos);
+        GroundWar.SetUp(enc, playerPos, leadPos, members.Any(m => m.Vital));
         if (enc.Mission != AceMission.Hunt || roles.Any(Roles.IsAttacker))
             Plugin.Log.LogInfo($"{enc.SquadronName}: going for {enc.MissionName}, {(enc.MissionPoint - leadPos).magnitude / 1000f:0} km away. " +$"{enc.SquadronName}: mission {enc.Mission}; roles " +
                                string.Join(", ", members.Select((m, i) => $"{m.Callsign} {Roles.Describe(roles[i])}")) + ".");
@@ -251,7 +255,8 @@ internal static class AceSpawner
             if (aircraft == null) return null;
             AceFlight.BoostFlares(aircraft, Plugin.FlareMultiplier.Value);
             tFlares += sw.Elapsed.TotalMilliseconds - t2;
-            var member = new AceMember { Aircraft = aircraft, Callsign = m.Callsign, PilotName = m.Name, Lead = m.Lead, Role = roles[i] };
+            var member = new AceMember { Aircraft = aircraft, Callsign = m.Callsign, PilotName = m.Name, Lead = m.Lead, Role = roles[i], Vital = m.Vital,
+                Post = Variants.TryParse(m.Post, out ConvoyPost post) ? post : ConvoyPost.None };
             enc.Members.Add(member);
             Roles.Set(aircraft, roles[i]);
             return member;
@@ -431,7 +436,7 @@ internal static class AceSpawner
         if (def.Members is { Count: > 0 })
         {
             foreach (var m in def.Members.OrderByDescending(x => x.Lead).Take(count)) // the lead always flies
-                list.Add(new MemberDef { Callsign = m.Callsign, Name = m.Name, Lead = m.Lead, Skill = m.Skill, Aircraft = m.Aircraft, Loadout = m.Loadout, Livery = m.Livery, Role = m.Role });
+                list.Add(new MemberDef { Callsign = m.Callsign, Name = m.Name, Lead = m.Lead, Skill = m.Skill, Aircraft = m.Aircraft, Loadout = m.Loadout, Livery = m.Livery, Role = m.Role, Vital = m.Vital, Post = m.Post });
         }
         else
         {
@@ -459,12 +464,14 @@ internal static class AceSpawner
     private static string Or(string preferred, string fallback) => string.IsNullOrWhiteSpace(preferred) ? fallback ?? "" : preferred;
 
     /// <summary>Installed airframe this squadron would fly, or null (the squadron menu shows this).</summary>
-    internal static AircraftDefinition InstalledAirframe(SquadronDef def)
+    internal static AircraftDefinition InstalledAirframe(SquadronDef def) => InstalledAirframe(def.Aircraft);
+
+    internal static AircraftDefinition InstalledAirframe(List<string> wanted)
     {
-        if (def.Aircraft is not { Count: > 0 }) return null;
+        if (wanted is not { Count: > 0 }) return null;
         var all = Encyclopedia.i.aircraft.Where(a => a != null && a.unitPrefab != null).ToList();
         // Exact key or name first; then a name that contains what was written ("Revoker" finds "FS-12 Revoker").
-        return def.Aircraft.Select(w => all.FirstOrDefault(a => Matches(a, w)) ??
+        return wanted.Select(w => all.FirstOrDefault(a => Matches(a, w)) ??
                                         all.FirstOrDefault(a => !string.IsNullOrWhiteSpace(w) && (a.unitName ?? "").IndexOf(w.Trim(), StringComparison.OrdinalIgnoreCase) >= 0))
                            .FirstOrDefault(a => a != null);
     }

@@ -40,6 +40,9 @@ internal static class Patches
         Patch(harmony, "coordinated squadrons hold single shots",
             AccessTools.Method(typeof(Pilot), nameof(Pilot.Fire)),
             prefix: nameof(Coordination.FirePrefix), owner: typeof(Coordination));
+        Patch(harmony, "a convoy's transport uses its weapons",
+            AccessTools.Method(typeof(WeaponStation), nameof(WeaponStation.CalcOpportunityThreat)),
+            postfix: nameof(Convoy.OpportunityPostfix), owner: typeof(Convoy));
         AceFlight.Apply(harmony);
         Helos.Apply(harmony);
         NetSync.Apply(harmony);
@@ -244,6 +247,8 @@ internal static class Patches
             if (!egress && !Encounters.TryGetFormationDestination(aircraft, out destination, out throttle) &&
                 !GroundWar.TryGetCrank(aircraft, out destination, out throttle) &&
                 !GroundWar.TryGetHold(aircraft, out destination, out throttle) &&
+                !Convoy.TryGetVitalCourse(aircraft, CurrentTarget(__instance), AttackModeField?.GetValue(__instance)?.ToString(), out destination, out throttle) &&
+                !ConvoyPosted(aircraft, CurrentTarget(__instance), out destination, out throttle) &&
                 !GroundWar.TryGetEscortDestination(aircraft, out destination, out throttle) &&
                 !GroundWar.TryGetIngress(aircraft, CurrentTarget(__instance), out destination, out throttle)) return true;
             if (egress) CurrentTarget(__instance) = null;
@@ -261,6 +266,17 @@ internal static class Patches
             Plugin.Log.LogWarning("Ace formation steering failed: " + ex.Message);
             return true;
         }
+    }
+
+    /// <summary>A convoy escort with no threat to deal with, or its radar hunter with no radar to shoot at: back to its post.</summary>
+    private static bool ConvoyPosted(Aircraft a, Unit target, out GlobalPosition destination, out float throttle)
+    {
+        destination = default;
+        throttle = 1f;
+        var enc = Encounters.EncounterOf(a);
+        if (enc == null || enc.Ended || Convoy.VitalAircraft(enc) == null) return false;
+        if (Roles.Of(a) == AceRole.Sead ? target != null && !target.disabled && GroundWar.HasTarget(a) : Convoy.ThreatFor(enc, a) != null) return false;
+        return Convoy.TryGetPost(a, out destination, out throttle);
     }
 
     private static readonly AccessTools.FieldRef<AIPilotCombatModes, List<Missile>> MissileAlerts =
@@ -304,6 +320,17 @@ internal static class Patches
         try
         {
             var a = StateAircraft(__instance);
+            if (Convoy.IsVital(a) && MissileAlerts(__instance) is { Count: > 0 })
+            {
+                // A heavy transport cannot out-turn a missile, and the game's dive for the deck would take its laser into
+                // thick air: it turns across the missile's path as usual, but keeps its height.
+                Vector3 e = evadeDestination.ToLocalPosition();
+                float cruise = Convoy.CruiseY(Encounters.EncounterOf(a), a);
+                e.y = a.transform.position.y + Mathf.Clamp(cruise - a.transform.position.y, -100f, 100f);
+                evadeDestination = e.ToGlobalPosition();
+                FollowTerrain(__instance) = false;
+                return;
+            }
             if (TerrainTactics.TryGetSteer(a, out var cover, out float h))
             {
                 evadeDestination = cover;
@@ -337,9 +364,10 @@ internal static class Patches
         {
             Aircraft aircraft = StateAircraft(__instance);
             // Lock-only evasion is skipped in formation, and for any ace while the intro runs (holding fire).
-            if (!(Encounters.InFormationSlot(aircraft) || Encounters.IsFormationLead(aircraft) || (Encounters.IsAce(aircraft) && IntroGate.HoldingFor(aircraft)))) return true;
+            if (!(Encounters.InFormationSlot(aircraft) || Encounters.IsFormationLead(aircraft) || (Encounters.IsAce(aircraft) && IntroGate.HoldingFor(aircraft)) || Convoy.KeepsCourse(aircraft))) return true;
             var alerts = MissileAlerts(__instance);
             if (alerts != null && alerts.Count > 0) return true;
+            if (aircraft.countermeasureTrigger && !aircraft.disabled) aircraft.Countermeasures(false, aircraft.countermeasureManager.activeIndex); // the last missile is gone: stop
             evadeDestination = StateDestination(__instance);
             return false;
         }
@@ -398,7 +426,13 @@ internal static class Patches
             if (!dealt && rival != null && (player == null || player.disabled ||
                 (rival.GlobalPosition() - searcher.GlobalPosition()).magnitude < (player.GlobalPosition() - searcher.GlobalPosition()).magnitude))
                 player = rival;
-            if (role == AceRole.Escort && Encounters.EncounterOf(searcher as Aircraft) is { Ended: false, Mission: not AceMission.Hunt } escortEnc)
+            if (Encounters.EncounterOf(searcher as Aircraft) is { Ended: false } convoy && Convoy.VitalAircraft(convoy) != null)
+            {
+                // A convoy's escort takes on what comes near the aircraft it guards, and nothing else.
+                player = Convoy.ThreatFor(convoy, searcher as Aircraft);
+                GroundWar.NoteEscortThreat(searcher as Aircraft, player);
+            }
+            else if (role == AceRole.Escort && Encounters.EncounterOf(searcher as Aircraft) is { Ended: false, Mission: not AceMission.Hunt } escortEnc)
             {
                 var threat = GroundWar.ThreatToAttackers(escortEnc);
                 GroundWar.NoteEscortThreat(searcher as Aircraft, threat);

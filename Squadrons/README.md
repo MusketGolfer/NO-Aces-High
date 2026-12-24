@@ -152,6 +152,32 @@ pilot gets the standard loadout that best suits its role (never a nuclear one) u
 ]
 ```
 
+### Squadrons built around one aircraft
+
+Mark one member `"vital": true` and the squadron is there for that aircraft.
+
+- Shoot it down and the squadron is beaten, however many of the others are left. Once it has dropped its bombs, or has
+  found nothing left to bomb for a minute, everyone goes home.
+- It flies to its objective high (4 to 8 km) and straight, and takes its bombs to an airbase. A laser on it is given
+  the power it needs to fire (with *UnlimitedPower* on), and is aimed at incoming missiles.
+- The others stay around it. They take on aircraft that come close to it and return when those leave. `"post"` says
+  where each flies: `"close"` (on its wings, up to 14 km from it), `"ahead"` (9 km in front, up to 25 km) or
+  `"behind"` (back and above, up to 8 km; right for jammers). Without one, radar hunters fly behind and the rest close.
+- Give it `"mission": "strike"`, a `loadout` with bombs and `"role": "strike"`. Every member can have its own `aircraft`.
+
+```json
+"mission": "strike",
+"altitude": "high",
+"aircraft": ["Mercator"],
+"members": [
+  { "callsign": "Whale", "lead": true, "vital": true, "role": "strike", "loadout": "Demolition" },
+  { "callsign": "Pilot Fish 1", "aircraft": ["Hammerhead"], "role": "escort", "post": "ahead" },
+  { "callsign": "Pilot Fish 2", "aircraft": ["Medusa"], "role": "escort", "post": "behind" }
+]
+```
+
+Such a squadron always comes with every member: the setting *MaxAcesPerSquadron* does not apply to it.
+
 ### Radio lines
 
 Give any of these keys a list of lines; one is picked at random each time. A key you give replaces the built-in lines
@@ -189,7 +215,9 @@ for that moment; keys you leave out use the built-in ones.
 | `shipKill` | A ship is destroyed. |
 | `wingmanDown` | A wingman is shot down. |
 | `leadDown` | The lead is shot down. |
-| `defeated` | The whole squadron is shot down. |
+| `vitalDown` | The aircraft marked `vital` is shot down (instead of `leadDown`). |
+| `vitalArrived` | The aircraft marked `vital` is 15 km from its objective. |
+| `defeated` | The whole squadron is shot down, or its `vital` aircraft is. |
 | `withdraw` | The squadron gives up and leaves. |
 | `chatterIngress` | Banter on the way in, now and then, with nothing in particular happening. |
 | `chatterFight` | Banter during the fight, now and then. |

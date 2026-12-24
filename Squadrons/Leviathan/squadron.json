@@ -1,0 +1,155 @@
+{
+  "squadron": "Leviathan",
+  "title": "The Weight of Heaven",
+  "unit": "1st",
+  "designation": "Strategic Airlift and Experimental Weapons Group",
+  "naming": "experimental",
+  "color": "#D98E3F",
+  "emblemShape": "hexagon",
+  "introStyle": "stamp",
+  "introShots": "distant, silhouette, overhead",
+  "formation": "vic",
+  "mission": "strike",
+  "tier": 3,
+  "altitude": "high",
+  "aircraft": ["Mercator"],
+  "liveryStyle": "air-superiority",
+  "members": [
+    {
+      "callsign": "Leviathan One", "name": "Col. Magda Reyne", "lead": true, "vital": true, "role": "strike",
+      "loadout": {
+        "fuel": 0.5,
+        "stations": {
+          "Cargo Bay": "empty",
+          "Forward Drop Bays": "Demolition Bomb x2",
+          "Rear Drop Bays": "Demolition Bomb x2",
+          "Front Rocket Mount": "JAL Rockets",
+          "Rear Rocket Mount": "JATO Rockets",
+          "Nose Mount": "1.1MW High Energy Laser",
+          "Dorsal Mount": "AESA Radar"
+        }
+      }
+    },
+    { "callsign": "Remora One", "name": "Airframe L-11", "aircraft": ["Hammerhead"], "role": "escort", "post": "close", "loadout": { "fuel": 1.0 } },
+    { "callsign": "Remora Two", "name": "Airframe L-12", "aircraft": ["Hammerhead"], "role": "escort", "post": "close", "loadout": { "fuel": 1.0 } },
+    {
+      "callsign": "Siren One", "name": "Capt. Ilse Varga", "aircraft": ["Medusa"], "role": "escort", "post": "behind",
+      "loadout": {
+        "fuel": 0.8,
+        "stations": {
+          "Internal Laser Mount": "120kw High Energy Laser", "Weapon Bay": "MMR-S3 x2", "Dorsal Mount": "Radome",
+          "Inner Wing Pylons": "Radar Jamming Pod", "Outer Wing Pylons": "ARAD-116 x2"
+        }
+      }
+    },
+    {
+      "callsign": "Siren Two", "name": "Lt. Teodor Hask", "aircraft": ["Medusa"], "role": "sead", "post": "behind",
+      "loadout": {
+        "fuel": 0.8,
+        "stations": {
+          "Internal Laser Mount": "120kw High Energy Laser", "Weapon Bay": "MMR-S3 x2", "Dorsal Mount": "Radome",
+          "Inner Wing Pylons": "Radar Jamming Pod", "Outer Wing Pylons": "ARAD-116 x2"
+        }
+      }
+    },
+    { "callsign": "Remora Three", "name": "Airframe L-13", "aircraft": ["Hammerhead"], "role": "escort", "post": "ahead", "loadout": { "fuel": 1.0 } },
+    { "callsign": "Remora Four", "name": "Airframe L-14", "aircraft": ["Hammerhead"], "role": "escort", "post": "ahead", "loadout": { "fuel": 1.0 } }
+  ],
+  "lines": {
+    "awacsStrike": [
+      "AWACS: One very large contact, six around it. That's Leviathan. {target}, bring down the big one.",
+      "AWACS: Heavy transport inbound under escort, answering on no channel. It's Leviathan. {target}, the big one is the one that matters."
+    ],
+    "awacsRematch": [
+      "AWACS: Leviathan is back up. The escort doesn't matter, {target}. Go for the big one."
+    ],
+    "awacsGrudge": [
+      "AWACS: Leviathan again, and they haven't forgotten {target}. Ignore the escort. Go for the big one."
+    ],
+    "alliedStrike": [
+      "Group Control: Leviathan is airborne. All aircraft, keep the corridor clear.",
+      "Group Control: Leviathan is up, under escort. Friendly pilots, anything that draws {target} away helps."
+    ],
+    "introStrike": [
+      "Leviathan One, on course. Escort, you know your work. I won't be turning for anyone.",
+      "All stations, Leviathan One. Speed set, height set. From here on, nothing stops us."
+    ],
+    "introRematch": [
+      "Leviathan One, on course again. {target} is out there, so close it up and watch the sky."
+    ],
+    "introGrudge": [
+      "This one is for {fallen}. Leviathan One, on course."
+    ],
+    "breakGround": [
+      "Escort, take your posts. I'm holding course.",
+      "Remora, open up. Siren, start the music. Leviathan One is not stopping."
+    ],
+    "escort": [
+      "Contact inside the ring. {callsign} committing.",
+      "{callsign}, intruder near Leviathan One. Engaging."
+    ],
+    "hold": [
+      "Leviathan One, holding here. Siren, clear the way.",
+      "Not yet. Siren, tell me when it's quiet."
+    ],
+    "vitalArrived": [
+      "Leviathan One. Nearly there. Keep them off me.",
+      "Two minutes. Give me two minutes."
+    ],
+    "groundKill": [
+      "That's done.",
+      "Good. Moving on."
+    ],
+    "intercept": [
+      "Missile burned down.",
+      "Inbound missile gone. Next."
+    ],
+    "radarKill": [
+      "Radar's down. It's quieter already.",
+      "One less pair of eyes. Stay on Leviathan One."
+    ],
+    "rifle": [
+      "Away. Turning off."
+    ],
+    "magnum": [
+      "Siren, magnum. Keep your radars on, I dare you."
+    ],
+    "wingmanDown": [
+      "{callsign} is gone. Close the gap, keep the ring tight.",
+      "We lost {callsign}. Nobody turns. Hold course, all of you."
+    ],
+    "vitalDown": [
+      "Leviathan One is hit! She's breaking up... all of this was for her.",
+      "Leviathan One is going down! Escort, there's nothing left to guard. Get out."
+    ],
+    "defeatedGround": [
+      "AWACS: The big one is down! Leviathan is finished, and the escort is running. Outstanding, {target}.",
+      "AWACS: Leviathan One is off the scope. We'll sleep better tonight."
+    ],
+    "winchesterGround": [
+      "{callsign}, my part is done. Turning for home.",
+      "{callsign}, finished here. Heading back."
+    ],
+    "bingo": [
+      "{callsign}, low on fuel. I can't stay with you."
+    ],
+    "splash": [
+      "{target} is down. The way is clear.",
+      "Intruder destroyed. Back to your posts."
+    ],
+    "withdrawGround": [
+      "Leviathan One, that's all. Escort, form on me. We're going home.",
+      "Leviathan One, turning for home. Well flown, everyone."
+    ],
+    "chatterIngressStrike": [
+      "Speed steady, height steady. Nobody wanders off.",
+      "Everything's green. Quiet, too. I like quiet.",
+      "Remora flight reports nominal. They always report nominal."
+    ],
+    "chatterFightGround": [
+      "Don't chase! Stay with Leviathan One!",
+      "Leviathan One is still on course. Keep it that way.",
+      "They only want Leviathan One. Don't give them the angle."
+    ]
+  }
+}

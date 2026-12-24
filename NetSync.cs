@@ -37,6 +37,7 @@ internal static class NetSync
         [JsonProperty("t")] public string Text;
         [JsonProperty("e")] public EncounterInfo Encounter;
         [JsonProperty("end")] public int EndId;
+        [JsonProperty("won", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool Beaten;
         [JsonProperty("x")] public bool Enemy;
     }
 
@@ -75,7 +76,7 @@ internal static class NetSync
     // ---- host side ------------------------------------------------------------------------------------
 
     /// <summary>The mission message for a radio line, carrying the encounter when <paramref name="announce"/> is set.</summary>
-    internal static string Encode(string speaker, Color colour, string text, ActiveEncounter announce, int endId, bool enemy)
+    internal static string Encode(string speaker, Color colour, string text, ActiveEncounter announce, int endId, bool enemy, bool beaten = false)
     {
         var packet = new Packet
         {
@@ -84,6 +85,7 @@ internal static class NetSync
             Text = text,
             Encounter = announce != null ? Describe(announce) : null,
             EndId = endId,
+            Beaten = beaten,
             Enemy = enemy,
         };
         string json = JsonConvert.SerializeObject(packet, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore });
@@ -149,7 +151,7 @@ internal static class NetSync
             if (!Session.Authoritative)
             {
                 if (packet.Encounter != null) BeginMirror(packet.Encounter);
-                if (packet.EndId != 0 && Mirrors.TryGetValue(packet.EndId, out var ending)) EndMirror(ending, "ended by the host");
+                if (packet.EndId != 0 && Mirrors.TryGetValue(packet.EndId, out var ending)) EndMirror(ending, "ended by the host", packet.Beaten);
             }
             return false;
         }
@@ -257,7 +259,7 @@ internal static class NetSync
         }
     }
 
-    private static void EndMirror(ActiveEncounter mirror, string why)
+    private static void EndMirror(ActiveEncounter mirror, string why, bool beaten = false)
     {
         if (mirror == null || mirror.Ended) return;
         bool friendly = FriendlyMirrors.Remove(mirror.NetId);
@@ -265,8 +267,8 @@ internal static class NetSync
         if (!friendly)
         {
             IntroDirector.Drop(mirror);
-            Music.End(mirror, mirror.AliveCount == 0 ? "defeated" : "withdraw");
-            if (mirror.AliveCount == 0) SquadronDown.Show(mirror, Time.time - mirror.StartTime, -1, mirror.Members.Count, null);
+            Music.End(mirror, beaten || mirror.AliveCount == 0 ? "defeated" : "withdraw");
+            if (beaten || mirror.AliveCount == 0) SquadronDown.Show(mirror, Time.time - mirror.StartTime, -1, mirror.Members.Count, null);
         }
         mirror.Ended = true;
         Plugin.Log.LogInfo($"Encounter copy of {mirror.SquadronName} closed ({why}).");

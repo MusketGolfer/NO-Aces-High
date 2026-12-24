@@ -48,6 +48,7 @@ internal static class AceTactics
     internal static void Reset()
     {
         Jammers.Clear();
+        LaserPower.Clear();
         NextIntercept.Clear();
         NextParthian.Clear();
         Engaged.Clear();
@@ -106,8 +107,36 @@ internal static class AceTactics
 
     private static void KeepCharged(Aircraft a)
     {
-        try { a.GetPowerSupply()?.SetFullyCharged(); } catch { /* no power supply */ }
+        try
+        {
+            var supply = a.GetPowerSupply();
+            if (supply == null) return;
+            // The game's "fully charged" is the jet's own capacitor. A big laser needs more than that to fire at all (the
+            // Mercator's: 2,000 kJ, full power at 2,400, against 400 on board without its power module).
+            if (!LaserPower.TryGetValue(a, out float need))
+            {
+                need = 0f;
+                foreach (var l in a.GetComponentsInChildren<Laser>(true))
+                    if (LaserMinCharge?.GetValue(l) is float min) need = Mathf.Max(need, min * 1.25f);
+                float max = SupplyMax?.GetValue(supply) is float m ? m : 0f, extra = SupplyExtra?.GetValue(supply) is float x ? x : 0f;
+                if (need > max + extra && max > 0f)
+                {
+                    supply.ModifyCapacitance(need - max - extra);
+                    Plugin.Log.LogInfo($"{a.unitName}: capacitors raised from {max + extra:0} to {need:0} kJ for its laser.");
+                }
+                else if (need <= max) need = 0f;
+                LaserPower[a] = need;
+            }
+            supply.SetFullyCharged();
+            if (need > 0f) SupplyCharge?.SetValue(supply, need);
+        }
+        catch { /* no power supply */ }
     }
+
+    private static readonly Dictionary<Aircraft, float> LaserPower = new(); // kJ to keep on board for its laser; 0: the jet's own capacitor will do
+    private static FieldInfo Private(System.Type t, string name) => t.GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+    private static readonly FieldInfo LaserMinCharge = Private(typeof(Laser), "minCharge"), SupplyMax = Private(typeof(PowerSupply), "maxCharge"),
+        SupplyExtra = Private(typeof(PowerSupply), "extraCapacitance"), SupplyCharge = Private(typeof(PowerSupply), "charge");
 
     private static void Jam(Aircraft a, Aircraft target)
     {
@@ -273,6 +302,9 @@ internal static class AceTactics
         }
         // An attacker is done when its ground weapons are (its one self-defence missile does not keep it there).
         var role = Roles.Of(a);
+        // Out of missiles in a convoy, a jet with jamming pods or a laser is still of use to the aircraft it came with.
+        if (Convoy.VitalAircraft(Encounters.EncounterOf(a)) is { } vital && vital != a && a.weaponStations != null &&
+            a.weaponStations.Any(s => s?.WeaponInfo != null && (s.WeaponInfo.jammer || s.WeaponInfo.energy))) return;
         if (Roles.IsAttacker(role))
         {
             if (!GroundWar.AttackWeaponsLeft(a, role)) Encounters.RetreatMember(a, "winchester", $"{Roles.Describe(role)} weapons gone");

@@ -94,6 +94,10 @@ internal sealed class MemberDef
     [JsonProperty("skill")] public float? Skill;
     /// <summary>fighter, escort, cas, sead, strike (or bomber); unset: from the jet, the loadouts and the mission.</summary>
     [JsonProperty("role")] public string Role;
+    /// <summary>The squadron exists to get this aircraft to its target: shot down, the squadron is beaten (see Convoy).</summary>
+    [JsonProperty("vital")] public bool Vital;
+    /// <summary>With a vital member: where this one flies around it: close, ahead or behind (unset: by role).</summary>
+    [JsonProperty("post")] public string Post;
     /// <summary>This pilot's own airframe, as a priority list like the squadron's (the first installed is flown); unset = the squadron's.</summary>
     [JsonProperty("aircraft")] public List<string> Aircraft;
     /// <summary>This pilot's own loadout, like the squadron's "loadout"; unset = the squadron's.</summary>
@@ -717,6 +721,18 @@ internal static class RandomNames
             "Damn it, {callsign} is down!",
             "{callsign}, get out of there! ...No chute. Damn it.",
             "{callsign}'s gone. Close it up, keep fighting.",
+        },
+        // Squadrons built around one aircraft (Convoy).
+        ["vitalDown"] = new[]
+        {
+            "{callsign} is hit! {callsign} is going down! ...It was all for that aircraft.",
+            "We've lost {callsign}. There's nothing left to protect.",
+            "{callsign} is gone. Break off, all of you. It's over.",
+        },
+        ["vitalArrived"] = new[]
+        {
+            "Target area in sight. Hold them off a little longer.",
+            "{objective} ahead. Starting the run. Keep them away from me.",
         },
         ["leadDown"] = new[]
         {

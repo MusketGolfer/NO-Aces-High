@@ -20,12 +20,29 @@ namespace NOAcesHigh;
 internal static class GroundWar
 {
     private const float CasRadius = 20000f;    // m around the fight
+    private const float ConvoyShare = 0.6f;      // of the strike radius: how far from its objective a convoy bombs
+
+    /// <summary>
+    /// A convoy sets out knowing where its objective's buildings stand. (A side only tracks what it has seen, so an
+    /// airbase nobody has flown over would have nothing on it to aim at until the bombers are on top of it.)
+    /// </summary>
+    internal static void BriefTargets(ActiveEncounter enc)
+    {
+        if (enc?.EnemyHQ == null || enc.TargetHQ == null) return;
+        foreach (var u in UnitRegistry.allUnits)
+        {
+            if (u is not Building || u.disabled || u.NetworkHQ != enc.TargetHQ) continue;
+            if ((u.GlobalPosition() - enc.MissionPoint).magnitude > StrikeRadius * ConvoyShare || enc.EnemyHQ.GetTrackingData(u.persistentID) != null) continue;
+            try { enc.EnemyHQ.RpcUpdateTrackingInfo(u.persistentID); } catch { /* not networked yet: next time */ }
+        }
+    }
+
     private const float StrikeRadius = 12000f; // m around the objective
     private const float EscortGuard = 15000f;  // m: hostile aircraft this close to an attacker draw the escorts
     private const float SelfDefence = 5000f;   // m: an attacker turns on an aircraft this close if the game picks it
 
     /// <summary>Sets the mission point at launch: the fight for CAS, the nearest objective on the way in for a strike.</summary>
-    internal static void SetUp(ActiveEncounter enc, GlobalPosition fight, GlobalPosition spawn)
+    internal static void SetUp(ActiveEncounter enc, GlobalPosition fight, GlobalPosition spawn, bool basesOnly = false)
     {
         enc.MissionPoint = fight;
         enc.MissionName = "the fight";
@@ -44,6 +61,7 @@ internal static class GroundWar
                 enc.MissionName = string.IsNullOrEmpty(airbase.name) ? "an airbase" : airbase.name;
             }
         }
+        if (basesOnly) return; // a convoy's bombs are for buildings
         // A fleet at sea is an objective too (weighted as a better prize: it is what a strike package is for).
         foreach (var u in UnitRegistry.allUnits)
         {
@@ -92,8 +110,10 @@ internal static class GroundWar
         if (enc == null || enc.Ended || a?.NetworkHQ == null) return false;
         AceRole role = Roles.Of(a);
         if (!Roles.IsAttacker(role)) return false;
+        bool vital = Convoy.IsVital(a);
+        var convoyed = Convoy.VitalAircraft(enc);
         // Self-defence: the game wants the aircraft that is on top of us.
-        if (stock.target is Aircraft near && (near.GlobalPosition() - a.GlobalPosition()).magnitude < SelfDefence) return false;
+        if (!vital && stock.target is Aircraft near && (near.GlobalPosition() - a.GlobalPosition()).magnitude < SelfDefence) return false;
 
         GlobalPosition centre = enc.MissionPoint;
         float radius = enc.Mission == AceMission.Strike ? StrikeRadius : CasRadius;
@@ -118,6 +138,8 @@ internal static class GroundWar
             {
                 case AceRole.Sead:
                     if (!radar) continue;
+                    // A convoy's hunter clears the convoy's way and leaves every other radar on the map alone.
+                    if (convoyed != null && Mathf.Min(fromCentre, (up - convoyed.GlobalPosition()).magnitude) > Mathf.Max(20000f, u.GetMaxRange() + 5000f)) continue;
                     weight = aa ? 10f : 3f;
                     // Radars covering the way to the mission point first.
                     weight *= Mathf.Lerp(1.5f, 0.5f, Mathf.Clamp01(fromCentre / (radius * 3f)));
@@ -132,7 +154,7 @@ internal static class GroundWar
                     weight *= Mathf.Lerp(1.5f, 0.5f, fromCentre / (radius * 1.5f));
                     break;
                 default: // strike
-                    if (fromCentre > radius * 1.5f && !(aa && range < 15000f)) continue;
+                    if (fromCentre > radius * (vital ? ConvoyShare : 1.5f) && (vital || !(aa && range < 15000f))) continue; // a convoy goes for its objective and nothing else
                     weight = u is Ship ? 3f : u is Building ? 2f : u is GroundVehicle && u.speed > 3f ? 1.5f : 1f; // ships, buildings, convoys
                     if (u == enc.MissionUnit) weight *= 2f; // the flagship of a fleet strike
                     weight *= 1f + Mathf.Sqrt(Mathf.Max(u.definition?.value ?? 0f, 0f)) * 0.05f;
@@ -143,6 +165,7 @@ internal static class GroundWar
             foreach (var st in stations)
             {
                 if (st == null || st.Cargo || st.Ammo <= 0 || st.WeaponInfo == null || st.WeaponInfo.nuclear) continue;
+                if (vital && st.WeaponInfo.energy) continue; // its laser aims itself, at missiles
                 var ot = CombatAI.AnalyzeTarget(st, a, info, out _, 0f, range, 100f);
                 if (ot.opportunity <= 0f) continue;
                 // Under a SAM umbrella this weapon cannot outrange: leave it until the radar hunters have done their
@@ -169,8 +192,14 @@ internal static class GroundWar
                 }
             }
         }
-        if (bestUnit == null) return false;
+        if (bestUnit == null)
+        {
+            if (!vital) return false;
+            result = new CombatAI.TargetSearchResults(null, null, 0f, stock.outOfAmmo, false); // on to the objective, never after an aircraft
+            return true;
+        }
         result = new CombatAI.TargetSearchResults(bestUnit, bestStation, Mathf.Max(bestOpp, 0.05f), stock.outOfAmmo, false);
+        PickedAt[a] = Time.time;
         if (!LastTarget.TryGetValue(a, out var last) || last != bestUnit)
         {
             LastTarget[a] = bestUnit;
@@ -210,7 +239,7 @@ internal static class GroundWar
         var enc = Encounters.EncounterOf(a);
         if (enc == null || enc.Ended || enc.Mission == AceMission.Hunt || !Plugin.GroundAttack.Value) return false;
         var role = Roles.Of(a);
-        if (!Roles.IsAttacker(role) || Encounters.IsEgressing(a)) return false;
+        if (!Roles.IsAttacker(role) || Encounters.IsEgressing(a) || Convoy.IsVital(a)) return false; // (a convoy's aircraft stays high)
         float reach = 0f;
         if (a.weaponStations != null)
             foreach (var s in a.weaponStations)
@@ -286,6 +315,11 @@ internal static class GroundWar
     }
 
     private static readonly Dictionary<Aircraft, Unit> LastTarget = new();
+    private static readonly Dictionary<Aircraft, float> PickedAt = new();
+
+    /// <summary>The attacker has something to attack: picked in the last few seconds, and still standing.</summary>
+    internal static bool HasTarget(Aircraft a) =>
+        a != null && PickedAt.TryGetValue(a, out float at) && Time.time - at < 12f && LastTarget.TryGetValue(a, out var t) && t != null && !t.disabled;
 
     /// <summary>What the flight's attackers are going for right now (KillWatch).</summary>
     internal static IEnumerable<Unit> Targets(ActiveEncounter enc) =>
@@ -296,6 +330,7 @@ internal static class GroundWar
     internal static void Reset()
     {
         LastTarget.Clear();
+        PickedAt.Clear();
         ContactCache.Clear();
         StandOffAmmo.Clear();
         Cranks.Clear();
@@ -470,7 +505,7 @@ internal static class GroundWar
         foreach (var s in a.weaponStations)
         {
             var info = s?.WeaponInfo;
-            if (info == null || s.Cargo || s.Ammo <= 0 || info.nuclear) continue;
+            if (info == null || s.Cargo || s.Ammo <= 0 || info.nuclear || info.energy) continue;
             if (info.gun && role == AceRole.Cas && s.Ammo > s.FullAmmo * 0.1f && info.effectiveness.antiSurface >= 0.2f) return true;
             if (!info.gun && Roles.Serves(info, role)) return true;
         }

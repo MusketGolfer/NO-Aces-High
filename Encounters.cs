@@ -16,6 +16,9 @@ internal sealed class AceMember
     public string PilotName;
     public bool Lead;
     public AceRole Role;
+    /// <summary>The squadron is there for this aircraft: lose it and the squadron is beaten (Convoy).</summary>
+    public bool Vital;
+    public ConvoyPost Post;
     public bool Alive = true;
 }
 
@@ -469,6 +472,7 @@ internal static class Encounters
         PostStall.Reset();
         Roles.Reset();
         GroundWar.Reset();
+        Convoy.Reset();
         IntroDirector.Reset();
         Music.Reset();
         AceAircraft.Clear();
@@ -703,6 +707,15 @@ internal static class Encounters
             any = true;
             PruneLost(e);
             if (e.AliveCount == 0) { End(e, "defeated"); continue; }
+            // A convoy is decided by its vital aircraft: shot down, or done and on its way home. The rest leave with it.
+            if (Convoy.Over(e, out bool beaten))
+            {
+                End(e, beaten ? "defeated" : "withdraw");
+                StartEgress(e);
+                continue;
+            }
+            Convoy.Serve(e);
+            if (Convoy.NothingLeft(e)) { RetreatMember(Convoy.VitalAircraft(e), null, "nothing left to bomb in the target area"); continue; }
             if (Retreated.Count > 0 && e.PendingSpawns.Count == 0 && e.Members.All(m => !m.Alive || m.Aircraft == null || !AceAircraft.Contains(m.Aircraft)))
             {
                 End(e, "withdraw");
@@ -1259,7 +1272,9 @@ internal static class Encounters
 
         if (enc.AliveCount == 0) return; // the 'defeated' line covers it on the next tick
         var speaker = enc.Members.FirstOrDefault(m => m.Alive);
-        if (member.Lead)
+        if (member.Vital)
+            Chatter.Say(enc, "vitalDown", speaker, 0.3f, member.Callsign);
+        else if (member.Lead)
             Chatter.Say(enc, "leadDown", speaker, 0.5f);
         else
             Chatter.Say(enc, "wingmanDown", speaker, 0.5f, member.Callsign);
@@ -1330,6 +1345,8 @@ internal static class Encounters
         // On a ground mission, nothing to shoot at yet is no reason to go home: an attacker with weapons left that
         // is not yet over the target area flies on to it, and an escort stays with attackers still working.
         var enc = EncounterOf(aircraft);
+        // Nobody in a convoy goes home before the aircraft they are there for.
+        if (!lowFuel && enc is { Ended: false } && AceAircraft.Contains(aircraft) && Convoy.VitalAircraft(enc) != null) return true;
         if (!lowFuel && enc is { Ended: false } && enc.Mission != AceMission.Hunt && AceAircraft.Contains(aircraft))
         {
             var role = Roles.Of(aircraft);
@@ -1390,6 +1407,7 @@ internal static class Encounters
             AceAircraft.Remove(m.Aircraft); // no longer hunts the player
             group.Order.Add(m.Aircraft);
             Egressing[m.Aircraft] = new EgressInfo { Group = group, Start = Time.time, Callsign = m.Callsign };
+            if (Convoy.VitalOf(enc) != null) Retreated.Add(m.Aircraft); // still jamming, powered and shooting back on the way out
         }
         Plugin.Log.LogInfo($"{survivors.Count} ace(s) of {enc.SquadronName} egressing; forming on {survivors[0].Callsign}.");
     }
@@ -1457,7 +1475,7 @@ internal static class Encounters
         enc.Ended = true;
         if (enc.Supporting == null && enc.TargetHQ != null) CooldownUntil[enc.TargetHQ] = Time.time + Plugin.Cooldown.Value;
         if (announce)
-            Chatter.Say(enc, reason, reason == "withdraw" ? enc.Members.FirstOrDefault(m => m.Alive) : null, 1f, closes: true);
+            Chatter.Say(enc, reason, reason == "withdraw" ? enc.Members.FirstOrDefault(m => m.Alive) : null, 1f, closes: true, beaten: reason == "defeated");
         // (An ace on its way out still knows whose flight it was: another squadron may be up by then.)
         foreach (var m in enc.Members) AceAircraft.Remove(m.Aircraft);
         Plugin.Log.LogInfo($"Encounter with {enc.SquadronName} ended: {reason}.");

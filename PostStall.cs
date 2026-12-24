@@ -390,7 +390,7 @@ internal static class PostStall
         // A radar missile still well out: put it on the beam first (its Doppler return is weakest there) and get
         // down into the clutter, with the jammer on it; the break follows if it is still coming.
         if (impact > 2.2f + breakEarly - lateBy && impact <= 10f && Plugin.BeamRadarMissiles.Value && tier >= 2 && a.radarAlt > 600f
-            && IsRadarGuided(missile) && !Notched.Contains(missile))
+            && IsRadarGuided(missile) && !Notched.Contains(missile) && !Convoy.IsVital(a)) // (a convoy's aircraft keeps its height for its laser)
         {
             if (Active.TryGetValue(a, out var busy) && busy.Defensive && busy.Phase < Recover) return false;
             Notched.Add(missile);
@@ -518,7 +518,8 @@ internal static class PostStall
         // Attackers are there for the ground, and an escort only fights once someone goes for the attackers.
         var role = Roles.Of(a);
         if (Roles.IsAttacker(role)) return false;
-        if (role == AceRole.Escort && Encounters.EncounterOf(a) is { Ended: false, Mission: not AceMission.Hunt } ge && GroundWar.ThreatToAttackers(ge) == null) return false;
+        if (role == AceRole.Escort && Encounters.EncounterOf(a) is { Ended: false, Mission: not AceMission.Hunt } ge &&
+            (Convoy.VitalAircraft(ge) != null ? Convoy.ThreatFor(ge, a) : GroundWar.ThreatToAttackers(ge)) == null) return false;
         // Never spend energy on a showpiece with a missile in the air at it.
         var warning = a.GetMissileWarningSystem();
         if (warning != null && warning.IsWarning()) return false;
