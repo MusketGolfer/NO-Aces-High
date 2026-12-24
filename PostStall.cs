@@ -148,6 +148,7 @@ internal static class PostStall
     {
         Active.Clear();
         FormationFlying.Reset();
+        EntryHeights.Reset();
         NextCheck.Clear();
         Cooldown.Clear();
         LastEnd.Clear();
@@ -187,11 +188,15 @@ internal static class PostStall
         if (FlightTest.Override(a)) return;
         if (Helos.Is(a)) return; // helicopters fly their own AI: no jet manoeuvres, formation flying or pull-ups
         if (FormationFlying.Deconflict(a)) { Breakups.Trail(a, "avoid"); return; } // never fly into a squadmate, whatever else is going on
+        // (Close to the ground and heading for it: the pull-up below comes before any formation or show.)
+        bool rushed = a.radarAlt < 1500f && Encounters.IsAce(a) && Plugin.PostStall.Value && AceFlight.GroundRush(a, out _);
+        if (!rushed) {
         if (Entrances.Fly(a)) return;              // an intro entrance: the move for the camera
         if (Plugin.HoldFormation.Value && FormationFlying.Fly(a)) return;
         if (FormationFlying.Split(a)) { Breakups.Trail(a, "split"); return; }
         if (Plugin.HoldFormation.Value && FormationFlying.FlyLead(a)) return;
         if (Plugin.HoldFormation.Value) FormationFlying.LimitLead(a);
+        }
         Breakups.Trail(a, Active.TryGetValue(a, out var tr) ? tr.Kind.ToString() : "AI");
         try { TryRiposte(a); } catch (Exception ex) { Plugin.Log.LogWarning("Riposte check failed: " + ex.Message); }
         try
@@ -250,7 +255,7 @@ internal static class PostStall
     private static void TryRiposte(Aircraft a)
     {
         if (a == null || a.disabled || !Encounters.TryGetAce(a, out int tier, out _) || tier <= 1) return;
-        if (Encounters.InFormationSlot(a) || IntroGate.Holding || IntroDirector.Playing && IntroDirector.CameraCut) return;
+        if (Encounters.InFormationSlot(a) || IntroGate.HoldingFor(a) || IntroDirector.Playing && IntroDirector.CameraCut) return;
         if (Active.TryGetValue(a, out var run) && run.Kind == Manoeuvre.Hunt && run.Phase == 0) return;
         float now = Time.time;
         if (NextRiposte.TryGetValue(a, out var next) && now < next) return;

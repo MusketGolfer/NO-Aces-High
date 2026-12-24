@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.6.0
+
+- **Up to 20 squadrons a mission, counted per side.** `MaxEncountersPerMission` used to be one count for the whole
+  mission with a ceiling of 3. It now goes to 20, and each side has its own count and its own waiting times. The default
+  is 4 (it was 1). A value you already have saved is kept.
+- **Several squadrons at once.** The new `SquadronsAtOnce` setting is how many each side may have in the air: 2 by
+  default, up to 6. They still launch one at a time, from different directions, and each gets its own introduction,
+  held until the one before it is over. A squadron already fighting you keeps fighting while the next is introduced, and
+  there is no camera cut while an enemy ace is within 20 km. The health bars and gauge follow the nearest squadron and
+  say how many more are up; music stays with one squadron and passes to the next. Friendly support counts for its side.
+- **Entry altitudes.** Squadrons can come in low over the terrain, where hills, the horizon and ground clutter work
+  against radar, at a middling height as before, or high, at 7 to 9.5 km. The new `EntryAltitude` setting picks one or
+  mixes them (the default), and a squadron can ask for its own with `"altitude"` in its `squadron.json`.
+- **Entrances that respect the ground.** Low flights follow the terrain ahead of them, and their entrance moves only go
+  up: bomb burst and peel-off climb away, and the mirror, which needs height, becomes a vertical climb.
+- **An on/off button for one mission**, at the top of the F1 page and of the Aces menu's settings. Set it in flight or in
+  the menus before you start. It stops new squadrons, friendly support included, and goes back to normal after the
+  mission. If some are already up, a second button sends them home.
+- Difficulty presets set the new limits: Rookie 1 squadron at a time, Veteran 1, Ace 2, Nightmare 3.
+
 ## 1.5.1
 
 - **Works with Nuclear Option 0.35.** Loadouts, ace flying, breakups, music, cameras and the ground war follow the

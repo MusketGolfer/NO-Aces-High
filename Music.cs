@@ -96,6 +96,9 @@ internal static class Music
 
     internal static ActiveEncounter Current => _enc;
 
+    /// <summary>A squadron has the music. A second one coming in does not take it over; it gets it when the first is done.</summary>
+    internal static bool Busy => _enc is { Ended: false };
+
     /// <summary>The intro may start: no intro music, it has played out, the gate is off, or it has waited long enough.</summary>
     internal static bool IntroGateOpen
     {
@@ -109,14 +112,16 @@ internal static class Music
     }
 
     /// <summary>The encounter has been called in for this side.</summary>
-    internal static void Begin(ActiveEncounter enc)
+    internal static void Begin(ActiveEncounter enc, bool joining = false)
     {
+        if (enc != null) enc.MusicTried = true;
         if (!Plugin.MusicEnabled.Value || enc == null || AudioCapture.Requested) return; // trailer recording: no music
         Stop(fade: 1f);
         _enc = enc;
         _state = State.Loading;
         _gateStart = Clock.Now;
         _introStarted = false;
+        _joining = joining;
         Clips.Clear();
         Plugin.Instance.StartCoroutine(LoadAll(enc));
     }
@@ -159,15 +164,15 @@ internal static class Music
             ? "Music: no ace music found (see 8. Music)."
             : "Music: " + string.Join(", ", Clips.Select(c => $"{c.Key}={c.Value.Name} ({c.Value.Length:0} s)")));
 
-        if (Clips.TryGetValue("intro", out var intro)) PlayOnce(intro, State.Intro, fadeIn: 0.5f);
-        else if (!IntroDirector.Active) PlayLoop();
+        if (Clips.TryGetValue("intro", out var intro) && !_joining) PlayOnce(intro, State.Intro, fadeIn: 0.5f);
+        else if (!IntroDirector.Pending(enc)) PlayLoop();
         else _state = State.Intro; // nothing to play yet; the cutscene or loop takes over
     }
 
     /// <summary>The intro (cinematic or title card) has started.</summary>
     internal static void OnIntroStart()
     {
-        if (_enc == null || _introStarted) return;
+        if (_enc == null || _introStarted || IntroDirector.Encounter != _enc) return; // (another squadron's intro leaves it alone)
         _introStarted = true;
         if (_state == State.Cutscene) return; // already rolling straight on from the intro section (see Tick)
         if (Clips.TryGetValue("cutscene", out var clip)) PlayOnce(clip, State.Cutscene, fadeIn: 0.3f);
@@ -230,9 +235,29 @@ internal static class Music
         }
     }
 
+    private static bool _joining; // took over mid-fight from another squadron: straight to the loop
+
+    /// <summary>Mission over.</summary>
+    internal static void Reset()
+    {
+        Stop();
+        _joining = false;
+    }
+
+    /// <summary>The squadron with the music is done and its last track has played out: the next one still up gets it.</summary>
+    private static void HandOn()
+    {
+        if (!Plugin.MusicEnabled.Value || Session.LocalAircraft == null) return;
+        var next = Encounters.AllAgainst(Session.LocalHQ).FirstOrDefault(e => e.Announced && !e.MusicTried && !IntroDirector.Pending(e) && e.PendingSpawns.Count == 0);
+        if (next == null) return;
+        Begin(next, joining: true);
+        Plugin.Log.LogInfo($"Music: over to {next.SquadronName}.");
+    }
+
     internal static void Tick()
     {
-        if (_state == State.Idle || _state == State.Loading) return;
+        if (_state == State.Idle) { HandOn(); return; }
+        if (_state == State.Loading) return;
         KeepInSection();
         if (_state == State.Outro)
         {

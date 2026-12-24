@@ -109,6 +109,8 @@ internal sealed class IntroPlan
         if (kind == IntroShots.Mirror && enc.AliveCount != 2) kind = enc.AliveCount >= 3 ? IntroShots.BombBurst : IntroShots.Lead;
         // ...and a fighter's: a bomber (or anything over about 26 m across) is too big and rolls too slowly to corkscrew 25 m from its wingman.
         if (kind == IntroShots.Mirror && enc.Members.Any(m => m.Aircraft != null && (Roles.CannotHunt(m.Aircraft.definition) || m.Aircraft.maxRadius > 13f))) kind = IntroShots.PeelOff;
+        // ...and needs height: the pair sinks through the corkscrew.
+        if (kind == IntroShots.Mirror && enc.Members.Any(m => m.Alive && m.Aircraft != null && EntryHeights.Room(m.Aircraft) < Entrances.LowRoom)) kind = IntroShots.Vertical;
         // Entrances are flown by jets; helicopters keep to the camera-only lists.
         if (Entrances.IsEntrance(kind) && enc.Members.Any(m => m.Aircraft != null && Helos.Is(m.Aircraft))) kind = IntroShots.Classic;
         plan.Shots = kind;
@@ -553,6 +555,8 @@ internal static class ShotCamera
         // Never put the camera underground.
         float groundY = lead.transform.position.y - Mathf.Max(0f, lead.radarAlt);
         if (cam.y < groundY + 40f) cam.y = groundY + 40f;
+        // (The hill it stands behind may be higher than the ground under the lead.)
+        if (lead.radarAlt < 1500f && TerrainTactics.GroundY(cam) is var under && !float.IsNaN(under) && cam.y < under + 15f) cam.y = under + 15f;
 
         frame = new Frame { Position = cam, LookAt = look, Up = camUp, Fov = fov };
         return true;

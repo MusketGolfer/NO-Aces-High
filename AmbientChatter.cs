@@ -22,7 +22,7 @@ internal static class AmbientChatter
     internal static void Tick(ActiveEncounter enc, Aircraft target)
     {
         if (!Plugin.ChatterEnabled.Value || enc == null || enc.Ended) return;
-        if (IntroDirector.Active || IntroGate.Holding) return;
+        if (IntroDirector.Playing || IntroDirector.Pending(enc)) return;
         float now = Time.time;
         float min = Mathf.Max(5f, Plugin.ChatterMinSeconds.Value), max = Mathf.Max(min, Plugin.ChatterMaxSeconds.Value);
         if (!Next.TryGetValue(enc, out float next))

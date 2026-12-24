@@ -54,12 +54,17 @@ internal static class FormationFlying
         to.y = 0f;
         if (to.sqrMagnitude < 1f) return false;
         float climb = Mathf.Clamp((plan.alt - a.transform.position.y) * 0.08f, -15f, 15f);
-        if (a.radarAlt < 600f) climb = Mathf.Max(climb, 10f);
+        // A low flight goes over the terrain instead: up in time for the ground ahead, gently down behind it.
+        bool low = Encounters.EncounterOf(a) is { Altitude: EntryAltitude.Low };
+        if (low) climb = EntryHeights.ClimbNeeded(a, out _);
+        else if (a.radarAlt < 600f) climb = Mathf.Max(climb, 10f);
         Vector3 want = to.normalized * plan.speed + Vector3.up * climb;
         float cruise = a.GetAircraftParameters()?.cruiseThrottle ?? 0.85f;
-        Steer(a, want, cruise * 0.9f, 0f, 30f, 0f);
+        // Climbing over a ridge takes power; the wingmen have the same hill in front of them.
+        float most = Mathf.Lerp(cruise * 0.9f, 1f, low ? Mathf.InverseLerp(10f, 50f, climb) : 0f);
+        Steer(a, want, most, 0f, 30f, 0f);
         var inputs = a.GetInputs();
-        if (inputs.throttle > cruise * 0.9f) inputs.throttle = cruise * 0.9f;
+        if (inputs.throttle > most) inputs.throttle = most;
         return true;
     }
 
@@ -107,9 +112,9 @@ internal static class FormationFlying
         Aircraft worst = null;
         float worstTime = float.MaxValue;
         Vector3 worstRel = Vector3.zero;
-        foreach (var other in Encounters.SquadAircraft(a))
+        foreach (var other in Encounters.SideAces(a)) // its own squadron and any other of its side
         {
-            if (other == null || other == a || other.disabled || other.rb == null) continue;
+            if (other == a || other.rb == null) continue;
             Vector3 rel = other.transform.position - a.transform.position;
             float d = rel.magnitude;
             if (d > 150f || d < 0.1f) continue;
@@ -152,7 +157,7 @@ internal static class FormationFlying
         Vector3 error = slot - a.GlobalPosition();
         float dist = error.magnitude;
         bool holding = Holding.Contains(a);
-        if (dist > (holding ? ReleaseBeyond : TakeOverWithin) || leader.gForce > 3.5f || a.radarAlt < 300f)
+        if (dist > (holding ? ReleaseBeyond : TakeOverWithin) || leader.gForce > 3.5f || a.radarAlt < (Encounters.EncounterOf(a) is { Altitude: EntryAltitude.Low } ? 60f : 300f))
         {
             Holding.Remove(a);
             return false;
@@ -201,6 +206,14 @@ internal static class FormationFlying
         Vector3 vel = a.rb.velocity;
         float speed = Mathf.Max(vel.magnitude, 30f);
         Vector3 velDir = vel.sqrMagnitude > 1f ? vel.normalized : fwd;
+        // Near the ground nothing flown here goes lower than the ground ahead allows (half the entry height at least:
+        // a wingman's slot, a split or a swerve may ask for less than the lead has).
+        if (a.radarAlt < 1500f)
+        {
+            float needed = EntryHeights.ClimbNeeded(a, out float room);
+            if (room < EntryHeights.OverSea) want.y = Mathf.Max(want.y, needed);
+            else if (needed > 0f) want.y = Mathf.Max(want.y, needed * 0.7f);
+        }
 
         // Bank-to-turn, like a pilot: the acceleration wanted (close the velocity error in about 2 s, at most
         // 3 g), plus 1 g against gravity, is the lift wanted. Roll the lift vector onto it, pull at the rate that

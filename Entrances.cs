@@ -11,7 +11,10 @@ namespace NOAcesHigh;
 /// - PeelOff: one jet after another (the lead first, 0.7 s apart) rolls away and down out of the formation.
 /// - Vertical: the flight pulls up into a near-vertical climb together, then bursts apart at the top.
 /// Each move is flown from the intro's own clock (IntroDirector) through the formation steering law; when it is over
-/// the wingmen rejoin their slots the usual way. Skipped for a jet below 800 m, and never for helicopters.
+/// the wingmen rejoin their slots the usual way. Never for helicopters. With less than
+/// LowRoom between the flight and the ground ahead the moves only ever go up (BombBurst and PeelOff climb out instead of
+/// spreading level or diving), and the mirror, which sinks, is not flown at all; a jet the ground is rushing up at drops
+/// its part and pulls up.
 /// </summary>
 internal static class Entrances
 {
@@ -29,6 +32,8 @@ internal static class Entrances
 
     private static ActiveEncounter _for;
     private static float _forStart;
+    private static bool _low;                          // the flight has the ground close under it: upward moves only
+    internal const float LowRoom = 1200f;              // m to the ground ahead below which the low versions are flown
     private static Vector3 _fwd;                       // the flight's heading when the move began
     private static readonly Dictionary<Aircraft, int> Slot = new();
 
@@ -48,7 +53,9 @@ internal static class Entrances
         var (start, end) = Window(plan.Shots);
         float t = IntroDirector.Clock;
         if (t < start || t > end) return false;
-        if (a.radarAlt < 800f) return false;
+        // Survival before show: too near the ground, or heading for it, and the jet leaves the move.
+        if (a.radarAlt < 70f || AceFlight.GroundRush(a, out _)) return false;
+        if (plan.Shots == IntroShots.Mirror && a.radarAlt < 800f) return false;
 
         if (_for != enc || _forStart != start)
         {
@@ -57,11 +64,13 @@ internal static class Entrances
             _forStart = start;
             var lead = enc.LeadMember?.Aircraft ?? a;
             _fwd = Formations.FlatForward(lead, lead.transform.forward);
+            // Every jet's room counts: one of them may have the hill in front of it.
+            _low = enc.Members.Any(m => m.Alive && m.Aircraft != null && EntryHeights.Room(m.Aircraft) < LowRoom);
             Slot.Clear();
             int i = 0;
             foreach (var m in enc.Members.Where(m => m.Alive && m.Aircraft != null).OrderByDescending(m => m.Lead))
                 Slot[m.Aircraft] = i++;
-            Plugin.Log.LogInfo($"Entrance: {plan.Shots} for {enc.SquadronName} ({Slot.Count} jets, {Slot.Keys.Max(k => k.maxRadius):0.0} m radius).");
+            Plugin.Log.LogInfo($"Entrance: {plan.Shots} for {enc.SquadronName} ({Slot.Count} jets, {Slot.Keys.Max(k => k.maxRadius):0.0} m radius){(_low ? $", low version ({a.radarAlt:0} m up)" : "")}.");
         }
         if (!Slot.TryGetValue(a, out int slot)) return false;
         int n = Mathf.Max(1, Slot.Count);
@@ -79,17 +88,18 @@ internal static class Entrances
                 {
                     int ring = (slot + 1) / 2;
                     float side = slot % 2 == 1 ? 1f : -1f;
-                    dir = Tilt(_fwd, right, side * (30f + 22f * (ring - 1)), 22f - 14f * (ring - 1));
+                    dir = _low ? Tilt(_fwd, right, side * Mathf.Min(24f + 14f * (ring - 1), 80f), Mathf.Max(38f - 7f * (ring - 1), 16f))
+                               : Tilt(_fwd, right, side * (30f + 22f * (ring - 1)), 22f - 14f * (ring - 1));
                 }
-                FormationFlying.SteerTo(a, dir * speed, 1f, 85f);
+                FormationFlying.SteerTo(a, dir * speed, 1f, _low ? 60f : 85f);
                 return true;
             }
             case IntroShots.PeelOff:
             {
                 float at = slot * 0.7f;
                 if (k < at) return false; // still in formation: the usual slot keeping flies it
-                dir = Tilt(_fwd, right, -75f, -14f);
-                FormationFlying.SteerTo(a, dir * speed, 1f, 80f);
+                dir = _low ? Tilt(_fwd, right, -65f, 24f) : Tilt(_fwd, right, -75f, -14f);
+                FormationFlying.SteerTo(a, dir * speed, 1f, _low ? 60f : 80f);
                 return true;
             }
             case IntroShots.Mirror:

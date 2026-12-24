@@ -27,8 +27,8 @@ internal static class SettingsMenu
         // 0
         "Overview", "Enabled",
         // 1. Encounters
-        "MaxEncountersPerMission", "ThreatToUnlock", "RollChance", "SecondsBetweenRolls", "CooldownSeconds", "ThreatPerBaseLost",
-        "HandmadeSquadronChance", "MaxAcesPerSquadron", "SpawnDistanceKm", "VectorUntilKm", "Multiplayer", "AcesInPvp",
+        "MaxEncountersPerMission", "SquadronsAtOnce", "ThreatToUnlock", "RollChance", "SecondsBetweenRolls", "CooldownSeconds", "ThreatPerBaseLost",
+        "HandmadeSquadronChance", "MaxAcesPerSquadron", "SpawnDistanceKm", "EntryAltitude", "VectorUntilKm", "Multiplayer", "AcesInPvp",
         // 2. Difficulty
         "MaxTier", "AceSkillMultiplier", "HuntMode", "FullAggression", "PostStallManeuvers", "PostStallMinTier", "AceFlareMultiplier",
         "MissileRangeShare", "EnergyFloor", "WingmanBracket", "LiftLimiter", "Tier2GLimit", "Tier3GLimit", "Tier3AoALimit", "PostStallMaxG",
@@ -64,8 +64,43 @@ internal static class SettingsMenu
     internal static ConfigEntry<bool> AcesInPvp;
     internal static ConfigEntry<int> MaxAcesPerSquadron;
 
-    /// <summary>No aces for the rest of this mission (reset when the mission changes).</summary>
+    /// <summary>No new aces this mission. Set in flight or beforehand in the menus; clears itself when you leave a mission.</summary>
     internal static bool SkipThisMission;
+    private static bool _wasInMission;
+
+    private static bool InAnyMission => GameManager.gameState is GameState.SinglePlayer or GameState.Multiplayer;
+
+    internal static void TickMissionSwitch()
+    {
+        bool now = InAnyMission;
+        if (_wasInMission && !now && SkipThisMission)
+        {
+            SkipThisMission = false;
+            Plugin.Log.LogInfo("Mission over: aces are allowed again.");
+        }
+        _wasInMission = now;
+    }
+
+    /// <summary>The switch at the top of the F1 page and of the Aces menu's settings: no aces for one mission.</summary>
+    internal static void DrawMissionSwitch()
+    {
+        if (InAnyMission && !Session.Authoritative)
+        {
+            GUILayout.Label("Ace squadrons this mission: up to the host.", Rich);
+            return;
+        }
+        string which = InAnyMission ? "this mission" : "the next mission";
+        var keep = GUI.backgroundColor;
+        GUI.backgroundColor = SkipThisMission ? new Color(1f, 0.45f, 0.35f) : new Color(0.45f, 0.9f, 0.5f);
+        if (GUILayout.Button(SkipThisMission ? $"Aces are OFF for {which}  -  click to turn them back on" : $"Aces are ON for {which}  -  click to turn them off", GUILayout.Height(32)))
+        {
+            SkipThisMission = !SkipThisMission;
+            Plugin.Log.LogInfo($"Aces turned {(SkipThisMission ? "off" : "on")} for {which}.");
+        }
+        GUI.backgroundColor = keep;
+        if (SkipThisMission && Encounters.HasActive && GUILayout.Button("Send the squadrons already up home")) Encounters.EndAll(false);
+        GUILayout.Label("<size=11>For one mission only; it goes back to normal after it. To turn aces off for good, untick Enabled.</size>", Rich);
+    }
 
     internal static void Bind(ConfigFile config)
     {
@@ -134,28 +169,28 @@ internal static class SettingsMenu
             ["MaxTier"] = 1, ["AceSkillMultiplier"] = 0.7f, ["HuntMode"] = false, ["FullAggression"] = false, ["PostStallManeuvers"] = false,
             ["PostStallMinTier"] = 3, ["AceFlareMultiplier"] = 1.5f, ["MissileRangeShare"] = 0.5f, ["LiftLimiter"] = false, ["CounterMissiles"] = false,
             ["BeamRadarMissiles"] = false, ["AlwaysJam"] = false, ["GoDark"] = false, ["ParthianShots"] = false, ["UnlimitedPower"] = false,
-            ["RollChance"] = 0.25f, ["MaxEncountersPerMission"] = 1,
+            ["RollChance"] = 0.25f, ["MaxEncountersPerMission"] = 1, ["SquadronsAtOnce"] = 1,
         },
         [DifficultyPreset.Veteran] = new()
         {
             ["MaxTier"] = 2, ["AceSkillMultiplier"] = 0.85f, ["HuntMode"] = true, ["FullAggression"] = true, ["PostStallManeuvers"] = true,
             ["PostStallMinTier"] = 3, ["AceFlareMultiplier"] = 2.5f, ["MissileRangeShare"] = 0.6f, ["LiftLimiter"] = true, ["CounterMissiles"] = false,
             ["BeamRadarMissiles"] = true, ["AlwaysJam"] = true, ["GoDark"] = true, ["ParthianShots"] = false, ["UnlimitedPower"] = true,
-            ["RollChance"] = 0.3f, ["MaxEncountersPerMission"] = 1,
+            ["RollChance"] = 0.3f, ["MaxEncountersPerMission"] = 3, ["SquadronsAtOnce"] = 1,
         },
         [DifficultyPreset.Ace] = new() // the defaults
         {
             ["MaxTier"] = 3, ["AceSkillMultiplier"] = 1f, ["HuntMode"] = true, ["FullAggression"] = true, ["PostStallManeuvers"] = true,
             ["PostStallMinTier"] = 3, ["AceFlareMultiplier"] = 4f, ["MissileRangeShare"] = 0.6f, ["LiftLimiter"] = true, ["CounterMissiles"] = true,
             ["BeamRadarMissiles"] = true, ["AlwaysJam"] = true, ["GoDark"] = true, ["ParthianShots"] = true, ["UnlimitedPower"] = true,
-            ["RollChance"] = 0.35f, ["MaxEncountersPerMission"] = 1,
+            ["RollChance"] = 0.35f, ["MaxEncountersPerMission"] = 4, ["SquadronsAtOnce"] = 2,
         },
         [DifficultyPreset.Nightmare] = new()
         {
             ["MaxTier"] = 3, ["AceSkillMultiplier"] = 1.5f, ["HuntMode"] = true, ["FullAggression"] = true, ["PostStallManeuvers"] = true,
             ["PostStallMinTier"] = 2, ["AceFlareMultiplier"] = 6f, ["MissileRangeShare"] = 0.75f, ["LiftLimiter"] = true, ["CounterMissiles"] = true,
             ["BeamRadarMissiles"] = true, ["AlwaysJam"] = true, ["GoDark"] = true, ["ParthianShots"] = true, ["UnlimitedPower"] = true,
-            ["RollChance"] = 0.5f, ["MaxEncountersPerMission"] = 2,
+            ["RollChance"] = 0.5f, ["MaxEncountersPerMission"] = 8, ["SquadronsAtOnce"] = 3,
         },
     };
 
@@ -164,7 +199,7 @@ internal static class SettingsMenu
         [DifficultyPreset.Rookie] = "Tier 1 only, stock-like flying, no tricks.",
         [DifficultyPreset.Veteran] = "Up to tier 2, the hunt and jammers, no post-stall aces.",
         [DifficultyPreset.Ace] = "The intended experience (the defaults).",
-        [DifficultyPreset.Nightmare] = "Sharper, braver, post-stall from tier 2, two squadrons a mission.",
+        [DifficultyPreset.Nightmare] = "Sharper, braver, post-stall from tier 2, up to three squadrons on you at once.",
     };
 
     private static ConfigEntryBase Find(string key) => _config?.FirstOrDefault(p => p.Key.Key == key).Value;
@@ -227,6 +262,8 @@ internal static class SettingsMenu
     private static void DrawOverview(ConfigEntryBase _)
     {
         GUILayout.BeginVertical();
+        DrawMissionSwitch();
+        GUILayout.Space(6);
 
         // Your record, the squadrons and your rivals live in the Aces menu (main menu, ACES); a summary here.
         var r = Stats.Current;
@@ -243,11 +280,6 @@ internal static class SettingsMenu
         if (_showProfiles) DrawProfiles();
 
         GUILayout.Space(6);
-        if (Session.Authoritative && Session.InMission || SkipThisMission)
-        {
-            string label = SkipThisMission ? "Aces are off for this mission (click to allow them again)" : "No aces for the rest of this mission";
-            if (GUILayout.Button(label)) SkipThisMission = !SkipThisMission;
-        }
         if (Patches.Failed.Count > 0)
             GUILayout.Label($"<color=#FFB040>Some features are off: the game has changed since this version ({string.Join(", ", Patches.Failed)}). Look for an update.</color>", Rich);
         if (!string.IsNullOrEmpty(_message)) GUILayout.Label(_message);

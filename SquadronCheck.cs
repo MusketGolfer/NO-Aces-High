@@ -20,7 +20,7 @@ internal static class SquadronCheck
     private static readonly string[] TopLevel =
     {
         "squadron", "faction", "title", "emblem", "emblemFps", "color", "introStyle", "introShots", "naming", "unit",
-        "designation", "emblemShape", "formation", "tier", "aircraft", "livery", "loadout", "members", "lines", "music", "voice", "mission", "liveryStyle", "wingmen",
+        "designation", "emblemShape", "formation", "tier", "aircraft", "livery", "loadout", "members", "lines", "music", "voice", "mission", "liveryStyle", "wingmen", "altitude",
     };
     private static readonly string[] MemberKeys = { "callsign", "name", "lead", "skill", "aircraft", "loadout", "livery", "role" };
 
@@ -46,6 +46,7 @@ internal static class SquadronCheck
         CheckEnum<IntroShots>(p, "introShots", def.IntroShots);
         CheckEnum<EmblemShape>(p, "emblemShape", def.EmblemShape);
         CheckEnum<FormationKind>(p, "formation", def.Formation);
+        CheckEnum<EntryAltitude>(p, "altitude", def.Altitude);
         foreach (var entry in Variants.Entries(def.Mission))
             if (!Variants.IsRandom(entry) && !Roles.TryParseMission(entry, out _))
                 p.Add($"\"mission\": \"{entry}\" is not a mission; use \"hunt\", \"cas\", \"strike\" or \"random\".");

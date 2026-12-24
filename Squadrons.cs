@@ -49,6 +49,8 @@ internal sealed class SquadronDef
     [JsonProperty("emblemShape")] public string EmblemShape;
     /// <summary>echelonright, echelonleft, vic, fingerfour, lineabreast, trail, diamond, box.</summary>
     [JsonProperty("formation")] public string Formation;
+    /// <summary>How they come in: low, medium, high, random, or a list to pick from (unset: the EntryAltitude setting).</summary>
+    [JsonProperty("altitude")] public string Altitude;
     [JsonProperty("tier")] public int? Tier;
     /// <summary>hunt, cas, strike, random, or a comma-separated list to pick from (unset: rolled; see AttackMissionChance).</summary>
     [JsonProperty("mission")] public string Mission;

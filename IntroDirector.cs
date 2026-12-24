@@ -51,6 +51,12 @@ internal static class IntroDirector
     internal static bool Begin(ActiveEncounter enc)
     {
         if (!Plugin.PlayIntro.Value) return false;
+        if (_phase != Phase.Idle && _enc != enc)
+        {
+            // Another squadron is being introduced: this one is next.
+            if (!Next.Contains(enc)) Next.Enqueue(enc);
+            return true;
+        }
         Abort();
         _enc = enc;
         _phase = Phase.Waiting;
@@ -58,6 +64,24 @@ internal static class IntroDirector
         IntroGate.Reset();
         _linePlayed = false;
         return true;
+    }
+
+    private static readonly System.Collections.Generic.Queue<ActiveEncounter> Next = new();
+
+    /// <summary>This squadron's introduction is running or still to come.</summary>
+    internal static bool Pending(ActiveEncounter enc) => enc != null && (_phase != Phase.Idle && _enc == enc || Next.Contains(enc));
+
+    /// <summary>The squadron is gone: no introduction for it (its slot in the queue is skipped when it comes up).</summary>
+    internal static void Drop(ActiveEncounter enc)
+    {
+        if (_enc == enc) Abort();
+    }
+
+    /// <summary>Mission over: nothing playing, nobody waiting.</summary>
+    internal static void Reset()
+    {
+        Next.Clear();
+        Abort();
     }
 
     /// <summary>Stops at once and gives the camera and game speed back.</summary>
@@ -152,7 +176,17 @@ internal static class IntroDirector
 
     internal static void Tick()
     {
-        if (_phase == Phase.Idle) return;
+        if (_phase == Phase.Idle)
+        {
+            while (Next.Count > 0)
+            {
+                var next = Next.Dequeue();
+                if (next.Ended || next.AliveCount == 0) continue;
+                Begin(next);
+                break;
+            }
+            return;
+        }
         if (_enc == null || _enc.Ended || _enc.AliveCount == 0)
         {
             Abort();
@@ -312,6 +346,10 @@ internal static class IntroDirector
         if (WeaponCameraShowing()) { why = "ArcadeCam weapon view"; return false; }
         var cam = SceneSingleton<CameraStateManager>.i;
         if (cam == null || cam.currentState == null) { why = "no camera"; return false; }
+        // Never leave the pilot blind with another squadron on top of them.
+        foreach (var e in Encounters.AllAgainst(Session.LocalHQ))
+            if (e != _enc && e.Members.Any(m => m.Alive && m.Aircraft != null && (m.Aircraft.transform.position - player.transform.position).sqrMagnitude < 20000f * 20000f))
+            { why = $"{e.SquadronName} is close"; return false; }
         if (LeadAircraft() == null) { why = "no ace to film"; return false; }
         return true;
     }

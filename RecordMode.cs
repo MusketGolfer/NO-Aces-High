@@ -286,6 +286,17 @@ internal static class RecordMode
             Application.Quit();
             yield break;
         }
+        foreach (var (flag, test) in new (string, Func<IEnumerator>)[] { ("-noahLowEntry", () => LowEntryTest(aceList, outDir)),
+                     ("-noahLowShots", () => LowShotsTest(aceFrame, outDir)), ("-noahRolls", () => RollsTest(aceFrame, outDir)), ("-noahStealth", () => StealthTest(aceFrame, outDir)) })
+        {
+            if (!Environment.GetCommandLineArgs().Any(a => a.Equals(flag, StringComparison.OrdinalIgnoreCase))) continue;
+            yield return test();
+            Log(outDir, $"finished {DateTime.Now:O}");
+            File.WriteAllText(Path.Combine(outDir, "ALL-DONE.txt"), DateTime.Now.ToString("O"));
+            yield return new WaitForSecondsRealtime(1f);
+            Application.Quit();
+            yield break;
+        }
         if (Environment.GetCommandLineArgs().Any(a => a.Equals("-noahHud", StringComparison.OrdinalIgnoreCase)))
         {
             yield return HudDemo(aceFrame, banditHQ, outDir);
@@ -379,6 +390,187 @@ internal static class RecordMode
         else Log(outDir, $"{clip}: return launch failed");
         Rivals.Forget(name);
         Log(outDir, $"{clip}: test squadron {name} forgotten; same name as first: {back?.SquadronName == name}");
+    }
+
+    // ---- several squadrons, entry heights, rolls ---------------------------------------------------------
+
+    /// <summary>Puts the local player in a jet for BDF, straight and level (nobody flies it).</summary>
+    private static IEnumerator PlayerUp(AircraftDefinition airframe, GlobalPosition at, string outDir)
+    {
+        var bdf = Factions.HQFor(Side.BDF);
+        if (!GameManager.GetLocalPlayer<Player>(out var player) || player == null || bdf == null) { Log(outDir, "no local player or side"); yield break; }
+        player.SetFaction(bdf, skipPreventJoin: true);
+        yield return new WaitForSecondsRealtime(1f);
+        NetworkSceneSingleton<Spawner>.i.SpawnAircraft(player, airframe.unitPrefab, null, 1f,
+            new LiveryKey(airframe.aircraftParameters.GetRandomLiveryForFaction(bdf.faction)),
+            at, Quaternion.identity, Vector3.forward * 220f, null, bdf, "Player", 1f, 1f);
+        float waited = 0f;
+        while (Session.LocalAircraft == null && waited < 10f) { waited += Time.unscaledDeltaTime; yield return null; }
+        Log(outDir, Session.LocalAircraft != null ? "player up" : "the player aircraft never arrived");
+        try { SceneSingleton<GameplayUI>.i?.CloseJoinMenu(); SceneSingleton<DynamicMap>.i?.Minimize(); } catch { /* menus */ }
+    }
+
+    private static SquadronDef TestFlight(AircraftDefinition frame, string name, int n, string altitude, string shots = "classic") => new()
+    {
+        Squadron = name, Tier = 3, Naming = "classic", Mission = "hunt", Altitude = altitude, IntroShots = shots,
+        Aircraft = new List<string> { AirframeChecklist.Key(frame) },
+        Members = Enumerable.Range(0, n).Select(i => new MemberDef { Callsign = $"{name} {i + 1}", Lead = i == 0 }).ToList(),
+    };
+
+    /// <summary>Lowest height and losses of each flight while it is still on its way in.</summary>
+    private sealed class LowWatch
+    {
+        public ActiveEncounter Enc;
+        public float Min = float.MaxValue, Sum, Lost;
+        public int N;
+        public void Look()
+        {
+            foreach (var m in Enc.Members)
+            {
+                if (!m.Alive) continue;
+                if (m.Aircraft == null || m.Aircraft.disabled) continue;
+                Min = Mathf.Min(Min, m.Aircraft.radarAlt); Sum += m.Aircraft.radarAlt; N++;
+            }
+        }
+        public override string ToString() => $"{Enc.SquadronName} ({Enc.Altitude}, {Formations.Label(Enc.Formation)}): lowest {Min:0} m, average {(N > 0 ? Sum / N : 0f):0} m above ground, {Enc.AliveCount}/{Enc.Members.Count} alive, {(Enc.FormationHeld ? "still inbound" : "broken")}";
+    }
+
+    /// <summary>-noahLowEntry: twelve low flights (six a side, the most there can be) from every quarter, 45 km out over hills and sea; 75 s.</summary>
+    private static IEnumerator LowEntryTest(List<string> frames, string outDir)
+    {
+        yield return PlayerUp(FindAirframe(frames[0]), new GlobalPosition(8000f, 5000f, 24000f), outDir);
+        var me = Session.LocalAircraft;
+        if (me == null) yield break;
+        var bdf = Factions.HQFor(Side.BDF); var pala = Factions.HQFor(Side.PALA);
+        var watch = new List<LowWatch>();
+        for (int i = 0; i < 12; i++)
+        {
+            var frame = FindAirframe(frames[i % frames.Count]);
+            AceSpawner.Placement = (Quaternion.Euler(0f, i * 30f, 0f) * Vector3.forward, false);
+            var enc = Encounters.LaunchTest(me, i % 2 == 0 ? bdf : pala, TestFlight(frame, $"Low{i}", i % 4 + 1, "low"), 45000f, true, false);
+            if (enc != null) watch.Add(new LowWatch { Enc = enc });
+            yield return new WaitForSecondsRealtime(0.7f);
+        }
+        Log(outDir, $"up: BDF {Encounters.UpFor(bdf)}, PALA {Encounters.UpFor(pala)}; {Encounters.StatusLine()}");
+        float end = Time.time + 75f; int frames0 = Time.frameCount; float real0 = Time.realtimeSinceStartup;
+        while (Time.time < end)
+        {
+            foreach (var w in watch) if (w.Enc.FormationHeld) w.Look();
+            yield return new WaitForSeconds(0.25f);
+        }
+        foreach (var w in watch) Log(outDir, w.ToString());
+        Log(outDir, $"average {(Time.frameCount - frames0) / (Time.realtimeSinceStartup - real0):0} fps with {watch.Sum(w => w.Enc.AliveCount)} aces up; HUD shows {Encounters.FocusAgainst(bdf, out int more)?.SquadronName} +{more}");
+        foreach (var w in watch) Log(outDir, $"{w.Enc.SquadronName} seen on BDF's scope: {w.Enc.Members.Count(m => m.Aircraft != null && bdf.IsTargetBeingTracked(m.Aircraft))}/{w.Enc.Members.Count}, {(w.Enc.Members[0].Aircraft != null ? Vector3.Distance(w.Enc.Members[0].Aircraft.transform.position, me.transform.position) / 1000f : 0f):0} km out");
+        Encounters.EndAll(true);
+        yield return new WaitForSecondsRealtime(1f);
+        Log(outDir, $"after End all: BDF {Encounters.UpFor(bdf)}, PALA {Encounters.UpFor(pala)}");
+    }
+
+    /// <summary>Test only: keeps an unflown player jet straight and level at its height, by its velocity.</summary>
+    private static IEnumerator HoldLevel(Aircraft a)
+    {
+        var bodies = a.GetComponentsInChildren<Rigidbody>();
+        while (a != null && !a.disabled)
+        {
+            foreach (var rb in bodies)
+                if (rb != null && !rb.isKinematic) { rb.velocity = Vector3.forward * 200f; rb.angularVelocity = Vector3.zero; }
+            yield return new WaitForFixedUpdate();
+        }
+    }
+
+    /// <summary>-noahLowShots: every entrance flown by a low flight, over the hills to the south and over the sea to the north.</summary>
+    private static IEnumerator LowShotsTest(AircraftDefinition frame, string outDir)
+    {
+        var bdf = Factions.HQFor(Side.BDF);
+        yield return PlayerUp(frame, new GlobalPosition(8000f, 5000f, 24000f), outDir);
+        var me = Session.LocalAircraft;
+        if (me == null) yield break;
+        Plugin.Instance.StartCoroutine(HoldLevel(me));
+        foreach (bool sea in new[] { false, true })
+        foreach (var (shots, n) in new[] { ("bombburst", 6), ("peeloff", 4), ("vertical", 4), ("mirror", 2) })
+        {
+            AceSpawner.Placement = (sea ? Vector3.forward : Vector3.back, false);
+            var enc = Encounters.LaunchTest(me, bdf, TestFlight(frame, "Low " + shots, n, "low", shots), 40000f, false, false);
+            if (enc == null) { Log(outDir, $"{shots}: launch failed"); continue; }
+            var w = new LowWatch { Enc = enc };
+            float t0 = Time.realtimeSinceStartup; bool played = false; string flown = "";
+            while (Time.realtimeSinceStartup - t0 < 45f && !(played && !IntroDirector.Active))
+            {
+                if (IntroDirector.Playing) { played = true; flown = $"{IntroDirector.Plan.Shots}, {(IntroDirector.CameraCut ? "cinematic" : "card only")}"; w.Look(); }
+                yield return null;
+            }
+            // And the 10 s after it: they have to come out of the move alive too.
+            float after = Time.time + 10f;
+            while (Time.time < after) { w.Look(); yield return null; }
+            Log(outDir, $"{(sea ? "sea" : "hills")} {shots} -> flown {flown}: {w}");
+            Encounters.EndAll(true);
+            yield return new WaitForSecondsRealtime(1f);
+        }
+    }
+
+    /// <summary>
+    /// -noahStealth: low, medium and high pairs come at the player from the same quarter, 60 km out, two of each; how far
+    /// out each is when the player's side first tracks it, and how much of the way in it is tracked.
+    /// </summary>
+    private static IEnumerator StealthTest(AircraftDefinition frame, string outDir)
+    {
+        yield return PlayerUp(frame, new GlobalPosition(8000f, 4000f, -10000f), outDir);
+        var me = Session.LocalAircraft;
+        if (me == null) yield break;
+        var bdf = Factions.HQFor(Side.BDF);
+        var flights = new List<(ActiveEncounter enc, float[] s)>(); // s: first seen km, looks, tracked looks, nearest km
+        string[] kinds = { "low", "medium", "high", "low", "medium", "high" };
+        for (int i = 0; i < 6; i++)
+        {
+            AceSpawner.Placement = (Quaternion.Euler(0f, -25f + i * 10f, 0f) * Vector3.forward, false);
+            var enc = Encounters.LaunchTest(me, bdf, TestFlight(frame, $"{kinds[i]}{i}", 2, kinds[i]), 60000f, true, false);
+            if (enc != null) flights.Add((enc, new[] { -1f, 0f, 0f, 999f }));
+            yield return new WaitForSecondsRealtime(0.7f);
+        }
+        float end = Time.time + 80f;
+        while (Time.time < end && me != null && !me.disabled)
+        {
+            foreach (var (enc, s) in flights)
+            {
+                var a = enc.LeadMember?.Aircraft;
+                if (!enc.FormationHeld || a == null || a.disabled) continue;
+                float km = Vector3.Distance(a.transform.position, me.transform.position) / 1000f;
+                bool seen = bdf.IsTargetBeingTracked(a);
+                s[1]++; if (seen) { s[2]++; if (s[0] < 0f) s[0] = km; }
+                s[3] = Mathf.Min(s[3], km);
+            }
+            yield return new WaitForSeconds(0.5f);
+        }
+        foreach (var (enc, s) in flights)
+            Log(outDir, $"{enc.SquadronName} ({enc.Altitude}): first tracked {(s[0] < 0f ? "never" : $"at {s[0]:0} km")}, tracked {(s[1] > 0 ? s[2] / s[1] : 0f):P0} of the way in to {s[3]:0} km");
+        Encounters.EndAll(true);
+    }
+
+    /// <summary>-noahRolls: the real launch rolls, sped up: the mission switch, two at once, the limit a side.</summary>
+    private static IEnumerator RollsTest(AircraftDefinition frame, string outDir)
+    {
+        yield return PlayerUp(frame, new GlobalPosition(8000f, 5000f, 24000f), outDir);
+        if (Session.LocalAircraft == null || !GameManager.GetLocalPlayer<Player>(out var player)) yield break;
+        var bdf = Factions.HQFor(Side.BDF); var pala = Factions.HQFor(Side.PALA);
+        Plugin.RollChance.Value = 1f; Plugin.RollInterval.Value = 15f; Plugin.Cooldown.Value = 0f; Plugin.MaxEncounters.Value = 3; Plugin.MaxAtOnce.Value = 2;
+        Plugin.FriendlySupportChance.Value = 0f; Plugin.HandmadeWeight.Value = 0f; Plugin.SpawnDistanceKm.Value = 90f; Plugin.IntroMaxWait.Value = 5f;
+        SettingsMenu.SkipThisMission = true;
+        Encounters.AddThreat(bdf, player, 500f, "test");
+        yield return Watch(25f, "switch OFF (expect 0 up)");
+        SettingsMenu.SkipThisMission = false;
+        yield return Watch(75f, "switch ON (expect 2 up, no more)");
+        Encounters.EndAll(true);
+        yield return Watch(32f, "after both were removed (expect the third and last)");
+        Encounters.EndAll(true);
+        yield return Watch(25f, "limit of 3 reached (expect 0 up)");
+
+        IEnumerator Watch(float seconds, string what)
+        {
+            int most = 0;
+            float end = Time.realtimeSinceStartup + seconds;
+            while (Time.realtimeSinceStartup < end) { most = Mathf.Max(most, Encounters.UpFor(pala)); yield return null; }
+            Log(outDir, $"{what}: most up {most}, now {Encounters.UpFor(pala)}, {Encounters.SquadronsLeft(bdf)} left; {Encounters.StatusLine()}");
+        }
     }
 
     private static IEnumerator SpawnModesTest(AircraftDefinition airframe, string outDir)
@@ -529,6 +721,9 @@ internal static class RecordMode
         // -noahShots NAME: the intro shot list (entrances: bombburst, peeloff, vertical).
         string wantShots = Arg("-noahShots", "");
         if (wantShots.Length > 0) def.IntroShots = wantShots;
+        // -noahAltitude low|medium|high: how they come in. -noahTwo: a second squadron at 24 s.
+        if (Arg("-noahAltitude", "") is { Length: > 0 } wantAltitude) def.Altitude = wantAltitude;
+        bool second = Environment.GetCommandLineArgs().Any(a => a.Equals("-noahTwo", StringComparison.OrdinalIgnoreCase));
         // -noahMembers N: fly only the first N of the test squadron (the mirror is a two-ship entrance).
         if (int.TryParse(Arg("-noahMembers", ""), out int wantMembers) && wantMembers > 0 && def.Members != null) def.Members = def.Members.Take(wantMembers).ToList();
         // -noahSquadron "Name": fly a handmade squadron (its own emblem, music, lines) instead of the test one.
@@ -567,6 +762,12 @@ internal static class RecordMode
         while (frame < total)
         {
             float t = frame / (float)Fps;
+            if (second && t >= 24f)
+            {
+                second = false;
+                var two = Encounters.LaunchTest(Session.LocalAircraft, Session.LocalHQ, TestFlight(airframe, "Second Flight", 3, "low"), 35000f, false, false);
+                Log(outDir, $"{clip} t={t:0.0}s: second squadron {(two != null ? "launched" : "failed")}");
+            }
             if (downTest && t >= 30f && t < 30.1f) DestroyAces(outDir, clip);
             if (settingsShot && t >= 12f && t < 12.1f) ShowSettings(true);
             if (settingsShot && t >= 12.5f && t < 12.6f) ShowSettings(true, "Aces");
@@ -1050,7 +1251,7 @@ internal static class RecordMode
                     Log(outDir, $"{clip} t={frame / Fps,2}s: {dist,5:0} m, bandit {banditOffAceNose,3:0} deg off the ace's nose, ace {aceOffBanditNose,3:0} deg off the bandit's nose, " +
                                 $"ace {_ace.speed * 3.6f,4:0} km/h {_ace.radarAlt,5:0} m hp {SquadronHealth.Health(_ace) * 100f:0}%, {PostStall.Describe(_ace)}" +
                                 (_missile != null ? $", missile {Vector3.Distance(_missile.transform.position, _ace.transform.position):0} m" : "") +
-                                FormationNote(enc) + (AceTactics.Dark ? ", DARK" : "") + (Encounters.IsRetreating(_ace) ? ", RETREATING" : ""));
+                                FormationNote(enc) + (AceTactics.Dark(enc) ? ", DARK" : "") + (Encounters.IsRetreating(_ace) ? ", RETREATING" : ""));
                 if (frame % Fps == 0) Log(outDir, $"{clip}   probe: {Probe(missiles)}");
             }
             // The last thing near the ace before it went: which missile, how close, how fast it was closing.

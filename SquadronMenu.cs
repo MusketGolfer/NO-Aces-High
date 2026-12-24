@@ -39,10 +39,10 @@ internal static class SquadronMenu
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("Spawn random")) Message = DebugQueue.Queue("Spawning a random squadron", () => Message = Encounters.DebugSpawnNow());
         GUI.enabled = Encounters.HasActive;
-        if (GUILayout.Button("End active encounter"))
+        if (GUILayout.Button("End all encounters"))
         {
             Encounters.DebugEndEncounter();
-            Message = "Encounter ended (" + Plugin.EndAction.Value.ToString().ToLowerInvariant() + ").";
+            Message = "Encounters ended (" + Plugin.EndAction.Value.ToString().ToLowerInvariant() + ").";
         }
         GUI.enabled = true;
         if (GUILayout.Button("Reload files"))

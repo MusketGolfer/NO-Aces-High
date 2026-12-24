@@ -78,16 +78,21 @@ internal static class SquadronHealth
         public bool Left;   // retreated from the fight
     }
 
+    private static string Name(ActiveEncounter enc) =>
+        enc.SquadronName + (_others > 0 ? $"  ·  +{_others} more squadron{(_others > 1 ? "s" : "")}" : "");
+
+    private static int _others; // squadrons hunting us besides the one shown
+
     private static ActiveEncounter Current()
     {
         if (!Plugin.HealthBars.Value || !Plugin.Enabled.Value) return null;
         var hq = Session.LocalHQ;
         if (hq == null || Session.LocalAircraft == null) return null;
         if (IntroDirector.Playing && IntroDirector.CameraCut) return null;
-        var enc = Encounters.ActiveAgainst(hq) ?? NetSync.Mirror;
+        var enc = Encounters.FocusAgainst(hq, out _others);
         // The bars come up once the squadron has been introduced: not while its intro is queued, waiting for a
         // safe moment or playing (camera shots and title card). With intros off there is nothing to wait for.
-        if (enc != null && IntroDirector.Active && IntroDirector.Encounter == enc) return null;
+        if (enc != null && IntroDirector.Pending(enc)) return null;
         return enc is { Ended: false } && enc.Members.Count > 0 ? enc : null;
     }
 
@@ -147,7 +152,7 @@ internal static class SquadronHealth
             var entries = Entries(enc);
             if (_builtCount != entries.Count) BuildBars(entries.Count);
             Color danger = Danger();
-            _label.text = enc.SquadronName.ToUpperInvariant();
+            _label.text = Name(enc).ToUpperInvariant();
             if (_shadow != null)
             {
                 _shadow.text = _label.text;
@@ -315,7 +320,7 @@ internal static class SquadronHealth
         var enc = Current();
         if (enc == null) return;
         if (HudLayoutBridge.Editing) return; // the layout editor draws its own preview
-        DrawImgui(enc.SquadronName, Entries(enc), HudLayoutBridge.Health);
+        DrawImgui(Name(enc), Entries(enc), HudLayoutBridge.Health);
     }
 
     /// <summary>A sample four-ship where the UIPlus layout editor shows the bars.</summary>

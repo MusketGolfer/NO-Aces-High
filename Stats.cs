@@ -211,7 +211,7 @@ internal static class Stats
             var credit = Credit(lost);
             if (credit == null || credit.Count == 0) return;
             var top = credit.OrderByDescending(c => c.Value).First().Key;
-            foreach (var enc in new[] { Encounters.Current, NetSync.Mirror })
+            foreach (var enc in Encounters.Live.Concat(NetSync.AllMirrors).ToList())
             {
                 if (enc == null || !Mine(enc)) continue;
                 if (!enc.Members.Any(m => m.Aircraft != null && m.Aircraft.persistentID.Equals(top))) continue;

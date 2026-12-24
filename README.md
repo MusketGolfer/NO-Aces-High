@@ -16,6 +16,8 @@ its own music, and pilots who fly like they mean it.
   Kulbit, J-turn) and take shots mid-manoeuvre. They also turn missiles on the beam, jam you, go dark on the way
   in, shoot down incoming missiles, and fire over the shoulder as they leave. Every stock fixed-wing jet has been
   surveyed and given tactics that suit it. Modded jets are read from their stats.
+- **More than one squadron.** Each side can have two squadrons up at once (up to six), and send up to twenty in a mission.
+  They come in low over the terrain, at a middling height, or high.
 - **Teamwork.** Wingmen hold formation on the way in, break when you engage, bracket and cover each other, and
   call it a day when they run out of missiles or fuel.
 - **Health bars.** A bar per ace along the bottom of the screen, in your HUD's danger colour.
@@ -62,13 +64,14 @@ The settings page (F1) opens with **NO Aces High**, which holds:
 - **Difficulty presets**: Rookie, Veteran, Ace (the intended experience) and Nightmare. One click sets the
   difficulty and tactics settings. Change anything afterwards and it shows as Custom.
 - **Saved settings**: save your whole setup under a name and load it back later.
-- **No aces for the rest of this mission**: a one-mission off switch.
+- **Aces are ON / OFF for this mission**: the button at the top, a one-mission switch. It works in flight or beforehand in
+  the menus.
 
 The sections below it:
 
 | Section | Holds |
 | --- | --- |
-| 1. Encounters | How often aces come, how far out they appear, the size cap, multiplayer and PvP. |
+| 1. Encounters | How often aces come, how many squadrons per side (in a mission and at once), how far out and how high they appear, the size cap, multiplayer and PvP. |
 | 2. Difficulty | Tiers, skill, post-stall manoeuvres, the hunt, flares. |
 | 3. Tactics | Holding fire through the intro, missile defence, jamming, going dark, retreating. |
 | 4. Squadrons | Your installed squadrons (spawn, take out of rotation) and the styles for random ones. |
@@ -80,7 +83,8 @@ The sections below it:
 
 ## Multiplayer
 
-The host runs the encounters. Every player should have the mod. Each player sees the intro on their own screen and
+The host runs the encounters, and the host's settings decide them: chances, limits, altitudes and the one-mission switch.
+The squadron limits are per side. Every player should have the mod. Each player sees the intro on their own screen and
 hears the radio as subtitles. Players without the mod still see the radio lines in the message feed. Aces are off by
 default when humans fly on more than one side (PvP); see *1. Encounters → AcesInPvp*.
 

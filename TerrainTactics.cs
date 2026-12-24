@@ -73,7 +73,7 @@ internal static class TerrainTactics
     private static void Check(Aircraft a, float now)
     {
         bool eligible = Encounters.TryGetAce(a, out int tier, out _) && tier >= 2 && !Encounters.InFormationSlot(a) && !Encounters.IsFormationLead(a)
-                        && !Encounters.IsEgressing(a) && !IntroGate.Holding && !(IntroDirector.Playing && IntroDirector.CameraCut);
+                        && !Encounters.IsEgressing(a) && !IntroGate.HoldingFor(a) && !(IntroDirector.Playing && IntroDirector.CameraCut);
         Unit threat = eligible ? FindThreat(a) : null;
         Masking.TryGetValue(a, out var st);
         if (threat == null)

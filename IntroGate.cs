@@ -17,6 +17,14 @@ internal static class IntroGate
     /// <summary>True while aces must hold fire.</summary>
     internal static bool Holding => Plugin.IntroHoldFire.Value && IntroDirector.Active;
 
+    /// <summary>
+    /// True while this squadron must hold fire: its own introduction is still to come or running. A squadron already
+    /// fighting keeps fighting while another one is introduced.
+    /// </summary>
+    internal static bool HoldingFor(ActiveEncounter enc) => Plugin.IntroHoldFire.Value && IntroDirector.Pending(enc);
+
+    internal static bool HoldingFor(Aircraft a) => a != null && Holding && HoldingFor(Encounters.EncounterOf(a));
+
     internal static void Apply(Harmony harmony)
     {
         Patches.Patch(harmony, "intro gate: aces hold fire (weapons)",
@@ -34,6 +42,7 @@ internal static class IntroGate
         {
             var a = ___aircraft;
             if (a == null || !(Encounters.IsAce(a) || Encounters.IsRetreating(a))) return true;
+            if (!HoldingFor(a)) return true;
             if (!_logged)
             {
                 _logged = true;

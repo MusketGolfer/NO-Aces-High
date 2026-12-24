@@ -15,7 +15,7 @@ public class Plugin : BaseUnityPlugin
 {
     public const string Guid = "NOAcesHigh";
     public const string Name = "NO Aces High";
-    public const string Version = "1.5.1";
+    public const string Version = "1.6.0";
 
     internal static ManualLogSource Log;
     internal static Plugin Instance;
@@ -24,6 +24,8 @@ public class Plugin : BaseUnityPlugin
     internal static ConfigEntry<bool> Enabled;
     internal static ConfigEntry<bool> Multiplayer;
     internal static ConfigEntry<int> MaxEncounters;
+    internal static ConfigEntry<int> MaxAtOnce;
+    internal static ConfigEntry<EntryAltitude> EntryAltitudeSetting;
     internal static ConfigEntry<float> UnlockThreat;
     internal static ConfigEntry<float> BaseLossBonus;
     internal static ConfigEntry<float> RollChance;
@@ -126,8 +128,17 @@ public class Plugin : BaseUnityPlugin
             "Run encounters in multiplayer games you host (or on a dedicated server running the mod). Every player is expected to have " +
             "NO Aces High and its dependencies: the host sends each encounter to everyone, and each player gets the radio as subtitles and the " +
             "intro on their own screen. A player without the mod still sees the radio lines in the message feed. The host's setting decides; on a client this does nothing."));
-        MaxEncounters = Config.Bind(enc, "MaxEncountersPerMission", 1,
-            new ConfigDescription("Most ace encounters in one mission (all sides together).", new AcceptableValueRange<int>(0, 3), Attr(90)));
+        MaxEncounters = Config.Bind(enc, "MaxEncountersPerMission", 4,
+            new ConfigDescription("Most ace squadrons each side may send in one mission. Counted per side: in player versus player both sides can send this many. " +
+                                  "Friendly support squadrons are not counted.", new AcceptableValueRange<int>(0, 20), Attr(90)));
+        MaxAtOnce = Config.Bind(enc, "SquadronsAtOnce", 2,
+            new ConfigDescription("Most ace squadrons each side may have in the air at the same time (friendly support counts). They still launch one at a time, " +
+                                  "each on its own roll. High numbers with big squadrons are heavy: every ace is a full aircraft with its own physics and AI " +
+                                  "(see MaxAcesPerSquadron).", new AcceptableValueRange<int>(1, Encounters.MostAtOnce), Attr(89)));
+        EntryAltitudeSetting = Config.Bind(enc, "EntryAltitude", EntryAltitude.Mixed,
+            new ConfigDescription("How high squadrons come in, unless their squadron.json says. Low: over the terrain, where hills and ground clutter hide them from " +
+                                  "radar until they are close. Medium: a little above you. High: 7 to 9.5 km up, seen early but with height and missile range in hand. " +
+                                  "Mixed: any of the three, low more often on ground missions.", null, Attr(56)));
         UnlockThreat = Config.Bind(enc, "ThreatToUnlock", 100f,
             new ConfigDescription("Threat a side's pilots must build up before aces can be rolled against that side. Human kills add threat by target type " +
                                   "(fighter 10, bomber/AWACS 20, ship 30, vehicle 2, building 1). The aces hunt the pilot of that side who has done the most.",
@@ -152,7 +163,7 @@ public class Plugin : BaseUnityPlugin
         RollInterval = Config.Bind(enc, "SecondsBetweenRolls", 90f,
             new ConfigDescription("Seconds between rolls once unlocked.", new AcceptableValueRange<float>(15f, 600f), Attr(50)));
         Cooldown = Config.Bind(enc, "CooldownSeconds", 300f,
-            new ConfigDescription("Seconds after an encounter ends before the next roll.", new AcceptableValueRange<float>(0f, 1800f), Attr(40)));
+            new ConfigDescription("Seconds after one of a side's squadrons is beaten or leaves before that side may send another.", new AcceptableValueRange<float>(0f, 1800f), Attr(40)));
         HandmadeWeight = Config.Bind(enc, "HandmadeSquadronChance", 0.3f,
             new ConfigDescription("Chance an encounter uses a handmade squadron (if any are installed) instead of a random one.", new AcceptableValueRange<float>(0f, 1f), Attr(30)));
         SpawnDistanceKm = Config.Bind(enc, "SpawnDistanceKm", 60f,
@@ -414,6 +425,7 @@ public class Plugin : BaseUnityPlugin
             DebugQueue.Tick();
             Emblem.Tick();
             IntroDirector.Tick();
+            SettingsMenu.TickMissionSwitch();
             SettingsMenu.Tick();
             VoiceLines.Tick();
             Stats.Tick();

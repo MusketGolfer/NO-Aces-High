@@ -49,14 +49,14 @@ internal static class ThreatBar
         if (hq == null || Session.LocalAircraft == null) return r;
 
         // An encounter hunting this side (the host's real one, or a client's copy).
-        ActiveEncounter enc = Encounters.ActiveAgainst(hq) ?? NetSync.Mirror;
+        ActiveEncounter enc = Encounters.FocusAgainst(hq, out int more);
         if (enc is { Ended: false } && enc.Members.Count > 0)
         {
             int alive = enc.AliveCount;
             r.Show = true;
             r.Fill = alive / (float)enc.Members.Count;
             bool engaged = !enc.FormationHeld;
-            r.Text = $"{(engaged ? "ACES ENGAGED" : "ACES INBOUND")}  ·  {enc.SquadronName.ToUpperInvariant()}  {alive}/{enc.Members.Count}";
+            r.Text = $"{(engaged ? "ACES ENGAGED" : "ACES INBOUND")}  ·  {enc.SquadronName.ToUpperInvariant()}  {alive}/{enc.Members.Count}{(more > 0 ? $"  ·  +{more} MORE" : "")}";
             r.Colour = Red;
             r.Pulse = !engaged;
             return r;
@@ -66,7 +66,14 @@ internal static class ThreatBar
         float unlock = Mathf.Max(1f, Plugin.UnlockThreat.Value);
         float threat = Encounters.ThreatOf(hq);
         r.Show = true;
-        if (Encounters.EncountersLeft <= 0)
+        if (SettingsMenu.SkipThisMission)
+        {
+            r.Fill = 0f;
+            r.Text = "ACES OFF THIS MISSION";
+            r.Colour = HudColour() * new Color(1f, 1f, 1f, 0.6f);
+            return r;
+        }
+        if (Encounters.SquadronsLeft(hq) <= 0)
         {
             r.Fill = 0f;
             r.Text = "ACE THREAT  ·  QUIET";
@@ -76,7 +83,7 @@ internal static class ThreatBar
         r.Fill = Mathf.Clamp01(threat / unlock);
         if (threat >= unlock)
         {
-            r.Text = Encounters.CoolingDown ? "ACE THREAT  ·  HIGH" : "ACE THREAT  ·  HIGH  ·  ACES MAY LAUNCH";
+            r.Text = Encounters.CoolingDown(hq) ? "ACE THREAT  ·  HIGH" : "ACE THREAT  ·  HIGH  ·  ACES MAY LAUNCH";
             r.Colour = Amber;
             r.Pulse = true;
         }
@@ -239,7 +246,7 @@ internal static class ThreatBar
         GUI.DrawTexture(track, Texture2D.whiteTexture);
         GUI.color = new Color(r.Colour.r, r.Colour.g, r.Colour.b, 0.85f * pulse);
         GUI.DrawTexture(new Rect(track.x + 1f, track.y + 1f, Mathf.Max(0f, (track.width - 2f) * r.Fill), track.height - 2f), Texture2D.whiteTexture);
-        var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(14f * scale), fontStyle = FontStyle.Bold };
+        var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(14f * scale), fontStyle = FontStyle.Bold, wordWrap = false, clipping = TextClipping.Overflow };
         style.normal.textColor = Color.white;
         GUI.color = new Color(r.Colour.r, r.Colour.g, r.Colour.b, pulse);
         GUI.Label(new Rect(x, y, w, h * 0.66f), r.Text, style);

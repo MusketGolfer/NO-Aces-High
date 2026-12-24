@@ -24,17 +24,26 @@ internal static class AceTactics
     private static readonly HashSet<Missile> Engaged = new();
     private static readonly HashSet<string> WeaponsLogged = new();
     private static readonly HashSet<Aircraft> RetreatChecked = new();
-    private static float _nextRetreatCheck;
 
-    // Going dark (flight-wide).
-    private static bool _dark;
-    private static float _darkChange, _nextDarkCheck;
-    private static bool _darkAnnounced;
+    // Going dark, and the once-a-second retreat check: each flight keeps its own.
+    private sealed class FlightState
+    {
+        public bool Dark, DarkAnnounced, WasUnseen = true;
+        public float DarkChange, NextDarkCheck, NextRetreatCheck, LastSeen = -999f;
+        public string LastSeenBy;
+    }
+    private static readonly Dictionary<ActiveEncounter, FlightState> Flights = new();
+    private static FlightState StateOf(ActiveEncounter enc)
+    {
+        if (Flights.TryGetValue(enc, out var s)) return s;
+        foreach (var old in Flights.Keys.Where(e => e.Ended).ToList()) Flights.Remove(old);
+        return Flights[enc] = new FlightState();
+    }
     private const float DarkMinKm = 12f, DarkMaxKm = 60f, DarkMinHold = 10f, LitMinHold = 15f;
 
     private static readonly MethodInfo RpcToggleRadar = typeof(Aircraft).GetMethod("RpcToggleRadar", BindingFlags.Instance | BindingFlags.NonPublic);
 
-    internal static bool Dark => _dark;
+    internal static bool Dark(ActiveEncounter enc) => enc != null && Flights.TryGetValue(enc, out var s) && s.Dark;
 
     internal static void Reset()
     {
@@ -43,28 +52,23 @@ internal static class AceTactics
         NextParthian.Clear();
         Engaged.Clear();
         RetreatChecked.Clear();
-        _dark = false;
-        _lastSeen = -999f;
-        _lastSeenBy = null;
-        _wasUnseen = true;
-        Sensors.Clear();
-        _sensorsFor = null;
-        _darkChange = _nextDarkCheck = 0f;
-        _darkAnnounced = false;
+        Flights.Clear();
+        SensorsOf.Clear();
     }
 
     internal static void Tick(ActiveEncounter enc, Aircraft target)
     {
         var fighting = Encounters.SquadOf(enc).ToList();
-        UpdateDark(enc, target, fighting);
+        var st = StateOf(enc);
+        UpdateDark(enc, st, target, fighting);
 
         foreach (var a in fighting)
         {
             if (a == null || a.disabled) continue;
             if (Plugin.UnlimitedPower.Value) KeepCharged(a);
-            bool emit = !_dark || Encounters.IsRetreating(a);
+            bool emit = !st.Dark || Encounters.IsRetreating(a);
             SetRadar(a, emit);
-            if (Plugin.AlwaysJam.Value && emit && !IntroGate.Holding) Jam(a, target);
+            if (Plugin.AlwaysJam.Value && emit && !IntroGate.HoldingFor(enc)) Jam(a, target);
         }
 
         float now = Time.time;
@@ -72,11 +76,11 @@ internal static class AceTactics
         {
             if (a == null || a.disabled) continue;
             LogWeaponsOnce(a);
-            if (Plugin.CounterMissiles.Value && !IntroGate.Holding) TryIntercept(a, enc.Tier);
+            if (Plugin.CounterMissiles.Value && !IntroGate.HoldingFor(enc)) TryIntercept(a, enc.Tier);
         }
-        if (Plugin.Retreat.Value && now >= _nextRetreatCheck)
+        if (Plugin.Retreat.Value && now >= st.NextRetreatCheck)
         {
-            _nextRetreatCheck = now + 1f;
+            st.NextRetreatCheck = now + 1f;
             foreach (var a in fighting) CheckRetreat(a);
         }
     }
@@ -173,30 +177,24 @@ internal static class AceTactics
     /// the track goes stale, inside 12 km, when a missile is in the air at one of them, and stay lit 15 s.
     /// </summary>
     private const float UnseenSeconds = 4f;
-    private static float _lastSeen = -999f;
-    private static string _lastSeenBy;
-    private static bool _wasUnseen = true;
-    private static readonly List<TargetDetector> Sensors = new();
-    private static float _sensorsListedAt = -999f;
-    private static FactionHQ _sensorsFor;
+    private static readonly Dictionary<FactionHQ, (List<TargetDetector> list, float at)> SensorsOf = new();
 
     /// <summary>The first sensor of <paramref name="hunted"/> that currently detects any of the flight (radar or eyes); null if none.</summary>
     private static string SeenBy(FactionHQ hunted, List<Aircraft> flight)
     {
         if (hunted == null) return null;
         float now = Time.time;
-        if (_sensorsFor != hunted || now - _sensorsListedAt > 5f)
+        if (!SensorsOf.TryGetValue(hunted, out var known) || now - known.at > 5f)
         {
-            Sensors.Clear();
-            _sensorsFor = hunted;
-            _sensorsListedAt = now;
+            known = (new List<TargetDetector>(), now);
+            SensorsOf[hunted] = known;
             foreach (var u in UnitRegistry.allUnits)
                 if (u != null && !u.disabled && u.NetworkHQ == hunted)
-                    Sensors.AddRange(u.GetComponentsInChildren<TargetDetector>(true));
+                    known.list.AddRange(u.GetComponentsInChildren<TargetDetector>(true));
         }
         // Coverage first: inside a working radars range counts as seen even before its next sweep (a fresh flight
         // would otherwise go dark in the few seconds before the first scan finds it).
-        foreach (var s in Sensors)
+        foreach (var s in known.list)
         {
             if (s is not Radar r || !r.IsOperational() || r.IsJammed()) continue;
             float range = r.GetRadarRange();
@@ -209,7 +207,7 @@ internal static class AceTactics
                     return (owner != null && owner.definition != null ? owner.definition.unitName : r.name) + " (in its radar range)";
                 }
         }
-        foreach (var s in Sensors)
+        foreach (var s in known.list)
         {
             if (s == null || s.detectedTargets == null || s.detectedTargets.Count == 0) continue;
             foreach (var a in flight)
@@ -222,11 +220,11 @@ internal static class AceTactics
         return null;
     }
 
-    private static void UpdateDark(ActiveEncounter enc, Aircraft target, List<Aircraft> flight)
+    private static void UpdateDark(ActiveEncounter enc, FlightState st, Aircraft target, List<Aircraft> flight)
     {
         float now = Time.time;
-        if (now < _nextDarkCheck) return;
-        _nextDarkCheck = now + 0.5f;
+        if (now < st.NextDarkCheck) return;
+        st.NextDarkCheck = now + 0.5f;
         bool want = false, danger = false;
         if (Plugin.GoDark.Value && target != null && flight.Count > 0 && enc.EnemyHQ != null)
         {
@@ -238,24 +236,24 @@ internal static class AceTactics
             // every contact over datalink, so a flight an AWACS or a ground radar is painting stays on the scope
             // whatever its own radars do. Unseen for a few seconds = switching off really takes them off the scope.
             string seenBy = SeenBy(enc.TargetHQ, flight);
-            if (seenBy != null) { _lastSeen = now; _lastSeenBy = seenBy; }
-            bool unseen = now - _lastSeen > UnseenSeconds;
-            if (unseen != _wasUnseen) { _wasUnseen = unseen; Plugin.Log.LogInfo($"{enc.SquadronName}: {(unseen ? "no longer seen by the hunted sides sensors" : $"seen by {_lastSeenBy}")}."); }
+            if (seenBy != null) { st.LastSeen = now; st.LastSeenBy = seenBy; }
+            bool unseen = now - st.LastSeen > UnseenSeconds;
+            if (unseen != st.WasUnseen) { st.WasUnseen = unseen; Plugin.Log.LogInfo($"{enc.SquadronName}: {(unseen ? "no longer seen by the hunted sides sensors" : $"seen by {st.LastSeenBy}")}."); }
             want = tracked && unseen && !fired && nearest > DarkMinKm * 1000f && nearest < DarkMaxKm * 1000f;
             // Lights straight up for danger (and when spotted anyway); otherwise only after the minimum time either way.
             danger = fired || !tracked || nearest <= DarkMinKm * 1000f || !unseen;
-            if (_dark && danger) want = false;
+            if (st.Dark && danger) want = false;
         }
-        if (want == _dark) return;
-        float held = now - _darkChange;
+        if (want == st.Dark) return;
+        float held = now - st.DarkChange;
         if (want && held < LitMinHold) return;
         if (!want && !danger && held < DarkMinHold && Plugin.GoDark.Value && target != null) return; // danger lights up at once
-        _dark = want;
-        _darkChange = now;
-        Plugin.Log.LogInfo($"{enc.SquadronName}: {(want ? "going dark (radars and jammers off; no sensor of theirs sees the flight)" : now - _lastSeen <= UnseenSeconds ? $"lighting up (seen anyway, by {_lastSeenBy})" : "lighting up")}.");
-        if (want && !_darkAnnounced)
+        st.Dark = want;
+        st.DarkChange = now;
+        Plugin.Log.LogInfo($"{enc.SquadronName}: {(want ? "going dark (radars and jammers off; no sensor of theirs sees the flight)" : now - st.LastSeen <= UnseenSeconds ? $"lighting up (seen anyway, by {st.LastSeenBy})" : "lighting up")}.");
+        if (want && !st.DarkAnnounced)
         {
-            _darkAnnounced = true;
+            st.DarkAnnounced = true;
             var lead = flight.FirstOrDefault();
             if (lead != null) Encounters.Taunt(lead, "dark");
         }

@@ -29,7 +29,7 @@ internal static class AcesMenu
     /// <summary>The player-facing settings, by key, in the order shown (with a heading before each group).</summary>
     private static readonly (string heading, string[] keys)[] PlayerSettings =
     {
-        ("Encounters", new[] { "Enabled", "MaxTier", "MaxEncountersPerMission", "HandmadeSquadronChance", "AttackMissionChance", "FriendlySupportChance", "RivalReturnChance", "MaxAcesPerSquadron" }),
+        ("Encounters", new[] { "Enabled", "MaxTier", "MaxEncountersPerMission", "SquadronsAtOnce", "EntryAltitude", "HandmadeSquadronChance", "AttackMissionChance", "FriendlySupportChance", "RivalReturnChance", "MaxAcesPerSquadron" }),
         ("Intro", new[] { "PlayIntro", "CinematicCamera", "SlowMotion" }),
         ("Sound", new[] { "Music", "VoiceLines", "VoiceVolume", "AmbientChatter" }),
         ("HUD", new[] { "ThreatBar", "SquadronHealthBars", "SquadronDownCard", "RadioSubtitles" }),
@@ -252,6 +252,8 @@ internal static class AcesMenu
 
     private static void DrawSettings()
     {
+        SettingsMenu.DrawMissionSwitch();
+        GUILayout.Space(6);
         SettingsMenu.DrawPresets();
         GUILayout.Space(10);
         var config = Plugin.Instance.Config;
@@ -279,6 +281,13 @@ internal static class AcesMenu
             case bool b:
                 bool nb = GUILayout.Toggle(b, b ? " On" : " Off");
                 if (nb != b) entry.BoxedValue = nb;
+                break;
+            case Enum en:
+                if (GUILayout.Button(en.ToString(), GUILayout.Width(140)))
+                {
+                    var all = Enum.GetValues(entry.SettingType);
+                    entry.BoxedValue = all.GetValue((Array.IndexOf(all, en) + 1) % all.Length);
+                }
                 break;
             case float f when entry.Description.AcceptableValues is AcceptableValueRange<float> range:
             {

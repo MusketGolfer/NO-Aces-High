@@ -304,3 +304,16 @@ covers the spawn, so they stay lit; in missions without AWACS or radar coverage 
   motifs from seed bits 8-10 (`Painter.Motif`). `-noahEmblems` writes a gallery PNG of every frame x motif.
 - Naming: five more schemes (Mercenary, Legion, Guard, Experimental, Militia) with their own word lists, side weights,
   emblem frames and title cards; every older word pool roughly tripled. `Roman()` now goes past VIII (`RomanFull`).
+
+## 19. Several squadrons, entry heights (1.6.0)
+
+- `Encounters`: `_active` is only "the oldest hostile flight" (test buttons, record mode); `_others` holds every other one,
+  hostile (`Supporting == null`) or support. Always loop over `Live`. `NextRoll`/`CooldownUntil` are keyed by the hunted
+  side, `LaunchedBy` by the aces' side. `UpFor`/`RoomFor`/`SquadronsLeft` are the limits. No roll while an intro is
+  running or queued, or a flight is still spawning.
+- `IntroDirector` queues intros (`Pending(enc)`, `Drop(enc)`); `IntroGate.HoldingFor(enc)` holds only the squadron being
+  introduced. `Music.Busy` / `HandOn`. `Encounters.FocusAgainst` picks the squadron the HUD shows. `AceTactics.StateOf`
+  keeps going-dark and retreat state per flight.
+- `EntryHeights`: spawn heights and the terrain look-ahead (8 km along track) used by the lead (`FormationFlying.FlyLead`)
+  and as a floor under every formation steer below 1,500 m. `Entrances._low` flies the climbing versions.
+- Tests: `-noahLowEntry`, `-noahLowShots`, `-noahRolls`, `-noahStealth`; `_runs/port035/multi2.sh alone|mods TEST...`.

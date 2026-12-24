@@ -102,7 +102,7 @@ internal static class AceSpawner
         }
 
         int maxTier = Mathf.Clamp(Plugin.MaxTier.Value, 1, 3);
-        int tier = Mathf.Clamp(def.Tier ?? Mathf.Min(maxTier, Random.Range(1, maxTier + 1) + encounterIndex), 1, maxTier);
+        int tier = Mathf.Clamp(def.Tier ?? Mathf.Min(maxTier, Random.Range(1, maxTier + 1) + encounterIndex / 2), 1, maxTier);
         if (def.Tier.HasValue) tier = Mathf.Clamp(def.Tier.Value, 1, def.Tier.Value == 4 ? 4 : 3);
 
         // Naming: a handmade squadron that names itself and picks no scheme keeps the plain classic style, so a
@@ -159,9 +159,13 @@ internal static class AceSpawner
         enc.Formation = Formations.Resolve(formationText, members.Count);
         // Helicopters fly their own AI and do not hold a formation of ours.
         bool helo = Helos.Is(airframe);
-        enc.FormationHeld = Plugin.HoldFormation.Value && members.Count > 1 && !helo;
+        enc.FormationHeld = Plugin.HoldFormation.Value && members.Count > 1 && !helo; // (a low flight always does: see below)
         LiveryKey livery = ResolveLivery(def, airframe, enemy);
         Mark("members+livery");
+
+        // The mission, and each ace's part in it.
+        var frames = members.Select(m => MemberAirframe(m) ?? airframe).ToList();
+        enc.Mission = Roles.ResolveMission(def, frames);
 
         // Come from the enemy's side of the map: the direction of their nearest airbase, else anywhere.
         GlobalPosition playerPos = anchor;
@@ -169,15 +173,28 @@ internal static class AceSpawner
         var placement = Placement;
         Placement = null;
         if (placement.HasValue) fromDir = placement.Value.dir.normalized;
+        // Others of theirs already up: this one comes from another quarter, 25 to 60 deg round.
+        else if (distanceOverride == null && Encounters.UpFor(enemy) > 0)
+            fromDir = Quaternion.Euler(0f, Random.Range(25f, 60f) * (Random.value < 0.5f ? 1f : -1f), 0f) * fromDir;
         // Helicopters come in close and low, at their cruise speed: 50 km out at 3,000 m and 830 km/h is a jet's entry.
         float distance = distanceOverride ?? (helo ? Helos.SpawnDistance : Plugin.SpawnDistanceKm.Value * 1000f);
-        float altitude = TestAltitude ?? Mathf.Clamp(playerPos.y + 1000f, 3000f, 9000f);
+        enc.Altitude = helo ? EntryAltitude.Low : EntryHeights.Resolve(def, enc.Mission);
+        // A lone ace coming in low flies the same terrain-following way in as a lead would.
+        if (enc.Altitude == EntryAltitude.Low && Plugin.HoldFormation.Value && !helo) enc.FormationHeld = true;
+        // A low flight has no room for the mirror (the pair sinks through its corkscrew): it goes straight up instead.
+        if (enc.Altitude == EntryAltitude.Low && enc.Shots == IntroShots.Mirror) enc.Shots = IntroShots.Vertical;
+        float altitude = TestAltitude ?? playerPos.y; // the real height is set below, once the spawn point is known
         // Not on top of the hunted side's ships, air defences, bases or aircraft (a set test distance is left alone).
         if (distanceOverride == null) SafeSpawn(targetHQ, playerPos, ref fromDir, ref distance);
         Mark("spawn point");
         GlobalPosition leadPos = playerPos + fromDir * distance;
         leadPos = new GlobalPosition(leadPos.x, altitude, leadPos.z);
         Quaternion heading = Quaternion.LookRotation(placement is { faceAway: true } ? fromDir : -fromDir, Vector3.up);
+        if (!helo && TestAltitude == null)
+        {
+            leadPos = new GlobalPosition(leadPos.x, EntryHeights.SpawnHeight(enc.Altitude, leadPos, heading * Vector3.forward, playerPos.y), leadPos.z);
+            Plugin.Log.LogInfo($"{enc.SquadronName} comes in {enc.Altitude.ToString().ToLowerInvariant()}: {leadPos.y:0} m, {leadPos.y - EntryHeights.GroundUnder(leadPos):0} m above the ground.");
+        }
         if (helo && TestAltitude == null)
         {
             float g = TerrainTactics.GroundY(leadPos.ToLocalPosition());
@@ -186,9 +203,6 @@ internal static class AceSpawner
         }
         Vector3 velocity = heading * Vector3.forward * (speedOverride ?? (helo ? Helos.CruiseSpeed(airframe) : SpawnSpeed));
 
-        // The mission, and each ace's part in it.
-        var frames = members.Select(m => MemberAirframe(m) ?? airframe).ToList();
-        enc.Mission = Roles.ResolveMission(def, frames);
         var roles = Roles.Plan(enc.Mission, members, frames);
         GroundWar.SetUp(enc, playerPos, leadPos);
         if (enc.Mission != AceMission.Hunt || roles.Any(Roles.IsAttacker))

@@ -190,8 +190,8 @@ internal static class NetSync
     private static readonly HashSet<int> FriendlyMirrors = new();
     private const float ResolveGrace = 15f; // seconds to wait for an ace's aircraft to reach this client
 
-    /// <summary>The flight hunting this client's side, if any (the first one told about).</summary>
-    internal static ActiveEncounter Mirror => Mirrors.Values.FirstOrDefault(e => !e.Ended && !FriendlyMirrors.Contains(e.NetId));
+    /// <summary>The flights hunting this client's side.</summary>
+    internal static IEnumerable<ActiveEncounter> HostileMirrors => Mirrors.Values.Where(e => !e.Ended && !FriendlyMirrors.Contains(e.NetId));
 
     /// <summary>Every flight copy on this client, hostile and friendly.</summary>
     internal static IEnumerable<ActiveEncounter> AllMirrors => Mirrors.Values.Where(e => !e.Ended);
@@ -225,6 +225,7 @@ internal static class NetSync
             Formation = info.Formation,
             Tier = info.Tier,
             StartTime = Time.time,
+            Announced = true,
         };
         enc.Emblem = def.LoadedEmblem ?? Emblem.Generate(enc.SquadronName, enc.Colour, info.Shape, info.Side);
         foreach (var m in info.Members ?? new List<MemberInfo>())
@@ -235,9 +236,9 @@ internal static class NetSync
         if (friendly) FriendlyMirrors.Add(enc.NetId);
         Plugin.Log.LogInfo($"Host launched {enc.SquadronName} ({info.Side}, {enc.Members.Count} aces) {(friendly ? "for" : "at")} this side; " +
                            $"{enc.Members.Count(x => x.Aircraft != null)} aircraft found so far.");
-        if (!friendly && Session.LocalAircraft != null && Mirror == enc)
+        if (!friendly && Session.LocalAircraft != null)
         {
-            Music.Begin(enc);
+            if (!Music.Busy) Music.Begin(enc);
             VoiceLines.Prepare(enc);
             IntroDirector.Begin(enc);
         }
@@ -263,7 +264,7 @@ internal static class NetSync
         Mirrors.Remove(mirror.NetId);
         if (!friendly)
         {
-            if (IntroDirector.Encounter == mirror) IntroDirector.Abort();
+            IntroDirector.Drop(mirror);
             Music.End(mirror, mirror.AliveCount == 0 ? "defeated" : "withdraw");
             if (mirror.AliveCount == 0) SquadronDown.Show(mirror, Time.time - mirror.StartTime, -1, mirror.Members.Count, null);
         }

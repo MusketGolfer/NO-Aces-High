@@ -334,7 +334,7 @@ internal static class Patches
         {
             Aircraft aircraft = StateAircraft(__instance);
             // Lock-only evasion is skipped in formation, and for any ace while the intro runs (holding fire).
-            if (!(Encounters.InFormationSlot(aircraft) || Encounters.IsFormationLead(aircraft) || (IntroGate.Holding && Encounters.IsAce(aircraft)))) return true;
+            if (!(Encounters.InFormationSlot(aircraft) || Encounters.IsFormationLead(aircraft) || (Encounters.IsAce(aircraft) && IntroGate.HoldingFor(aircraft)))) return true;
             var alerts = MissileAlerts(__instance);
             if (alerts != null && alerts.Count > 0) return true;
             evadeDestination = StateDestination(__instance);
