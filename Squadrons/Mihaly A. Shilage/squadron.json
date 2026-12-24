@@ -10,61 +10,149 @@
   "introStyle": "typewriter",
   "introShots": "tails, lead, nose, distant",
   "tier": 3,
-  "aircraft": ["Su-30VXN", "Revoker"],
-  "livery": [ { "workshop": 3841481598 }, { "workshop": 3414171937 } ],
+  "aircraft": [
+    "Su-30VXN",
+    "Revoker"
+  ],
+  "livery": [
+    {
+      "workshop": 3841481598
+    },
+    {
+      "workshop": 3414171937
+    }
+  ],
+  "mission": "hunt",
+  "altitude": "high, medium",
   "members": [
-    { "callsign": "Sol 1", "name": "Mihaly A. Shilage", "lead": true, "skill": 3.0 }
+    {
+      "callsign": "Sol 1",
+      "name": "Mihaly A. Shilage",
+      "lead": true,
+      "skill": 3.0
+    }
   ],
   "lines": {
     "awacs": [
+      "AWACS: One contact. No escort. {target}, keep somebody where they can see you.",
+      "AWACS: That's Mister X. Don't follow him down just because he invites you.",
       "AWACS: Single contact, very fast, coming straight for {target}. No escorts. ...It doesn't need any.",
       "AWACS: One bandit inbound. The transponder reads {unit}. {target}, that's the one they warned us about."
     ],
+    "awacsRematch": [
+      "AWACS: Sol 1 is back. He asked for this intercept by name."
+    ],
     "allied": [
+      "PALA Command: Sol 1 is airborne. Clear his test area. Leave the recorder running.",
       "PALA Command: Sol 1 has launched. {target} is his. Everyone else, stay out of his sky."
     ],
+    "alliedSupport": [
+      "PALA Command: Sol 1 is taking {target}. Recover your damaged aircraft now."
+    ],
     "intro": [
+      "I have a little time before they call me down. Fly with me, {target}.",
+      "The men on the ground would like a clean test. Do make it difficult for them.",
+      "I used to know every field below us. Higher up, it's easier to remember.",
       "I want to understand the enemy.",
       "Show me how you fly, {target}. Then I will know you.",
       "So you are the one they talk about. Good. I was getting bored."
     ],
+    "introRematch": [
+      "I have flown our last engagement a dozen times in my head. I still prefer this."
+    ],
+    "introSupport": [
+      "Take your people home. I would like a few minutes with {target}."
+    ],
+    "break": [
+      "Very well. Begin.",
+      "Come up where I can see you."
+    ],
     "snap": [
       "There.",
+      "Just a moment.",
       "You were in my sights for a moment. A moment is enough."
     ],
     "parthian": [
+      "You followed me all the way around.",
+      "I had a little more turn in reserve.",
       "Behind me is not a safe place.",
       "Did you think I could not see you?"
     ],
     "evade": [
+      "Closer.",
+      "Ah. That was well timed.",
+      "I felt that one through the seat.",
       "Too slow.",
       "A missile is only a question. I know the answer."
     ],
     "overshoot": [
+      "You could have waited.",
+      "There. Now I can see the markings.",
       "You came too fast. Patience, {target}.",
       "Overshot. You have a lot to learn."
     ],
     "intercept": [
+      "A small target, at that speed.",
       "Not today."
     ],
     "dark": [
+      "Let's put the instruments aside for a moment.",
       "Radar off. Let us see if you can find me."
     ],
     "winchester": [
+      "Nothing left. I find I resent the weight of the empty racks.",
       "Nothing left to throw. We will finish this another day, {target}."
     ],
     "bingo": [
+      "They're calling me down. It gets earlier every year.",
       "My fuel is low. Remember this fight, {target}. I will."
     ],
-    "leadDown": [
-      "So this is how it feels... You fly well, {target}."
+    "splash": [
+      "Contact lost. Mark the time for the engineers.",
+      "That's one. Give me a moment."
+    ],
+    "aceKill": [
+      "One of {rival} is down. A fine pilot."
+    ],
+    "duel": [
+      "{rival}. I wonder which one the others watch."
+    ],
+    "duelSupport": [
+      "Let me have the first pass at {rival}."
     ],
     "defeated": [
+      "AWACS: Sol 1 is down. Keep that patch of sky in sight. Look for a chute.",
+      "AWACS: Confirmed. Mister X is off the scope. You can breathe now.",
       "AWACS: Sol 1 is down! {target} brought him down!",
       "AWACS: Bandit splashed. That was Mister X... {target}, you got him."
     ],
+    "defeatedSupport": [
+      "AWACS: We've lost Sol 1. Somebody pick up his track."
+    ],
     "withdraw": [
+      "I told them one more pass. That was several passes ago.",
+      "That's enough for today. I want to remember that turn.",
       "Enough. I understand you now. We will meet again."
+    ],
+    "chatterIngress": [
+      "The crew chief has moved my seat forward again.",
+      "They used to send a young man up with me to take notes.",
+      "It is very quiet when they finish the checks."
+    ],
+    "chatterFight": [
+      "I wonder how they'll draw this one on the board.",
+      "The stick feels heavier today.",
+      "There are still things I haven't tried.",
+      "I should like another look at that."
+    ],
+    "chatterFightRematch": [
+      "I remember the light was different last time."
+    ],
+    "chatterFightSupport": [
+      "Anyone still listening, watch the turn."
+    ],
+    "leadDown": [
+      "So this is how it feels... You fly well, {target}."
     ]
   }
 }

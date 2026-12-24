@@ -14,44 +14,66 @@
   "tier": 4,
   "coordinated": true,
   "altitude": "medium, high",
-  "aircraft": ["Hammerhead"],
-  "loadout": { "fuel": 1.0 },
+  "aircraft": [
+    "Hammerhead"
+  ],
+  "loadout": {
+    "fuel": 1.0
+  },
   "liveryStyle": "air-superiority",
   "members": [
-    { "callsign": "Cathedral One", "name": "Airframe 7-01", "lead": true },
-    { "callsign": "Cathedral Two", "name": "Airframe 7-02" },
-    { "callsign": "Cathedral Three", "name": "Airframe 7-03" },
-    { "callsign": "Cathedral Four", "name": "Airframe 7-04" },
-    { "callsign": "Cathedral Five", "name": "Airframe 7-05" },
-    { "callsign": "Cathedral Six", "name": "Airframe 7-06" }
+    {
+      "callsign": "Cathedral One",
+      "name": "Airframe 7-01",
+      "lead": true
+    },
+    {
+      "callsign": "Cathedral Two",
+      "name": "Airframe 7-02"
+    },
+    {
+      "callsign": "Cathedral Three",
+      "name": "Airframe 7-03"
+    },
+    {
+      "callsign": "Cathedral Four",
+      "name": "Airframe 7-04"
+    },
+    {
+      "callsign": "Cathedral Five",
+      "name": "Airframe 7-05"
+    },
+    {
+      "callsign": "Cathedral Six",
+      "name": "Airframe 7-06"
+    }
   ],
   "lines": {
     "awacs": [
-      "AWACS: Six contacts, spacing exact to the metre. No voice traffic at all. Those aren't pilots.",
-      "AWACS: Hammerheads inbound, and nobody is flying them. It's Cathedral. {target}, they're coming for you."
+      "AWACS: Six Hammerheads. One identification return. That's Cathedral.",
+      "AWACS: {target}, the test range just moved. You're in the middle of it."
     ],
     "awacsRematch": [
-      "AWACS: Cathedral is back up. Assume they've studied everything you did last time, {target}."
+      "AWACS: Cathedral again. Last time we did this, somebody took very good notes."
     ],
     "awacsGrudge": [
       "AWACS: Six Hammerheads again. You shot down {fallen}, and they've already replaced it. Cathedral is inbound."
     ],
     "allied": [
-      "Evaluation Control: Cathedral is released. All friendly aircraft, keep out of the test area.",
-      "Evaluation Control: Group Seven is autonomous. Subject is {target}. Recording."
+      "Evaluation Control: Group Seven released. Keep the test volume clear."
     ],
     "alliedSupport": [
       "Evaluation Control: Cathedral is released against {target}. Friendly pilots, hold your course. They will go around you."
     ],
     "intro": [
-      "Subject {target} acquired. Evaluation begins.",
+      "Subject {target} acquired. Begin recording.",
       "Six airframes. One solution. Evaluation begins."
     ],
     "introRematch": [
-      "Subject {target}. Prior data loaded. Trial {meetings} begins."
+      "Trial {meetings}. Previous solution withheld for comparison."
     ],
     "introGrudge": [
-      "{fallen} returned useful data. Applying it now, {target}."
+      "{fallen} returned useful data. Applying it now."
     ],
     "duel": [
       "Secondary subject: {rival}. Adding to evaluation."
@@ -60,28 +82,27 @@
       "Subject {target} acquired. Friendly aircraft excluded from solution."
     ],
     "break": [
-      "Formation released. All elements, execute.",
-      "Solution distributed. Executing."
+      "Control distributed.",
+      "Separate. Maintain consensus."
     ],
     "snap": [
-      "Window open. Window used.",
-      "Predicted."
+      "Window closed. Release preceded closure.",
+      "Sample taken."
     ],
     "parthian": [
       "Rear aspect is not a constraint.",
       "Shot valid. Releasing."
     ],
     "evade": [
-      "Intercept geometry rejected.",
-      "Missile defeated. Margin acceptable."
+      "Intercept failed. Error retained.",
+      "Prediction within tolerance."
     ],
     "overshoot": [
       "Subject has overshot. As modelled.",
       "Energy error detected. Not ours."
     ],
     "cover": [
-      "{callsign} assigned. Pursuer will be removed.",
-      "Threat to element. Correcting."
+      "Threat shared. Reassigning."
     ],
     "pincer": [
       "Two axes. No exit.",
@@ -92,9 +113,9 @@
       "Threat deleted."
     ],
     "salvo": [
-      "Arrival times matched. Release.",
-      "One target. All vectors. Release.",
-      "Solution shared. Firing in sequence."
+      "Common arrival time. Release.",
+      "One solution. Multiple origins.",
+      "Sequence committed."
     ],
     "dark": [
       "Emissions to zero.",
@@ -108,11 +129,11 @@
       "{callsign}, fuel at return threshold. Leaving test area."
     ],
     "splash": [
-      "Subject destroyed. Result logged.",
-      "Kill confirmed. Confidence one hundred percent."
+      "Track ended. Retain final six seconds.",
+      "Observation complete. Archive track."
     ],
     "aceKill": [
-      "Human ace removed. Baseline revised downward."
+      "Rival track removed. Recalculate."
     ],
     "split": [
       "{callsign} reassigned. Secondary subject acquired."
@@ -128,40 +149,52 @@
       "{callsign} removed from solution. Solution unchanged."
     ],
     "leadDown": [
-      "Cathedral One lost. Lead function transferred. No interruption.",
+      "Lead function transferred. No interruption.",
       "Lead airframe lost. Lead was never one airframe."
     ],
     "defeated": [
-      "AWACS: That's all six. Cathedral is down. Somebody, somewhere, is reading the data.",
-      "AWACS: Cathedral is off the scope. No mayday, no voices. There was never anyone in there."
+      "AWACS: Last Cathedral track is gone. They're still asking for telemetry.",
+      "AWACS: Cathedral is down. Somebody on the range just requested a second run."
     ],
     "defeatedSupport": [
-      "AWACS: We've lost Cathedral, all six airframes. {target} is still up. It's on you now."
+      "AWACS: Cathedral is off the scope. The evaluation is over. We're still in it."
     ],
     "withdraw": [
-      "Evaluation complete. Sufficient data collected.",
-      "Trial ended. Withdrawing."
+      "Evaluation complete. Return all surviving recorders.",
+      "Sample sufficient. Disengaging."
     ],
     "chatterIngress": [
+      "Synchronize clocks. Discard local time.",
+      "Disagreement below reporting threshold.",
       "Position error, four centimetres. Correcting.",
-      "Subject model at ninety-one percent.",
       "All elements agree."
     ],
     "chatterFight": [
-      "Subject favours the left turn. Noted.",
-      "Updating model.",
-      "Subject heart rate estimated. Elevated."
+      "Retain both predictions.",
+      "Replaying the last three seconds.",
+      "Request independent observation.",
+      "Disagreement recorded. Continue.",
+      "Human response interval variable."
     ],
     "chatterFightGrudge": [
-      "Condition that defeated {fallen} has been removed.",
-      "Previous error will not repeat."
+      "Repeat failure unacceptable.",
+      "Weighting the final observation from {fallen}."
     ],
     "chatterFightSupport": [
-      "Subject {target} degrading.",
-      "Human assistance not required."
+      "Friendly tracks retained as exclusions.",
+      "Human intervention optional."
     ],
     "chatterIngressSupport": [
       "Subject {target} on scope. All elements agree."
+    ],
+    "introSupport": [
+      "Friendly tracks excluded. Subject {target} accepted."
+    ],
+    "chatterFightRematch": [
+      "Previous trial available. Comparison in progress."
+    ],
+    "chatterIngressGrudge": [
+      "{fallen} absent from network. Present in model."
     ]
   }
 }

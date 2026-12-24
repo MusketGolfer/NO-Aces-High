@@ -1,0 +1,261 @@
+{
+  "squadron": "Grey Wolves",
+  "title": "The Wolves of the North",
+  "color": "#9AA5B1",
+  "emblemShape": "shield",
+  "introStyle": "pw-boss",
+  "tier": 3,
+  "unit": "12th",
+  "designation": "12th Northern Patrol Flight",
+  "naming": "unit",
+  "emblem": "north-star.png, three-voices.png, winter-watch.png, courier.png",
+  "introShots": "bombburst",
+  "formation": "vic, echelonleft",
+  "altitude": "medium, high",
+  "mission": "hunt",
+  "aircraft": [
+    "Revoker",
+    "Ifrit"
+  ],
+  "liveryStyle": "splinter",
+  "loadout": {
+    "fuel": 0.9
+  },
+  "members": [
+    {
+      "callsign": "Wolf 1",
+      "name": "Viktor Halden",
+      "lead": true
+    },
+    {
+      "callsign": "Wolf 2",
+      "name": "Anya Sokolova",
+      "skill": 2.4
+    },
+    {
+      "callsign": "Wolf 3",
+      "name": "Mika Venn",
+      "loadout": {
+        "fuel": 1.0
+      }
+    }
+  ],
+  "lines": {
+    "awacs": [
+      "AWACS: {target}, watch the gap between those contacts. The Grey Wolves leave it there for you.",
+      "AWACS: Grey Wolves inbound. If you see Halden, look for the one you haven't seen yet."
+    ],
+    "awacsRematch": [
+      "AWACS: Grey Wolves again. Check the edges of your scope."
+    ],
+    "awacsGrudge": [
+      "AWACS: Grey Wolves again. They still have {fallen} on the duty board."
+    ],
+    "allied": [
+      "North Control: {designation}, cleared for launch. Bring everybody home.",
+      "{faction} Control: {unit} cleared. Good hunting, {squadron}."
+    ],
+    "alliedSupport": [
+      "North Control: Grey Wolves, our people are getting chewed up by {target}. Get in there."
+    ],
+    "intro": [
+      "Wolves, same rule as home. Nobody crosses the ridge alone.",
+      "All right, {target}. Let's see who gets the last word on the way home."
+    ],
+    "introRematch": [
+      "Meeting number {meetings}. One of us ought to be getting good at this."
+    ],
+    "introGrudge": [
+      "I took {fallen} off the board this morning. I left you on it."
+    ],
+    "introSupport": [
+      "Friendly flight, keep going. We'll take {target} off your hands."
+    ],
+    "break": [
+      "Wolves, open the gate.",
+      "Spread out. Leave the middle clear."
+    ],
+    "snap": [
+      "Took the shot.",
+      "Had a sliver. Took it."
+    ],
+    "parthian": [
+      "Still had the angle.",
+      "Caught you looking back."
+    ],
+    "evade": [
+      "Clear. Anybody see the shooter?",
+      "That one took some paint.",
+      "Clean. Back in."
+    ],
+    "overshoot": [
+      "Through you go.",
+      "Too eager. Rolling in behind."
+    ],
+    "cover": [
+      "Bring them past me. I'll meet you halfway.",
+      "Keep coming. I see your tail."
+    ],
+    "pincer": [
+      "I'll take the far side. Shut the gate behind me."
+    ],
+    "intercept": [
+      "Clipped it. Keep moving."
+    ],
+    "dark": [
+      "Lights out. Count the seconds."
+    ],
+    "salvo": [
+      "Let them hear one warning. Send the lot."
+    ],
+    "split": [
+      "{callsign}, peeling off. Keep a place for me."
+    ],
+    "splitThreat": [
+      "Someone's riding you. I'll take them."
+    ],
+    "rejoin": [
+      "Coming back in. Mind your wing."
+    ],
+    "winchester": [
+      "{callsign}, empty. I'll get the stove going."
+    ],
+    "bingo": [
+      "{callsign}, just enough to get back over the ridge."
+    ],
+    "splash": [
+      "Got one. Count the rest.",
+      "One down. Check your mirrors."
+    ],
+    "aceKill": [
+      "That's one of {rival}. They're still dangerous."
+    ],
+    "duel": [
+      "{rival}. Well, somebody got tired of waiting."
+    ],
+    "duelSupport": [
+      "{rival}, this is Wolf flight. Those are our people down there."
+    ],
+    "wingmanDown": [
+      "{callsign}, come in. Just key the mike if you can.",
+      "Lost {callsign}. Mark where they went in."
+    ],
+    "leadDown": [
+      "Wolf One's down. Who saw a chute?",
+      "I lost Halden. Close up on me."
+    ],
+    "defeated": [
+      "AWACS: Grey Wolves are off the board. Marking their last positions for rescue."
+    ],
+    "defeatedSupport": [
+      "AWACS: We've lost the Wolves. They're through to us again."
+    ],
+    "withdraw": [
+      "Wolves, home. We'll count noses over the ridge.",
+      "Let it go. I want to see landing lights ahead of me."
+    ],
+    "chatterIngress": [
+      "Who left the kettle on this time?",
+      "You can see the old road from up here.",
+      "Same bet as yesterday. Last one down washes up.",
+      "Funny how far south you can go and still hear North Control.",
+      "{callsign}, radio check. This is {pilot}.",
+      "Same old {country} weather. Clears up just as we leave."
+    ],
+    "chatterIngressRematch": [
+      "I kept the tape from last time. Didn't get much sleep."
+    ],
+    "chatterIngressGrudge": [
+      "They painted over the name on the locker. You can still read it. {fallen}."
+    ],
+    "chatterFight": [
+      "Easy on the radio. I need to hear the warning tone.",
+      "Keep a little speed for the trip home.",
+      "Check your blind side before you follow me in.",
+      "Anyone picking up that {foe} transmission?"
+    ],
+    "chatterFightGrudge": [
+      "Leave some room. Losing {fallen} was enough."
+    ],
+    "chatterFightSupport": [
+      "Friendlies, give us a little room here.",
+      "All {faction} flights, call your position before you cross us."
+    ],
+    "chatter": [
+      "Watch the weather over the ridge."
+    ],
+    "awacsCas": [
+      "AWACS: Grey Wolves coming in low to work over our ground forces."
+    ],
+    "awacsStrike": [
+      "AWACS: Grey Wolves on a strike run. Watch {objective}."
+    ],
+    "introCas": [
+      "Wolves, the people down there called twice. Let's get them some room."
+    ],
+    "introStrike": [
+      "One pass on {objective}, then we count noses."
+    ],
+    "breakGround": [
+      "Hunters out front. Keep the road home open."
+    ],
+    "lowIngress": [
+      "Down into the folds. Watch the treetops."
+    ],
+    "hold": [
+      "Holding here. Somebody turn that radar off."
+    ],
+    "rifle": [
+      "Rifle. Coming off the run."
+    ],
+    "magnum": [
+      "Magnum. Eyes on the next one."
+    ],
+    "escort": [
+      "Leave the strikers alone. Come play with me."
+    ],
+    "groundKill": [
+      "That's one less for the ground crews to worry about."
+    ],
+    "radarKill": [
+      "Radar's quiet. You've got a window."
+    ],
+    "shipKill": [
+      "Ship's gone. Clear the water."
+    ],
+    "winchesterGround": [
+      "{callsign}, racks clean. Heading back."
+    ],
+    "withdrawGround": [
+      "Wolves, off the target. Let's get across the ridge."
+    ],
+    "defeatedGround": [
+      "AWACS: The Wolves are down. Ground control, check in."
+    ],
+    "chatterFightGround": [
+      "Watch the little ones. The tracers are hard to see in daylight."
+    ],
+    "awacsHelo": [
+      "AWACS: Wolves down in the weeds. Look for rotor wash."
+    ],
+    "introHelo": [
+      "Wolves, mind the wires. Let's get our people out."
+    ],
+    "vitalArrived": [
+      "Fifteen out. Keep that lane clear."
+    ],
+    "vitalDown": [
+      "We lost the heavy. Everybody get clear."
+    ],
+    "chatterIngressSupport": [
+      "They used to call us {title}. Today we answer to whoever needs us."
+    ],
+    "alliedRematch": [
+      "North Control: The {factionLong} has assigned this one to {squadron}."
+    ],
+    "alliedGrudge": [
+      "North Control: The {foeLong} has seen you before. Mind your way home."
+    ]
+  },
+  "coordinated": true
+}

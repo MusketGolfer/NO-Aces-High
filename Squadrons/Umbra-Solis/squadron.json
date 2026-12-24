@@ -9,41 +9,161 @@
   "emblem": "emblem.png",
   "emblemShape": "shield",
   "introStyle": "unit",
-  "introShots": "nose",
+  "introShots": "nose, silhouette, overhead",
   "formation": "diamond",
   "tier": 2,
-  "aircraft": ["Ifrit"],
-  "livery": { "workshop": 3838798146 },
+  "aircraft": [
+    "Ifrit"
+  ],
+  "livery": {
+    "workshop": 3838798146
+  },
+  "mission": "hunt",
+  "wingmen": "free",
+  "altitude": "high, medium",
   "members": [
-    { "callsign": "Vesper 22", "name": "Arkady Ilyin", "lead": true },
-    { "callsign": "Vesper 99", "name": "Yelena Orlov" },
-    { "callsign": "Vesper 358", "name": "Radek Ferro" },
-    { "callsign": "Vesper 7", "name": "Nadia Zeller" }
+    {
+      "callsign": "Vesper 22",
+      "name": "Arkady Ilyin",
+      "lead": true
+    },
+    {
+      "callsign": "Vesper 99",
+      "name": "Yelena Orlov"
+    },
+    {
+      "callsign": "Vesper 358",
+      "name": "Radek Ferro"
+    },
+    {
+      "callsign": "Vesper 7",
+      "name": "Nadia Zeller"
+    }
   ],
   "lines": {
     "awacs": [
-      "AWACS: New flight out of Boscali, inbound in a diamond. Unit markings... the 41st. Stay alert."
+      "AWACS: {target}, the 41st just checked in on our training frequency. This is a live intercept.",
+      "AWACS: Vesper callsigns. They're the ones who teach Boscali how to fight us."
+    ],
+    "awacsRematch": [
+      "AWACS: Umbra Solis again. Assume they've seen the film."
+    ],
+    "awacsGrudge": [
+      "AWACS: The 41st is up. They lost {fallen} the last time we met."
     ],
     "allied": [
-      "BDF Command: The 41st is airborne. Umbra Solis has {target}. Clear the lane."
+      "BDF Command: Vesper flight, take the intercept. All other flights, listen and learn."
+    ],
+    "alliedSupport": [
+      "BDF Command: The 41st has {target}. Give the aggressors room."
     ],
     "intro": [
-      "Vesper 22 to all units. Target in sight. Take it down.",
-      "Orders from the Defense Force. This one doesn't leave Boscali's sky."
+      "Vesper flight. When we land, I want four different accounts of the same fight.",
+      "{target}, this is Vesper Twenty-Two. You made the syllabus."
+    ],
+    "introRematch": [
+      "I used your last pass in a lecture. Half the room missed it."
+    ],
+    "introGrudge": [
+      "I stopped the film just before we lost {fallen}. Every hand went up. Easy, from a chair."
+    ],
+    "introSupport": [
+      "Friends, keep your course. Let them think you're alone."
     ],
     "break": [
-      "Vesper 22, engaging. Hit them now.",
-      "Break. Vesper 99, Vesper 358, from the flanks."
+      "Vespers, show them the opening.",
+      "First pair, draw the eye. Second pair, take notes."
+    ],
+    "snap": [
+      "A fraction late on the break.",
+      "There's the opening."
+    ],
+    "parthian": [
+      "Did you see the release?",
+      "Still inside the arc."
+    ],
+    "evade": [
+      "Clean. Mark the time.",
+      "Good shot. Try it a little later."
+    ],
+    "overshoot": [
+      "And now we're on the other side.",
+      "You saw the invitation."
+    ],
+    "cover": [
+      "Hold that turn. I'll take the blind side."
+    ],
+    "pincer": [
+      "Show one. Hide the other."
+    ],
+    "intercept": [
+      "Missile gone. Carry on."
+    ],
+    "dark": [
+      "Vespers, go quiet. Use your eyes."
+    ],
+    "split": [
+      "Taking the second contact."
+    ],
+    "splitThreat": [
+      "I'll clear your six. Hold still."
+    ],
+    "rejoin": [
+      "Coming back into the picture."
+    ],
+    "winchester": [
+      "{callsign}, empty. Save the film."
+    ],
+    "bingo": [
+      "{callsign}, bingo. I'll see you at debrief."
+    ],
+    "splash": [
+      "One down. Keep the cameras running."
+    ],
+    "aceKill": [
+      "One of {rival} down. Save that pass."
+    ],
+    "duel": [
+      "{rival}. Visiting instructors, then."
+    ],
+    "duelSupport": [
+      "{rival} have had the floor long enough."
     ],
     "wingmanDown": [
-      "{callsign}, respond! ...Damn.",
-      "{callsign} is down. Tighten up."
+      "{callsign}, report. Again, {callsign}, report.",
+      "We lost {callsign}. Did anyone see the hit?"
     ],
     "leadDown": [
-      "Vesper 22 is down. All units, disengage."
+      "Twenty-Two is down. Keep the channel clear for a beacon."
     ],
     "defeated": [
-      "AWACS: The 41st Unit is wiped out. Boscali's aggressors are done."
+      "AWACS: Umbra Solis is down. We just took out their instructors."
+    ],
+    "defeatedSupport": [
+      "AWACS: The 41st is gone. You're on your own."
+    ],
+    "withdraw": [
+      "End exercise. I say again... disengage.",
+      "Vespers, take it home. We're going to be up all night."
+    ],
+    "chatterIngress": [
+      "Somebody put the old range markers back. I liked them better crooked.",
+      "For the record, this frequency is still being taped.",
+      "Three digits or one, you get the same time on the range."
+    ],
+    "chatterFight": [
+      "I'd like to see that from the other cockpit.",
+      "Watch where the nose goes after the first turn.",
+      "Save the commentary for the ground."
+    ],
+    "chatterFightRematch": [
+      "That's the part I remember."
+    ],
+    "chatterFightGrudge": [
+      "I keep looking for {fallen} on the outside."
+    ],
+    "chatterFightSupport": [
+      "Friendly flights, clear the demonstration area."
     ]
   }
 }

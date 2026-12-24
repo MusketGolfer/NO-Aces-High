@@ -13,15 +13,27 @@
   "mission": "strike",
   "tier": 3,
   "altitude": "high",
-  "aircraft": ["Mercator"],
+  "aircraft": [
+    "Mercator"
+  ],
   "liveryStyle": "air-superiority",
   "members": [
     {
-      "callsign": "Leviathan One", "name": "Col. Magda Reyne", "lead": true, "vital": true, "role": "strike",
-      "drones": ["Calf One", "Calf Two", "Calf Three", "Calf Four"],
+      "callsign": "Leviathan One",
+      "name": "Col. Magda Reyne",
+      "lead": true,
+      "vital": true,
+      "role": "strike",
+      "drones": [
+        "Calf One",
+        "Calf Two",
+        "Calf Three",
+        "Calf Four"
+      ],
       "packages": [
         {
-          "name": "Demolition", "needs": "airbase",
+          "name": "Demolition",
+          "needs": "airbase",
           "loadout": {
             "fuel": 0.5,
             "stations": {
@@ -52,59 +64,119 @@
         }
       ]
     },
-    { "callsign": "Remora One", "name": "Airframe L-11", "aircraft": ["Hammerhead"], "role": "escort", "post": "close", "loadout": { "fuel": 1.0 } },
-    { "callsign": "Remora Two", "name": "Airframe L-12", "aircraft": ["Hammerhead"], "role": "escort", "post": "close", "loadout": { "fuel": 1.0 } },
     {
-      "callsign": "Siren One", "name": "Capt. Ilse Varga", "aircraft": ["Medusa"], "role": "escort", "post": "behind",
+      "callsign": "Remora One",
+      "name": "Airframe L-11",
+      "aircraft": [
+        "Hammerhead"
+      ],
+      "role": "escort",
+      "post": "close",
+      "loadout": {
+        "fuel": 1.0
+      }
+    },
+    {
+      "callsign": "Remora Two",
+      "name": "Airframe L-12",
+      "aircraft": [
+        "Hammerhead"
+      ],
+      "role": "escort",
+      "post": "close",
+      "loadout": {
+        "fuel": 1.0
+      }
+    },
+    {
+      "callsign": "Siren One",
+      "name": "Capt. Ilse Varga",
+      "aircraft": [
+        "Medusa"
+      ],
+      "role": "escort",
+      "post": "behind",
       "loadout": {
         "fuel": 0.8,
         "stations": {
-          "Internal Laser Mount": "120kw High Energy Laser", "Weapon Bay": "MMR-S3 x2", "Dorsal Mount": "Radome",
-          "Inner Wing Pylons": "Radar Jamming Pod", "Outer Wing Pylons": "ARAD-116 x2"
+          "Internal Laser Mount": "120kw High Energy Laser",
+          "Weapon Bay": "MMR-S3 x2",
+          "Dorsal Mount": "Radome",
+          "Inner Wing Pylons": "Radar Jamming Pod",
+          "Outer Wing Pylons": "ARAD-116 x2"
         }
       }
     },
     {
-      "callsign": "Siren Two", "name": "Lt. Teodor Hask", "aircraft": ["Medusa"], "role": "sead", "post": "behind",
+      "callsign": "Siren Two",
+      "name": "Lt. Teodor Hask",
+      "aircraft": [
+        "Medusa"
+      ],
+      "role": "sead",
+      "post": "behind",
       "loadout": {
         "fuel": 0.8,
         "stations": {
-          "Internal Laser Mount": "120kw High Energy Laser", "Weapon Bay": "MMR-S3 x2", "Dorsal Mount": "Radome",
-          "Inner Wing Pylons": "Radar Jamming Pod", "Outer Wing Pylons": "ARAD-116 x2"
+          "Internal Laser Mount": "120kw High Energy Laser",
+          "Weapon Bay": "MMR-S3 x2",
+          "Dorsal Mount": "Radome",
+          "Inner Wing Pylons": "Radar Jamming Pod",
+          "Outer Wing Pylons": "ARAD-116 x2"
         }
       }
     },
-    { "callsign": "Remora Three", "name": "Airframe L-13", "aircraft": ["Hammerhead"], "role": "escort", "post": "ahead", "loadout": { "fuel": 1.0 } },
-    { "callsign": "Remora Four", "name": "Airframe L-14", "aircraft": ["Hammerhead"], "role": "escort", "post": "ahead", "loadout": { "fuel": 1.0 } }
+    {
+      "callsign": "Remora Three",
+      "name": "Airframe L-13",
+      "aircraft": [
+        "Hammerhead"
+      ],
+      "role": "escort",
+      "post": "ahead",
+      "loadout": {
+        "fuel": 1.0
+      }
+    },
+    {
+      "callsign": "Remora Four",
+      "name": "Airframe L-14",
+      "aircraft": [
+        "Hammerhead"
+      ],
+      "role": "escort",
+      "post": "ahead",
+      "loadout": {
+        "fuel": 1.0
+      }
+    }
   ],
   "lines": {
     "awacsStrike": [
-      "AWACS: One very large contact, six around it. That's Leviathan. {target}, bring down the big one.",
-      "AWACS: Heavy transport inbound under escort, answering on no channel. It's Leviathan. {target}, the big one is the one that matters."
+      "AWACS: Mercator inbound under escort. Count the escorts later. Stop Leviathan One.",
+      "AWACS: {target}, look for the straight track through the middle. That's Leviathan."
     ],
     "awacsRematch": [
-      "AWACS: Leviathan is back up. The escort doesn't matter, {target}. Go for the big one."
+      "AWACS: Leviathan again. Same escorts, same straight line. Stop Leviathan One."
     ],
     "awacsGrudge": [
-      "AWACS: Leviathan again, and they haven't forgotten {target}. Ignore the escort. Go for the big one."
+      "AWACS: They lost {fallen} last time and still came back. The Mercator is your priority."
     ],
     "alliedStrike": [
-      "Group Control: Leviathan is airborne. All aircraft, keep the corridor clear.",
-      "Group Control: Leviathan is up, under escort. Friendly pilots, anything that draws {target} away helps."
+      "Group Control: Leviathan has the corridor. Keep all friendly traffic out of her way."
     ],
     "introStrike": [
-      "Leviathan One, on course. Escort, you know your work. I won't be turning for anyone.",
-      "All stations, Leviathan One. Speed set, height set. From here on, nothing stops us."
+      "Leviathan One. I have the course. The rest of you have the sky.",
+      "Remora, mind the wings. Siren, mind the noise. I'll take us in."
     ],
     "introRematch": [
-      "Leviathan One, on course again. {target} is out there, so close it up and watch the sky."
+      "Same crew chief. Same lecture about bringing her home in one piece."
     ],
     "introGrudge": [
-      "This one is for {fallen}. Leviathan One, on course."
+      "I left {fallen} on the manifest. I'll fix it when we get back."
     ],
     "breakGround": [
-      "Escort, take your posts. I'm holding course.",
-      "Remora, open up. Siren, start the music. Leviathan One is not stopping."
+      "Take your posts. If you lose sight of me, you're too far out."
     ],
     "escort": [
       "Contact inside the ring. {callsign} committing.",
@@ -115,20 +187,19 @@
       "Not yet. Siren, tell me when it's quiet."
     ],
     "vitalLaunch": [
-      "Now.",
-      "This is where it starts. Steady."
+      "Now. Hold her steady.",
+      "That's the mark. Keep her level."
     ],
     "vitalLeaving": [
-      "Leviathan One, turning for home. Escort, stay with me.",
-      "Leviathan One, that's my part done. Escort, we're leaving."
+      "Leviathan One coming around. Give me room for the turn."
     ],
     "vitalAway": [
       "AWACS: Leviathan One is out of reach. Deal with what it left behind.",
       "AWACS: We've lost Leviathan One at the edge of the scope. It got away."
     ],
     "vitalArrived": [
-      "Leviathan One. Nearly there. Keep them off me.",
-      "Two minutes. Give me two minutes."
+      "Fifteen kilometres. From here on, I want to hear every warning.",
+      "Fifteen out. Siren, keep that door open."
     ],
     "groundKill": [
       "That's done.",
@@ -153,12 +224,12 @@
       "We lost {callsign}. Nobody turns. Hold course, all of you."
     ],
     "vitalDown": [
-      "Leviathan One is hit! She's breaking up... all of this was for her.",
-      "Leviathan One is going down! Escort, there's nothing left to guard. Get out."
+      "Leviathan One, do you copy? Magda, answer me!",
+      "The Mercator's going in. Mark the wreck. Get everyone else clear."
     ],
     "defeatedGround": [
-      "AWACS: The big one is down! Leviathan is finished, and the escort is running. Outstanding, {target}.",
-      "AWACS: Leviathan One is off the scope. We'll sleep better tonight."
+      "AWACS: Leviathan One is down. Watch the escorts. Some of them are still armed.",
+      "AWACS: The Mercator is down. That was the one that mattered."
     ],
     "winchesterGround": [
       "{callsign}, my part is done. Turning for home.",
@@ -168,22 +239,61 @@
       "{callsign}, low on fuel. I can't stay with you."
     ],
     "splash": [
-      "{target} is down. The way is clear.",
-      "Intruder destroyed. Back to your posts."
+      "One threat down. Check the other side.",
+      "Contact gone. Back to station."
     ],
     "withdrawGround": [
       "Leviathan One, that's all. Escort, form on me. We're going home.",
       "Leviathan One, turning for home. Well flown, everyone."
     ],
     "chatterIngressStrike": [
-      "Speed steady, height steady. Nobody wanders off.",
-      "Everything's green. Quiet, too. I like quiet.",
-      "Remora flight reports nominal. They always report nominal."
+      "Preflight signed. Someone owes the crew chief a pencil.",
+      "Keep the channel open for the big ship.",
+      "There's a lot of empty air under us today."
     ],
     "chatterFightGround": [
       "Don't chase! Stay with Leviathan One!",
-      "Leviathan One is still on course. Keep it that way.",
-      "They only want Leviathan One. Don't give them the angle."
+      "Watch the blind side of the transport.",
+      "Leave room for the turn. She takes a lot of sky."
+    ],
+    "evade": [
+      "Clear of that one. Check the corridor."
+    ],
+    "cover": [
+      "Bring them back toward the screen."
+    ],
+    "snap": [
+      "Short window. Firing."
+    ],
+    "overshoot": [
+      "They ran right past. Turning back."
+    ],
+    "parthian": [
+      "Took the shot on the way around."
+    ],
+    "dark": [
+      "Emissions down. Stay on the route."
+    ],
+    "duel": [
+      "{rival} is in the corridor. Nobody chases them out of it."
+    ],
+    "aceKill": [
+      "One of {rival} down. Mind the gap."
+    ],
+    "split": [
+      "Leaving station to check a contact."
+    ],
+    "splitThreat": [
+      "I'm coming across your tail. Stay steady."
+    ],
+    "rejoin": [
+      "Returning to the screen."
+    ],
+    "shipKill": [
+      "Ship's gone. Check for launches."
+    ],
+    "chatterFightGrudge": [
+      "Watch the gap where we lost {fallen}."
     ]
   }
 }

@@ -8,42 +8,154 @@
   "emblem": "emblem.png",
   "emblemShape": "pennant",
   "introStyle": "caution",
-  "introShots": "tails",
+  "introShots": "tails, headon, bombburst",
   "formation": "fingerfour",
   "tier": 3,
-  "aircraft": ["Revoker"],
-  "livery": { "workshop": 3184848773 },
+  "aircraft": [
+    "Revoker"
+  ],
+  "livery": {
+    "workshop": 3184848773
+  },
+  "mission": "hunt",
+  "coordinated": true,
+  "altitude": "medium, high",
   "members": [
-    { "callsign": "Vermilion I", "name": "Konrad Varga", "lead": true },
-    { "callsign": "Vermilion II", "name": "Mila Dvorak" },
-    { "callsign": "Vermilion III", "name": "Oskar Lindqvist" },
-    { "callsign": "Vermilion IV", "name": "Irina Haas" }
+    {
+      "callsign": "Vermilion I",
+      "name": "Konrad Varga",
+      "lead": true
+    },
+    {
+      "callsign": "Vermilion II",
+      "name": "Mila Dvorak"
+    },
+    {
+      "callsign": "Vermilion III",
+      "name": "Oskar Lindqvist"
+    },
+    {
+      "callsign": "Vermilion IV",
+      "name": "Irina Haas"
+    }
   ],
   "lines": {
     "awacs": [
-      "AWACS: Caution, caution. PALA Vanguard Squadron inbound. That's Vermilion Team.",
-      "AWACS: The Liberation Front sent its Vanguard. Vermilion Team, four ships, coming for {target}."
+      "AWACS: Vermilion Team inbound. Front Command just ordered every other flight out of their way.",
+      "AWACS: {target}, that's the Vanguard. You've seen their faces on the posters."
+    ],
+    "awacsRematch": [
+      "AWACS: Vermilion again. They're broadcasting this intercept in the clear."
+    ],
+    "awacsGrudge": [
+      "AWACS: They held a state funeral for {fallen}. Now the rest of Vermilion are coming up."
     ],
     "allied": [
-      "Front Command: Vermilion Team is airborne. {target} is theirs. All PALA units, give them the sky."
+      "Front Command: All stations, Vermilion has the intercept. Clear the sky for the Vanguard."
+    ],
+    "alliedSupport": [
+      "Front Command: Hold your positions. Vermilion will deal with {target}."
     ],
     "intro": [
-      "Vermilion I to all Vermilion. Target confirmed. For the Front, we end this here.",
-      "So this is the one the Defense Force keeps sending. Vermilion, engage."
+      "All stations, this is Vermilion I. You're relieved. We'll take it from here.",
+      "{target}, look down. Pick any road. I can tell you where it goes."
+    ],
+    "introRematch": [
+      "They asked me how long you'd last this time. I told them to keep the cameras rolling."
+    ],
+    "introGrudge": [
+      "They gave me {fallen}'s medal to carry home. Where do you suppose I put it?"
+    ],
+    "introSupport": [
+      "To the flight calling for help, you're clear to turn back. We're here."
     ],
     "break": [
-      "Vermilion, break. Finish them in one pass.",
-      "Break formation. Vermilion III, IV, take the high side."
+      "Vermilion, take the whole sky.",
+      "On my mark. Break!"
+    ],
+    "snap": [
+      "There. Watch the shot.",
+      "Firing."
+    ],
+    "parthian": [
+      "You wanted a better view?"
+    ],
+    "evade": [
+      "Still here.",
+      "Missile clear. Close it up."
+    ],
+    "overshoot": [
+      "You came all this way to fly past me?"
+    ],
+    "cover": [
+      "Hold the line. I'll clear you."
+    ],
+    "pincer": [
+      "Close both sides. Leave them the ground."
+    ],
+    "salvo": [
+      "Vermilion, on one count. Fire!",
+      "One target. All stations, release."
+    ],
+    "intercept": [
+      "Missile destroyed. Stay together."
+    ],
+    "dark": [
+      "No emissions. Let them come looking."
+    ],
+    "winchester": [
+      "{callsign}, weapons gone. Relieve me."
+    ],
+    "bingo": [
+      "{callsign}, bingo. I need a handover."
+    ],
+    "splash": [
+      "One down. Keep the airspace closed."
+    ],
+    "aceKill": [
+      "One of {rival} down. Tell Command who did it."
+    ],
+    "duel": [
+      "{rival}. They sent a whole squadron to tell us to leave our own sky."
+    ],
+    "duelSupport": [
+      "{rival}, your business here is with Vermilion."
     ],
     "wingmanDown": [
-      "{callsign} is down! Close it up!",
-      "We lost {callsign}... Hold together, Vermilion."
+      "{callsign} is hit! Somebody get eyes on the chute!",
+      "We lost {callsign}. Command, are you getting this?"
     ],
     "leadDown": [
-      "Vermilion I is gone! ...Pull out, all Vermilion, pull out!"
+      "Varga's down. Get him on guard. Get him on any frequency!"
     ],
     "defeated": [
-      "AWACS: Vermilion Team is down. The Front just lost its Vanguard."
+      "AWACS: Vermilion Team is down. Front Command is still calling for them."
+    ],
+    "defeatedSupport": [
+      "AWACS: We've lost the Vanguard. All flights, cover the gap."
+    ],
+    "withdraw": [
+      "Vermilion, disengage. I'll sign the order myself.",
+      "Command, you want us home? Then put that on the record."
+    ],
+    "chatterIngress": [
+      "My old school used to let the kids out to watch us pass.",
+      "We used to have to ask permission to fly this route.",
+      "Keep the paint side out. Somebody down there is taking pictures."
+    ],
+    "chatterFight": [
+      "Stay on the frequency. They can hear us.",
+      "Don't let them split us up.",
+      "We've held this line before."
+    ],
+    "chatterFightRematch": [
+      "They're going to ask us about this one, too."
+    ],
+    "chatterFightGrudge": [
+      "I can still hear {fallen} on this frequency."
+    ],
+    "chatterFightSupport": [
+      "All friendly aircraft, stay clear of our firing line."
     ]
   }
 }

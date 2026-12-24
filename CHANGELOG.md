@@ -49,6 +49,13 @@ Needs Nuclear Option 0.35. 1.5.1 was never released on its own, so its changes, 
 - Difficulty presets set the new limits: Rookie 1 squadron at a time, Veteran 1, Ace 2, Nightmare 3.
 - **New emblems** for Umbra Solis, Vermilion Team, Cathedral and Leviathan, drawn for them in place of the generated
   ones. The rivals page now shows a squadron's own artwork too.
+- **The built-in squadrons, rewritten.** Grey Wolves, Umbra Solis, Vermilion Team, MISTER X, Cathedral and Leviathan have
+  new radio scripts, with lines for rematches, grudges, friendly support and other aces.
+  - Grey Wolves has four new emblems, a named third pilot and its own entrances. Its folder holds a guide for squadron
+    makers (`START-HERE.md`) and six example squadrons to try.
+  - Vermilion Team is now a coordinated squadron. Umbra Solis and Grey Wolves split up freely in a fight.
+  - Those three and MISTER X always come to hunt you, never on a ground mission.
+  - `MUSIC.md` suggests free music for each squadron. No music is included.
 - **Medal conditions in the Aces menu.** Point at a medal on the Record page to see what earns it, and the date if you have it.
   Pointing at a kill marking names the squadron.
 
