@@ -47,6 +47,7 @@ internal static class Patches
         FlightTest.ApplyPhysicsPatch(harmony);
         LiveryForge.ApplyPatch(harmony);
         Breakups.Apply(harmony);
+        IntroDirector.Apply(harmony);
         IntroGate.Apply(harmony);
         HudLayoutBridge.Apply(harmony);
         Chatter.ApplyUiPlusPatch(harmony);
@@ -67,6 +68,7 @@ internal static class Patches
             Failed.Add(what);
             return;
         }
+        ClearDeadPatches(harmony, target);
         try
         {
             harmony.Patch(target,
@@ -77,6 +79,46 @@ internal static class Patches
         {
             Plugin.Log.LogError($"Patching '{what}' failed; that feature is off. {ex.Message}");
             Failed.Add(what);
+        }
+    }
+
+    /// <summary>
+    /// A mod whose patch names a parameter the game has since renamed fails to apply, but Harmony keeps the patch on its
+    /// list and then every later patch of that method fails too. (0.35 renamed AutopilotPlane.AutoAim's "destination",
+    /// which stops several aircraft mods' hooks.) Such a patch can never run, so it is taken off the list.
+    /// </summary>
+    private static void ClearDeadPatches(Harmony harmony, MethodBase target)
+    {
+        try
+        {
+            var info = Harmony.GetPatchInfo(target);
+            if (info == null) return;
+            var names = new HashSet<string>();
+            foreach (var p in target.GetParameters()) names.Add(p.Name);
+            var all = new List<Patch>(info.Prefixes);
+            all.AddRange(info.Postfixes);
+            all.AddRange(info.Finalizers);
+            foreach (var patch in all)
+            {
+                string missing = null;
+                foreach (var p in patch.PatchMethod.GetParameters())
+                {
+                    // "__instance", "__0", "___field" and the like are Harmony's own; a postfix's first parameter may be the result passed through.
+                    if (p.Name.StartsWith("__") || names.Contains(p.Name) || p.IsDefined(typeof(HarmonyArgument), false)) continue;
+                    if (p.Position == 0 && patch.PatchMethod.ReturnType == p.ParameterType) continue;
+                    if (typeof(Delegate).IsAssignableFrom(p.ParameterType)) continue;
+                    missing = p.Name;
+                    break;
+                }
+                if (missing == null || patch.PatchMethod.IsDefined(typeof(HarmonyArgument), false) || patch.PatchMethod.DeclaringType.IsDefined(typeof(HarmonyArgument), false)) continue;
+                Plugin.Log.LogWarning($"{patch.owner}'s patch of {target.DeclaringType?.Name}.{target.Name} asks for a parameter \"{missing}\" the game no longer has. It cannot run and blocks other mods' patches, so it was removed.");
+                try { harmony.Unpatch(target, patch.PatchMethod); }
+                catch { /* off the list; rebuilding the method throws while another dead patch is still on it */ }
+            }
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.LogWarning($"Could not check the patches of {target.Name}: {ex.Message}");
         }
     }
 
@@ -371,7 +413,7 @@ internal static class Patches
             foreach (var station in stationList)
             {
                 if (station.Ammo <= 0 || station.Cargo) continue;
-                var ot = CombatAI.AnalyzeTarget(station, searcher, tracking, 0f, range, 100f);
+                var ot = CombatAI.AnalyzeTarget(station, searcher, tracking, out _, 0f, range, 100f);
                 if (ot.opportunity > bestOpportunity)
                 {
                     bestOpportunity = ot.opportunity;
@@ -379,7 +421,7 @@ internal static class Patches
                 }
             }
             if (best != null)
-                __result = new CombatAI.TargetSearchResults(player, best, bestOpportunity, __result.outOfAmmo);
+                __result = new CombatAI.TargetSearchResults(player, best, bestOpportunity, __result.outOfAmmo, false);
         }
         catch (Exception ex)
         {

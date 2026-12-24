@@ -246,6 +246,28 @@ internal static class AceFlight
         return Mathf.Max(3f, g);
     }
 
+    private static readonly AccessTools.FieldRef<ControlsFilter.FlyByWire, float> PitchAdjuster =
+        AccessTools.FieldRefAccess<ControlsFilter.FlyByWire, float>("pitchAdjuster");
+
+    private static readonly System.Collections.Generic.Dictionary<Aircraft, (float pitch, float at)> Flown = new();
+
+    /// <summary>
+    /// Smooth hand-over to the fly-by-wire. It moves the elevator from a stored position, which it goes on winding up
+    /// while our code flies the jet over it. Handed back, it slammed the elevator to that stored position: a lead
+    /// breaking out of formation went from 1 to 10 g in 0.35 s, and Compasses came apart undamaged. So whenever we
+    /// changed the pitch, its stored position is set to what was really flown, averaged over about a quarter of a second
+    /// (the stick of the moment may be the peak of a correction).
+    /// </summary>
+    internal static void SyncFlyByWire(Aircraft a, float pitch)
+    {
+        if (Flown.Count > 64) Flown.Clear();
+        if (Flown.TryGetValue(a, out var f) && Time.time - f.at < 0.25f)
+            pitch = Mathf.Lerp(f.pitch, pitch, Mathf.Clamp01(Time.fixedDeltaTime / 0.25f));
+        Flown[a] = (pitch, Time.time);
+        var fbw = a.GetControlsFilter()?.GetFlyByWire();
+        if (fbw != null && fbw.Enabled) PitchAdjuster(fbw) = Mathf.Clamp(pitch, -1f, 1f);
+    }
+
     /// <summary>Highest joint load / break load measured for this aircraft (0 in simple physics or before any reading).</summary>
     internal static float StressOf(Aircraft aircraft)
     {

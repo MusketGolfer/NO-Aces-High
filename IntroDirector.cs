@@ -431,6 +431,27 @@ internal static class IntroDirector
         cam.cameraVelocity = Vector3.zero;
     }
 
+    // ---- The 3D cockpit HUD (game 0.35) --------------------------------------------------------------
+
+    /// <summary>
+    /// The game draws its 3D HUD whenever the camera mode says "cockpit", which it still does during the cut. Only the
+    /// HUD is told otherwise: the pilot can go on flying through the cut, and the game's virtual stick and mouse-aim
+    /// mods stop listening to the mouse in any other mode.
+    /// </summary>
+    internal static void Apply(HarmonyLib.Harmony harmony) =>
+        Patches.Patch(harmony, "intro: no 3D HUD over the cut",
+            HarmonyLib.AccessTools.Method(typeof(NuclearOption.PhysicalHUD.PhysicalHUDRoot), "LateUpdate"),
+            prefix: nameof(HudPrefix), postfix: nameof(HudPostfix), owner: typeof(IntroDirector));
+
+    private static void HudPrefix(out CameraMode __state)
+    {
+        __state = CameraStateManager.cameraMode;
+        var cam = SceneSingleton<CameraStateManager>.i;
+        if (cam != null && cam.currentState == CameraState) CameraStateManager.cameraMode = CameraMode.free;
+    }
+
+    private static void HudPostfix(CameraMode __state) => CameraStateManager.cameraMode = __state;
+
     /// <summary>
     /// A camera state that only places the camera where the director says. The game keeps following the
     /// player's aircraft (following the ace would be dropped by FollowCheck when it is not tracked).
@@ -472,5 +493,6 @@ internal static class IntroDirector
         }
 
         public override void FixedUpdateState(CameraStateManager cam) { }
+        public override void ChangeState(CameraStateManager cam) { } // the switch-view key: this camera ignores it
     }
 }

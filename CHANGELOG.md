@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.5.1
+
+- **Works with Nuclear Option 0.35.** Loadouts, ace flying, breakups, music, cameras and the ground war follow the
+  game's changes. This version needs 0.35; stay on 1.5.0 for older versions of the game.
+- **Aces no longer come apart for no reason.** A lead breaking out of formation (or any ace finishing a manoeuvre) got
+  a sudden full pull or push as the game's fly-by-wire took over again, enough to snap an undamaged Compass. The
+  hand-over is smooth now, missile breaks at high speed no longer shake the jet, and the lead holds its heading for a
+  moment at the break instead of rolling into its wingman.
+- The new 3D cockpit HUD no longer shows over the entrance cutscenes.
+- Loadout presets find a gun again after its number of rounds changes ("120mm Cannon (20 rounds)" now matches the
+  60-round pod), and a preset marked for aces says in the log what it could not fit.
+- Boss music gives way properly to the game's new area music, and comes back after it.
+- Cargo jets and drones are no longer picked as ace airframes, and cargo or vehicle loads are not used as ace loadouts.
+- Another mod's patch left over from an older game version can no longer switch off parts of Aces High: it is taken out
+  and named in the log.
+
 ## 1.5.0
 
 - **Twice the emblems.** Fourteen new emblem frames (star, octagon, gear, chevron, laurel, skull, compass rose, banner,

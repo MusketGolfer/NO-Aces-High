@@ -113,9 +113,12 @@ internal static class Loadouts
     {
         offList = false;
         var listed = set.weaponOptions.FirstOrDefault(w => Matches(w, name));
-        if (listed != null) return listed;
-        return null;
+        // A gun's name ends in its rounds, which a mod's settings or a game update can change: match without them.
+        return listed ?? (WithoutRounds(name) is var plain && plain.Length > 0 ? set.weaponOptions.FirstOrDefault(w => w != null && WithoutRounds(w.mountName).Equals(plain, StringComparison.OrdinalIgnoreCase)) : null);
     }
+
+    private static string WithoutRounds(string name) =>
+        System.Text.RegularExpressions.Regex.Replace(name ?? "", @"\s*\(\s*[\d,. ]+\s*rounds?\s*\)\s*$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Trim();
 
     /// <summary>Builds a spec into a loadout for the jet. Problems (unknown stations or weapons) are reported, and those entries skipped.</summary>
     internal static Loadout Build(AircraftDefinition a, LoadoutSpec spec, out float fuel, List<string> problems)
@@ -131,30 +134,30 @@ internal static class Loadouts
             else problems?.Add($"base \"{spec.Base}\" is not a loadout of the {a.unitName}");
         }
         for (int i = 0; i < sets.Length; i++)
-            loadout.weapons.Add(start != null && i < start.weapons.Count ? start.weapons[i] : start == null ? BestAirToAir(a, sets[i]) : null);
+            loadout.mounts.Add(start != null && i < start.mounts.Count ? start.mounts[i].Clone() : Loadout.Mount.FromWeaponMountSafe(start == null ? BestAirToAir(a, sets[i]) : null));
         foreach (var pair in spec.Stations ?? new Dictionary<string, string>())
         {
             int i = FindStation(sets, pair.Key);
             if (i < 0) { problems?.Add($"the {a.unitName} has no station \"{pair.Key}\" (it has {string.Join(", ", sets.Select((x, i) => StationName(sets, i)))})"); continue; }
-            if (string.IsNullOrWhiteSpace(pair.Value) || pair.Value.Trim().Equals("empty", StringComparison.OrdinalIgnoreCase)) { loadout.weapons[i] = null; continue; }
+            if (string.IsNullOrWhiteSpace(pair.Value) || pair.Value.Trim().Equals("empty", StringComparison.OrdinalIgnoreCase)) { loadout.mounts[i] = Loadout.Mount.Empty; continue; }
             var w = FindWeapon(sets[i], pair.Value, out _);
             if (w == null) { problems?.Add($"station \"{StationName(sets, i)}\" of the {a.unitName} cannot carry \"{pair.Value}\" (it can carry {string.Join(", ", sets[i].weaponOptions.Where(x => x != null).Select(WeaponName))})"); continue; }
-            loadout.weapons[i] = w;
+            loadout.mounts[i] = Loadout.Mount.FromWeaponMountSafe(w);
         }
         if (spec.Fuel.HasValue) fuel = Mathf.Clamp01(spec.Fuel.Value);
         // Clear stations the chosen mounts block (a centreline tank over two inner pylons, say).
         for (int i = 0; i < sets.Length; i++)
-            if (loadout.weapons[i] != null && sets[i].BlockedByOtherHardpoint(loadout))
+            if (loadout.mounts[i].WeaponMount != null && sets[i].BlockedByOtherHardpoint(loadout))
             {
                 problems?.Add($"station \"{StationName(sets, i)}\" is blocked by another station's weapon, so it is left empty");
-                loadout.weapons[i] = null;
+                loadout.mounts[i] = Loadout.Mount.Empty;
             }
         return loadout;
     }
 
     private static WeaponMount BestAirToAir(AircraftDefinition a, HardpointSet set)
     {
-        var options = set.weaponOptions.Where(w => w != null && w.info != null && !w.info.nuclear).ToList();
+        var options = set.weaponOptions.Where(w => w != null && w.info != null && !w.info.nuclear && !w.Cargo).ToList();
         var aa = options.Where(w => AceSpawner.IsAirToAirMissile(w.info)).ToList();
         if (aa.Count == 0) aa = options.Where(w => w.info.gun || w.info.effectiveness.antiAir >= 0.5f).ToList();
         return aa.Count > 0 ? aa.OrderByDescending(w => w.info.targetRequirements.maxRange).First() : null;
@@ -209,7 +212,15 @@ internal static class Loadouts
 
     /// <summary>Saved presets marked for aces on this jet, built; empty if none.</summary>
     internal static List<(string name, Loadout loadout, float fuel)> ForAces(AircraftDefinition a) =>
-        SavedFor(a).Where(s => s.Aces).Select(s => (s.Name, Build(a, s, out float f, null), f)).ToList();
+        SavedFor(a).Where(s => s.Aces).Select(s =>
+        {
+            var problems = new List<string>();
+            var built = Build(a, s, out float f, problems);
+            if (problems.Count > 0 && ReportedPresets.Add($"{a.unitName}/{s.Name}")) Report($"preset {s.Name}", a, problems);
+            return (s.Name, built, f);
+        }).ToList();
+
+    private static readonly HashSet<string> ReportedPresets = new();
 
     /// <summary>A loadout as a spec (station name -> weapon name), for the editor and for copying into a squadron file.</summary>
     internal static LoadoutSpec ToSpec(AircraftDefinition a, Loadout loadout, string name, float fuel)
@@ -217,7 +228,7 @@ internal static class Loadouts
         var sets = Stations(a);
         var spec = new LoadoutSpec { Name = name, Fuel = (float)Math.Round(fuel, 2) };
         for (int i = 0; i < sets.Length; i++)
-            spec.Stations[StationName(sets, i)] = WeaponName(i < loadout.weapons.Count ? loadout.weapons[i] : null);
+            spec.Stations[StationName(sets, i)] = WeaponName(i < loadout.mounts.Count ? loadout.mounts[i].WeaponMount : null);
         return spec;
     }
 
@@ -258,7 +269,7 @@ internal static class Loadouts
         {
             GUILayout.BeginHorizontal();
             GUILayout.Label($"<b>{s.Name}</b>  fuel {s.FuelRatio:P0}: " + string.Join(" · ", sets.Select((set, i) =>
-                $"{StationName(sets, i)}: {WeaponName(i < s.loadout.weapons.Count ? s.loadout.weapons[i] : null)}")), Rich);
+                $"{StationName(sets, i)}: {WeaponName(i < s.loadout.mounts.Count ? s.loadout.mounts[i].WeaponMount : null)}")), Rich);
             if (GUILayout.Button("Copy to my presets", GUILayout.Width(140)))
             {
                 var spec = ToSpec(a, s.loadout, s.Name + " (mine)", s.FuelRatio);
@@ -308,7 +319,7 @@ internal static class Loadouts
                 spec.Stations.TryGetValue(station, out string current);
                 var options = new List<WeaponMount> { null };
                 options.AddRange(sets[i].weaponOptions.Where(w => w != null));
-                int at = Math.Max(0, options.FindIndex(w => w == null ? (current == null || current == "empty") : Matches(w, current ?? "")));
+                int at = Math.Max(0, options.IndexOf(string.IsNullOrWhiteSpace(current) || current == "empty" ? null : FindWeapon(sets[i], current, out _)));
                 GUILayout.BeginHorizontal();
                 GUILayout.Label(station, GUILayout.Width(180));
                 if (GUILayout.Button("◄", GUILayout.Width(28))) { at = (at - 1 + options.Count) % options.Count; spec.Stations[station] = WeaponName(options[at]); changed = true; }
@@ -348,4 +359,14 @@ internal static class LoadoutsTest
         if (_jet == null) return;
         Loadouts.SavedFor(_jet).RemoveAll(s => s.Name == "Record-mode test preset");
     }
+}
+
+/// <summary>The weapon on each station of a loadout, null where empty (0.35 wraps them in Loadout.Mount, beside cargo).</summary>
+internal static class LoadoutWeapons
+{
+    internal static IEnumerable<WeaponMount> Weapons(this Loadout loadout) => loadout.mounts.Select(m => m.WeaponMount);
+
+    /// <summary>Holds cargo or carried units: since 0.35 the game's AI flies such a jet as a transport until they are dropped.</summary>
+    internal static bool Carries(this Loadout loadout) =>
+        loadout.mounts.Any(m => m.MountType == MountType.Cargo || m.WeaponMount?.info != null && (m.WeaponMount.info.cargo || m.WeaponMount.info.mountedUnit));
 }

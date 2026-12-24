@@ -247,7 +247,7 @@ internal static class FlightTest
             results.Add(p);
             log(string.Format(CultureInfo.InvariantCulture,
                 "survey: {0,-28} T/W {1:0.00}  wingload {2,4:0}  corner {3,3:0}  turn {4,4:0.0} (peak {5,4:0.0}) deg/s  bleed {6,5:0.0}  accel {7,5:0.0}  roll {8,3:0}  slowpitch {9,3:0}  peak g {10,4:0.0}  vec {11}  alpha {12:0} (max {14:0})  fbw g {13:0.0}{15}",
-                p.Name, p.ThrustToWeight, p.WingLoading, p.CornerSpeed, p.SustainedTurn, p.PeakTurn, p.TurnBleed, p.Accel, p.RollRate, p.SlowPitch, p.PeakG, p.Vectoring, p.AlphaLimit, p.FbwGLimit, p.MaxTurnAoA, (p.RelaxedStability ? "  relaxed" : "") + (p.Departs ? "  DEPARTS" : "")));
+                p.Name, p.ThrustToWeight, p.WingLoading, p.CornerSpeed, p.SustainedTurn, p.PeakTurn, p.TurnBleed, p.Accel, p.RollRate, p.SlowPitch, p.PeakG, p.Vectoring, p.AlphaLimit, p.FbwGLimit, p.MaxTurnAoA, (p.Departs ? "  DEPARTS" : "")));
             yield return new WaitForSeconds(0.5f);
         }
 
@@ -484,6 +484,7 @@ internal static class FlightTest
     {
         public override void EnterState(CameraStateManager cam)
         {
+            CameraStateManager.cameraMode = CameraMode.free; // no 3D cockpit HUD in the picture
             cam.cameraPivot.SetParent(Datum.origin);
             cam.transform.SetParent(cam.cameraPivot);
             cam.transform.localPosition = Vector3.zero;
@@ -492,6 +493,7 @@ internal static class FlightTest
         public override void LeaveState(CameraStateManager cam) { }
 
         public override void FixedUpdateState(CameraStateManager cam) { }
+        public override void ChangeState(CameraStateManager cam) { } // the switch-view key: this camera ignores it
 
         public override void UpdateState(CameraStateManager cam)
         {

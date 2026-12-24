@@ -27,7 +27,7 @@ internal sealed class AirframeProfile
     // Static (read from the aircraft)
     public string Key, Name;
     public float Mass, Thrust, ThrustToWeight, WingArea, WingLoading, CornerSpeed, MaxSpeed, GLimit;
-    public bool Vectoring, Propeller, RelaxedStability; // RelaxedStability: has the game's canard stability controller
+    public bool Vectoring, Propeller;
     public int Guns;
     public float MissileRange, AntiAir;
     public float AlphaLimit = 25f, FbwGLimit = 9f, FbwRollRate = 6f; // the fly-by-wire limits (deg, g, rad/s)
@@ -123,7 +123,6 @@ internal static class AirframeProfiles
             GLimit = ps?.aircraftGLimit ?? 9f,
             Vectoring = AirframeChecklist.HasThrustVectoring(d),
             AntiAir = d.roleIdentity.antiAir,
-            RelaxedStability = a.GetComponentInChildren<RelaxedStabilityController>(true) != null,
         };
         try
         {
@@ -291,14 +290,13 @@ internal static class AirframeProfiles
         if (p.JoustAverse) notes.Add("Avoids missile jousts: shoots first if it can, then cranks off the bandit's nose.");
         p.PostStallSuits = p.Vectoring || p.SlowPitch >= 45f && p.ThrustToWeight >= 0.8f;
         if (!p.PostStallSuits) notes.Add("Weak low-speed pitch: no post-stall showpieces.");
-        if (p.Departs || p.RelaxedStability && !p.Measured)
+        if (p.Departs)
         {
             // Pitch runs away past the limit without the game's stability augmentation: fight inside the envelope.
             p.PostStallSuits = false;
             p.HuntRateScale *= 0.85f;
             p.EnergyFloor = Mathf.Max(p.EnergyFloor, 0.65f);
-            notes.Add(p.Departs ? $"Departs past {p.AlphaLimit:0} deg AoA (reached {p.MaxTurnAoA:0} in the survey): no post-stall, pulls stay inside the limit."
-                                : "Relaxed-stability design: no post-stall, pulls stay inside the AoA limit.");
+            notes.Add($"Departs past {p.AlphaLimit:0} deg AoA (reached {p.MaxTurnAoA:0} in the survey): no post-stall, pulls stay inside the limit.");
         }
         float cap = PostStall.HuntAoACap(p, false);
         notes.Add($"Pulls to {cap:0} deg AoA in the hunt (fly-by-wire limit {p.AlphaLimit:0}).");

@@ -30,8 +30,16 @@ internal static class AirframeChecklist
         new(s.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()), StringComparer.OrdinalIgnoreCase);
 
     internal static bool IsDefaultAirframe(AircraftDefinition a) =>
-        a.unitPrefab != null && a.unitPrefab.GetComponentInChildren<HeloControlsFilter>(true) == null &&
+        a.unitPrefab != null && !(a.unitName ?? "?").StartsWith("?") && !IsTransport(a) && a.unitPrefab.GetComponentInChildren<HeloControlsFilter>(true) == null &&
+        a.unitPrefab.GetComponentInChildren<Pilot>(true)?.category != Pilot.Category.Mechanical && // drones: nobody aboard to be an ace
         (a.roleIdentity.antiAir > 0f || a.roleIdentity.antiSurface >= 0.8f); // bombers fly ground missions
+
+    /// <summary>A jet whose every standard loadout carries cargo, vehicles or drones (the C-75 Mercator).</summary>
+    private static bool IsTransport(AircraftDefinition a)
+    {
+        var standards = a.aircraftParameters?.StandardLoadouts?.Where(s => s?.loadout?.mounts != null && !s.disabled).ToList();
+        return standards != null && standards.Count > 0 && standards.All(s => s.loadout.Carries());
+    }
 
     internal static bool IsAirframeAllowed(AircraftDefinition a)
     {

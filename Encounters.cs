@@ -178,14 +178,22 @@ internal static class Encounters
     /// <summary>
     /// For the first 3 s after the flight breaks formation, the direction a wingman splits off in: 30 deg off the
     /// lead's heading to its slot's side (alternating for slots straight behind), climbing or descending a little by
-    /// its slot's height, so the flight fans out instead of every jet manoeuvring into its neighbour at once.
+    /// its slot's height, so the flight fans out instead of every jet manoeuvring into its neighbour at once. The lead
+    /// goes straight on for the first 1.5 s.
     /// </summary>
     internal static bool TryGetBreakSplit(Aircraft aircraft, out Vector3 direction)
     {
         direction = Vector3.zero;
         var enc = EncounterOf(aircraft);
         if (enc is not { Ended: false } || enc.BrokeAt < 0f || Time.time - enc.BrokeAt > 3f) return false;
-        if (!TryGetAce(aircraft, out _, out int wingman) || wingman == 0) return false;
+        if (!TryGetAce(aircraft, out _, out int wingman)) return false;
+        if (wingman == 0)
+        {
+            // The lead holds its heading for a moment, or it rolls straight into a wingman still 45 m off its wing.
+            if (Time.time - enc.BrokeAt > 1.5f || !enc.Members.Any(m => !m.Lead && m.Alive)) return false;
+            direction = (enc.BreakHeading + Vector3.up * 0.06f).normalized;
+            return true;
+        }
         Vector3 slot = Formations.Offset(enc.Formation, wingman);
         float side = Mathf.Abs(slot.x) > 1f ? Mathf.Sign(slot.x) : (wingman % 2 == 0 ? 1f : -1f);
         float vertical = slot.y < -1f ? -0.12f : 0.06f * (wingman % 2 == 0 ? 1f : -1f);

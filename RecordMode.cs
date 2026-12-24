@@ -559,6 +559,7 @@ internal static class RecordMode
         bool settingsShot = Environment.GetCommandLineArgs().Any(a => a.Equals("-noahSettingsShot", StringComparison.OrdinalIgnoreCase));
         // -noahDownTest: at 30 s the player is credited with destroying every ace, to see the Squadron Down card and medals.
         bool downTest = Environment.GetCommandLineArgs().Any(a => a.Equals("-noahDownTest", StringComparison.OrdinalIgnoreCase));
+        bool chaseView = Arg("-noahView", "").Equals("chase", StringComparison.OrdinalIgnoreCase);
         int layoutStep = 0;
         var keepLayout = (Plugin.ThreatBarX.Value, Plugin.ThreatBarY.Value, Plugin.ThreatBarScale.Value, Plugin.ThreatBarRotation.Value,
             Plugin.HealthBarsX.Value, Plugin.HealthBarsY.Value, Plugin.HealthBarsScale.Value, Plugin.HealthBarsRotation.Value, Plugin.HealthBarsWidth.Value);
@@ -571,8 +572,8 @@ internal static class RecordMode
             if (settingsShot && t >= 12.5f && t < 12.6f) ShowSettings(true, "Aces");
             if (settingsShot && t >= 15f && t < 15.1f) { LoadoutsTest.Add(); ShowSettings(true, "Loadouts"); }
             if (settingsShot && t >= 18f && t < 18.1f) { ShowSettings(false); LoadoutsTest.Remove(); }
-            // Trailer recordings: no map over the picture (the scripted spawn leaves the join screen's map drawn).
-            if (frame % 10 == 0 && AudioCapture.Requested) { try { DynamicMap.EnableCanvas(false); } catch { } }
+            // No map over the picture (the scripted spawn leaves the join screen's map drawn).
+            if (frame % 10 == 0) { try { DynamicMap.EnableCanvas(false); } catch { } }
             if (layoutTest)
             {
                 if (layoutStep == 0 && t >= 40f) { layoutStep++; Log(outDir, $"{clip} t={t:0.0}s: layout editor {HudLayoutBridge.TestOpen()}"); }
@@ -586,6 +587,13 @@ internal static class RecordMode
             {
                 launched = true;
                 Log(outDir, $"{clip}: {Encounters.DebugSpawnNow(def)}");
+            }
+            // -noahView chase: fly it in the chase view (with ArcadeCam and WT Mouse Aim: is mouse aim live there?).
+            if (chaseView && frame == Fps) SceneSingleton<CameraStateManager>.i.SwitchState(SceneSingleton<CameraStateManager>.i.chaseState);
+            if (chaseView && frame % (Fps * 5) == Fps * 2)
+            {
+                var owns = HarmonyLib.AccessTools.TypeByName("ArcadeCam.Helpers.WtMouseAimCompatibility");
+                Log(outDir, $"{clip} t={t:0}s: view {SceneSingleton<CameraStateManager>.i.currentState?.GetType().Name}, mouse aim in ArcadeCam's chase: {(owns == null ? "no ArcadeCam" : HarmonyLib.AccessTools.Method(owns, "OwnsChase", Type.EmptyTypes).Invoke(null, null))}");
             }
             string m = Music.Describe();
             if (m != lastMusic)
@@ -707,8 +715,8 @@ internal static class RecordMode
             if (p.StandardLoadouts == null) continue;
             foreach (var sl in p.StandardLoadouts)
             {
-                if (sl?.loadout?.weapons == null) continue;
-                var parts = sl.loadout.weapons.Where(w => w?.info != null).GroupBy(w => w.info)
+                if (sl?.loadout?.mounts == null) continue;
+                var parts = sl.loadout.Weapons().Where(w => w?.info != null).GroupBy(w => w.info)
                     .Select(g => $"{g.Key.weaponName} x{g.Sum(w => Mathf.Max(1, w.ammo))} [{R(g.Key.effectiveness)}" +
                                  $"{(g.Key.bomb ? ", bomb" : "")}{(g.Key.missile ? ", missile" : "")}{(g.Key.gun ? ", gun" : "")}" +
                                  $"{(g.Key.nuclear ? ", NUCLEAR" : "")}, range {g.Key.targetRequirements.maxRange / 1000f:0.#} km" +
@@ -1231,6 +1239,7 @@ internal static class RecordMode
 
         public override void EnterState(CameraStateManager cam)
         {
+            CameraStateManager.cameraMode = CameraMode.free; // no 3D cockpit HUD in the picture
             cam.cameraPivot.SetParent(Datum.origin);
             cam.transform.SetParent(cam.cameraPivot);
             cam.transform.localPosition = Vector3.zero;
@@ -1243,6 +1252,7 @@ internal static class RecordMode
         public override void LeaveState(CameraStateManager cam) { }
 
         public override void FixedUpdateState(CameraStateManager cam) { }
+        public override void ChangeState(CameraStateManager cam) { } // the switch-view key: this camera ignores it
 
         /// <summary>-noahCam two (default) | ace (chase behind the ace's flight path) | victim (behind the bandit, on the ace).</summary>
         internal static readonly string Mode = Arg("-noahCam", "two").ToLowerInvariant();

@@ -87,11 +87,11 @@ internal static class Roles
     /// <summary>How well a loadout suits a role (0 or less: not at all). Nuclear weapons are never counted.</summary>
     internal static float Score(Loadout loadout, AceRole role, float armour = 0f)
     {
-        if (loadout?.weapons == null) return 0f;
-        if (loadout.weapons.Any(w => w?.info != null && w.info.nuclear)) return -100f;
+        if (loadout?.mounts == null) return 0f;
+        if (loadout.Weapons().Any(w => w?.info != null && w.info.nuclear)) return -100f;
         if (role is AceRole.Fighter or AceRole.Escort) return AceSpawner.AirToAirScoreOf(loadout);
         float score = 0f, selfDefence = 0f;
-        foreach (var w in loadout.weapons)
+        foreach (var w in loadout.Weapons())
         {
             var i = w?.info;
             if (i == null) continue;
@@ -154,10 +154,10 @@ internal static class Roles
 
     internal static IEnumerable<Loadout> Standards(AircraftDefinition a) =>
         (a?.aircraftParameters?.StandardLoadouts ?? Array.Empty<StandardLoadout>())
-        .Where(s => s != null && !s.disabled && s.loadout?.weapons != null && AceSpawnerLoadoutAllowed(a, s.loadout)).Select(s => s.loadout);
+        .Where(s => s != null && !s.disabled && s.loadout?.mounts != null && AceSpawnerLoadoutAllowed(a, s.loadout)).Select(s => s.loadout);
 
     private static bool AceSpawnerLoadoutAllowed(AircraftDefinition a, Loadout l) =>
-        l.weapons.All(w => w == null || AirframeChecklist.IsWeaponAllowed(a, w));
+        l.Weapons().All(w => w == null || AirframeChecklist.IsWeaponAllowed(a, w));
 
     /// <summary>
     /// The flight's mission: as squadron.json says ("hunt", "cas", "strike", "random", or a list to pick from), else
@@ -238,7 +238,7 @@ internal static class Roles
     internal static bool Fits(AircraftDefinition f, AceRole role) => role switch
     {
         AceRole.Fighter or AceRole.Escort => !CannotHunt(f),
-        AceRole.Sead => Standards(f).Any(l => l.weapons.Any(w => w?.info != null && LongArm(w.info))) || BuildableFor(f, role, LongArm),
+        AceRole.Sead => Standards(f).Any(l => l.Weapons().Any(w => w?.info != null && LongArm(w.info))) || BuildableFor(f, role, LongArm),
         _ => Best(Standards(f), role) > 1f || BuildableFor(f, role, null),
     };
 

@@ -173,15 +173,26 @@ internal static class PostStall
 
     private static void FilterInputsPostfix(Aircraft __instance)
     {
+        var inputs = __instance.GetInputs();
+        if (inputs == null) return;
+        float stock = inputs.pitch;
+        FlyOver(__instance);
+        if (inputs.pitch != stock) AceFlight.SyncFlyByWire(__instance, inputs.pitch);
+    }
+
+    /// <summary>Everything of ours that flies a jet over the game's own controls, most urgent first.</summary>
+    private static void FlyOver(Aircraft __instance)
+    {
         Aircraft a = __instance;
         if (FlightTest.Override(a)) return;
         if (Helos.Is(a)) return; // helicopters fly their own AI: no jet manoeuvres, formation flying or pull-ups
-        if (FormationFlying.Deconflict(a)) return; // never fly into a squadmate, whatever else is going on
+        if (FormationFlying.Deconflict(a)) { Breakups.Trail(a, "avoid"); return; } // never fly into a squadmate, whatever else is going on
         if (Entrances.Fly(a)) return;              // an intro entrance: the move for the camera
         if (Plugin.HoldFormation.Value && FormationFlying.Fly(a)) return;
-        if (FormationFlying.Split(a)) return;
+        if (FormationFlying.Split(a)) { Breakups.Trail(a, "split"); return; }
         if (Plugin.HoldFormation.Value && FormationFlying.FlyLead(a)) return;
         if (Plugin.HoldFormation.Value) FormationFlying.LimitLead(a);
+        Breakups.Trail(a, Active.TryGetValue(a, out var tr) ? tr.Kind.ToString() : "AI");
         try { TryRiposte(a); } catch (Exception ex) { Plugin.Log.LogWarning("Riposte check failed: " + ex.Message); }
         try
         {
@@ -326,8 +337,8 @@ internal static class PostStall
         float limit = p?.AlphaLimit ?? 25f;
         float margin = p != null && p.Vectoring ? 15f : 4f;
         if (snapShot) margin += 6f;
-        // Departure-prone (relaxed stability): stay inside the limit, the override bypasses the stability augmentation.
-        if (p != null && (p.Departs || p.RelaxedStability && !p.Measured)) margin = snapShot ? 2f : -2f;
+        // Departure-prone: stay inside the limit, the override bypasses the stability augmentation.
+        if (p != null && p.Departs) margin = snapShot ? 2f : -2f;
         return Mathf.Max(limit + margin, 14f);
     }
 
@@ -1723,7 +1734,10 @@ internal static class PostStall
             target.z = Mathf.Clamp(target.z, -rollMax, rollMax);
         }
         Vector3 rate = tr.InverseTransformDirection(rb.angularVelocity);
-        float pitch = Mathf.Clamp(-3f * (rate.x - target.x), -1f, 1f);
+        // The elevator bites with the square of speed: at 1,000 km/h the full gain swung it from stop to stop three times
+        // a second, and that shook jets apart.
+        float pitchGain = 3f * (fast > 170f && !FlightTest.IsSubject(a) ? Mathf.Max(0.35f, (170f / fast) * (170f / fast)) : 1f);
+        float pitch = Mathf.Clamp(-pitchGain * (rate.x - target.x), -1f, 1f);
         float yaw = Mathf.Clamp(-3f * (rate.y - target.y), -yawAuthority, yawAuthority);
         float rollCmd = Mathf.Clamp(1.2f * (rate.z - target.z), -1f, 1f);
         inputs.pitch = Mathf.Lerp(inputs.pitch, pitch, k);

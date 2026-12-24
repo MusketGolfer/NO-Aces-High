@@ -55,6 +55,8 @@ internal static class Music
         HarmonyLib.AccessTools.FieldRefAccess<MusicManager, AudioSource>("currentSource");
     private static readonly HarmonyLib.AccessTools.FieldRef<MusicManager, AudioSource> FadeSource =
         HarmonyLib.AccessTools.FieldRefAccess<MusicManager, AudioSource>("fadeSource");
+    private static readonly HarmonyLib.AccessTools.FieldRef<MusicManager, float> TargetVolume =
+        HarmonyLib.AccessTools.FieldRefAccess<MusicManager, float>("currentTarget");
     private static float _trackEnds;      // unscaled time the current one-shot track ends
     private static float _gateStart;
     private static bool _introStarted;
@@ -195,14 +197,14 @@ internal static class Music
         _playing = null;
     }
 
-    /// <summary>The game music source playing our clip (the new one is the fade source until the crossfade ends).</summary>
+    /// <summary>The game music source playing our clip (the current one; the fade source is on its way out).</summary>
     private static AudioSource OurSource()
     {
         try
         {
             var mm = MusicManager.i;
             if (mm == null || _playing == null) return null;
-            foreach (var src in new[] { FadeSource(mm), CurrentSource(mm) })
+            foreach (var src in new[] { CurrentSource(mm), FadeSource(mm) })
                 if (src != null && src.clip == _playing.Clip && src.isPlaying) return src;
         }
         catch { /* no music manager */ }
@@ -238,6 +240,8 @@ internal static class Music
             return;
         }
         if (_enc == null || _enc.Ended) return;
+        // The game's music areas (0.35: canyons) fade out whatever plays; bring the loop back.
+        if (_state == State.Loop && _playing != null && Clock.Now - _sectionStartedAt > 4f && OurSource() == null) { PlayLoop(); return; }
         // One-shot sections roll into the loop once they end and the intro is not holding them.
         bool sectionOver = Clock.Now >= _trackEnds - 0.5f;
         bool introBusy = IntroDirector.Active && IntroDirector.Encounter == _enc && _state == State.Cutscene;
@@ -279,12 +283,22 @@ internal static class Music
             var mm = MusicManager.i;
             if (mm == null) return;
             // A section that does not run to the end loops by our hand (Tick), not the player's.
-            mm.CrossFadeMusic(slot.Clip, 1.2f, fadeIn, repeat, allowReplay: true, replacePlaying: true, Priority);
+            // The player refuses a clip that is on either of its sources, or any clip while both are busy.
+            var old = FadeSource(mm);
+            var cur = CurrentSource(mm);
+            if (old != null && old.isPlaying) old.Stop();
+            if (cur != null && cur.isPlaying && cur.clip == slot.Clip)
+            {
+                // The next section of the song already playing: carry on from there.
+                cur.loop = repeat;
+                TargetVolume(mm) = 1f; // in case it was fading out
+            }
+            else mm.CrossFadeMusic(slot.Clip, 1.2f, fadeIn, repeat, allowReplay: true, replacePlaying: true, Priority);
             _playing = slot;
             _playingLoops = repeat;
             _sectionStartedAt = Clock.Now;
-            var src = FadeSource(mm);
-            if (src != null && src.clip == slot.Clip && slot.Start > 0f) src.time = slot.Start;
+            var src = OurSource();
+            if (src != null) src.time = slot.Start;
         }
         catch (Exception ex)
         {

@@ -143,7 +143,7 @@ internal static class GroundWar
             foreach (var st in stations)
             {
                 if (st == null || st.Cargo || st.Ammo <= 0 || st.WeaponInfo == null || st.WeaponInfo.nuclear) continue;
-                var ot = CombatAI.AnalyzeTarget(st, a, info, 0f, range, 100f);
+                var ot = CombatAI.AnalyzeTarget(st, a, info, out _, 0f, range, 100f);
                 if (ot.opportunity <= 0f) continue;
                 // Under a SAM umbrella this weapon cannot outrange: leave it until the radar hunters have done their
                 // work (much less while one of ours is still on it). A SAM this weapon outranges: kill it from outside.
@@ -170,7 +170,7 @@ internal static class GroundWar
             }
         }
         if (bestUnit == null) return false;
-        result = new CombatAI.TargetSearchResults(bestUnit, bestStation, Mathf.Max(bestOpp, 0.05f), stock.outOfAmmo);
+        result = new CombatAI.TargetSearchResults(bestUnit, bestStation, Mathf.Max(bestOpp, 0.05f), stock.outOfAmmo, false);
         if (!LastTarget.TryGetValue(a, out var last) || last != bestUnit)
         {
             LastTarget[a] = bestUnit;

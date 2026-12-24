@@ -216,6 +216,7 @@ internal static class LiveryProbe
 
         public override void EnterState(CameraStateManager cam)
         {
+            CameraStateManager.cameraMode = CameraMode.free; // no 3D cockpit HUD in the picture
             cam.cameraPivot.SetParent(Datum.origin);
             cam.transform.SetParent(cam.cameraPivot);
             cam.transform.localPosition = Vector3.zero;
@@ -225,6 +226,7 @@ internal static class LiveryProbe
         public override void LeaveState(CameraStateManager cam) { }
 
         public override void FixedUpdateState(CameraStateManager cam) { }
+        public override void ChangeState(CameraStateManager cam) { } // the switch-view key: this camera ignores it
 
         public override void UpdateState(CameraStateManager cam)
         {
