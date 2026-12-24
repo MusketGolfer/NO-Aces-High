@@ -58,6 +58,8 @@ internal sealed class SquadronDef
     [JsonProperty("liveryStyle")] public string LiveryStyle;
     /// <summary>"pack" (wingmen never split off), "free" (they split readily), or empty (by tier).</summary>
     [JsonProperty("wingmen")] public string Wingmen;
+    /// <summary>Shared targeting and timed salvos (see Coordination).</summary>
+    [JsonProperty("coordinated")] public bool? Coordinated;
     [JsonProperty("aircraft")] public List<string> Aircraft;
     /// <summary>{"builtin": 2} or {"builtin": "name"}, {"appdata": "folder"}, {"workshop": 123}.</summary>
     /// <summary>One livery or a list, each for one jet (see Liveries).</summary>
@@ -609,6 +611,12 @@ internal static class RandomNames
             "Missile inbound, shooting it down.",
             "Not today. Killing that missile.",
             "Counter-missile away.",
+        },
+        ["salvo"] = new[]
+        {
+            "Together, on my mark. Missiles away.",
+            "All of us, one target. Fire.",
+            "Timed shots. They can't dodge them all.",
         },
         ["dark"] = new[]
         {

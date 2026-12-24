@@ -280,7 +280,7 @@ internal static class PostStall
             return;
         }
         float cone = tier >= 4 ? 16f : tier >= 3 ? 12f : 8f;
-        if (bestOff > cone || a.weaponStations == null) return;
+        if (bestOff > cone || a.weaponStations == null || Coordination.Holds(a, best)) return;
         foreach (var station in a.weaponStations)
         {
             var info = station?.WeaponInfo;
@@ -637,7 +637,7 @@ internal static class PostStall
     /// <summary>A radar missile at the target if one reaches: within 20 deg of the nose and 70% of its range.</summary>
     private static bool LongShot(Aircraft a, Run run, Vector3 fwd)
     {
-        if (run.MissileFired || run.Target == null || a.weaponStations == null) return false;
+        if (run.MissileFired || run.Target == null || a.weaponStations == null || Coordination.Holds(a, run.Target)) return false;
         Vector3 rel = run.Target.transform.position - a.transform.position;
         float dist = rel.magnitude;
         if (Vector3.Angle(fwd, rel) > 20f || FriendlyInLine(a, fwd, dist)) return false;
@@ -851,7 +851,7 @@ internal static class PostStall
         // Snap missiles: again and again while the shot holds, sooner for a jet that has nothing else.
         if (Time.time < run.NextMissile) return;
         var wm = a.weaponManager;
-        if (wm == null || a.weaponStations == null) return;
+        if (wm == null || a.weaponStations == null || Coordination.Holds(a, run.Target)) return;
         foreach (var station in a.weaponStations)
         {
             var info = station?.WeaponInfo;

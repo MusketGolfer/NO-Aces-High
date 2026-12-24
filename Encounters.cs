@@ -66,7 +66,7 @@ internal sealed class ActiveEncounter
     public FactionHQ EnemyHQ;
     public readonly List<AceMember> Members = new();
     public float StartTime;
-    public float NextVector;
+    public float NextVector, LastTracked;
     public bool Ended;
     /// <summary>How they come in: over the terrain, at a middling height, or high (AceSpawner).</summary>
     public EntryAltitude Altitude = EntryAltitude.Medium;
@@ -83,6 +83,7 @@ internal sealed class ActiveEncounter
 internal static class Encounters
 {
     private const float VectorInterval = 3f;
+    private const float LostPatience = 10f; // s without a track before ground control gives a hunting flight a new fix
     private const float MultiplayerIntroLineDelay = 9f;
     private const float EncounterTimeout = 15f * 60f;
 
@@ -119,7 +120,7 @@ internal static class Encounters
 
     /// <summary>What this ace's flight is after (its target pilot, or for a support flight the nearest enemy ace).</summary>
     internal static Aircraft TargetOf(Aircraft a) =>
-        EncounterOf(a) is { Ended: false } e ? (Wingmen.TryGetSplit(a, out var own) ? own : TargetAircraft(e)) : null;
+        EncounterOf(a) is { Ended: false } e ? (Coordination.TryGetAssigned(e, a, out var dealt) ? dealt : Wingmen.TryGetSplit(a, out var own) ? own : TargetAircraft(e)) : null;
     private static readonly HashSet<Aircraft> AceAircraft = new();
 
     // Egress: run for the nearest map edge that does not lead back past the player, defending only against
@@ -479,6 +480,7 @@ internal static class Encounters
         AmbientChatter.Reset();
         KillWatch.Reset();
         Wingmen.Reset();
+        Coordination.Reset();
         Entrances.Reset();
         DebugQueue.Cancel();
         _nextTaunt = 0f;
@@ -727,6 +729,7 @@ internal static class Encounters
         GroundWar.Tick();
         KillWatch.Tick();
         Wingmen.Tick();
+        Coordination.Tick();
     }
 
     /// <summary>A support flight whose squadron is beaten takes on the next one hunting the same side; false when there is none.</summary>
@@ -1222,11 +1225,13 @@ internal static class Encounters
                 if (!m.Alive || m.Aircraft == null) continue;
                 nearest = Mathf.Min(nearest, (m.Aircraft.GlobalPosition() - target.GlobalPosition()).magnitude);
             }
-            // A support flight is told again whenever its side loses the squadron it was sent against: that one may be flying
-            // dark, and with nothing on the scope the support used to turn for home before the fight.
-            bool lost = false;
-            if (enc.Supporting is { Ended: false })
-                try { lost = !enc.EnemyHQ.IsTargetBeingTracked(target); } catch { /* no tracking info */ }
+            // Told again when their side loses the target closer in: with nothing on the scope for 15 s the game's AI turns for
+            // home, before the fight for a jet with a weak radar. Losing a hunting flight still buys a pilot some seconds.
+            bool tracked = true;
+            try { tracked = enc.EnemyHQ.IsTargetBeingTracked(target); } catch { /* no tracking info */ }
+            if (tracked) enc.LastTracked = now;
+            float patience = enc.Supporting != null || Coordination.Uses(enc) ? 0f : LostPatience;
+            bool lost = !tracked && now - enc.LastTracked >= patience;
             if (nearest > vectorRange || lost)
                 enc.EnemyHQ.RpcUpdateTrackingInfo(target.persistentID);
         }
@@ -1334,6 +1339,9 @@ internal static class Encounters
         }
         // Nor does a support flight leave while the squadron it was sent against is still up (out of weapons is handled elsewhere).
         if (!lowFuel && enc is { Ended: false, Supporting: { Ended: false } foe } && foe.AliveCount > 0 && AceAircraft.Contains(aircraft)) return true;
+        // Nor does a hunting one while its target is still flying: it has only lost sight of it.
+        if (!lowFuel && enc is { Ended: false, Mission: AceMission.Hunt } && AceAircraft.Contains(aircraft) &&
+            TargetAircraft(enc) is { disabled: false, radarAlt: > 30f }) return true;
         string why = lowFuel ? "low on fuel" : "nothing left to fight";
         RetreatMember(aircraft, lowFuel ? "bingo" : null, why + " (instead of landing)");
         if (!Egressing.ContainsKey(aircraft))

@@ -84,6 +84,7 @@ the message gives the line where the mistake is (often a missing or extra comma 
 | `liveryStyle` | The look of a designed livery (with *GeneratedLiveries* on and no `livery` of their own). | `ace`, `split`, `racer`, `boss`, `bold-splinter` (bold), `air-superiority`, `splinter`, `blotch`, `digital` (realistic). Left out: picked from the squadron name, mostly bold. The squadron colour is the accent; the emblem is painted where the jet carries its faction markings. |
 | `mission` | What they come to do. | `hunt` (hunt a pilot, the classic encounter), `cas` (close air support against the hunted side's forces near the fight), `strike` (the hunted side's objective nearest their way in: a base, its ships and buildings), `random`, or a list to pick from at each launch (`"hunt, strike"`). Left out: a ground mission at the *AttackMissionChance* setting when their jets can attack the ground, always one for bombers. See [Ground missions](#ground-missions). |
 | `wingmen` | How freely the wingmen split off once the fight is on: after a pilot on an ace's tail, after the target's own wingmen (so the lead gets the target alone), or after a support aircraft nobody is guarding. At most half go, and a lead in trouble calls them back. | `pack` (never split), `free` (split readily). Left out: by tier (tier 1 sticks to the plan, tier 3 reads the fight). |
+| `coordinated` | Fight as one: shared targets, and missiles from several jets timed to arrive together. For `hunt` missions; `wingmen` is then ignored. | `true` or left out |
 | `members` | The pilots, 1 to 16 (more than 4 is fine), lead first. | See below. Left out: 2 to 4 generated pilots. |
 | `lines` | What they say on the radio. | See below. |
 | `music` | Their own music. | See below. |
@@ -170,6 +171,7 @@ for that moment; keys you leave out use the built-in ones.
 | `pincer` | Two aces split to squeeze a target. |
 | `intercept` | An ace shoots down an incoming missile. |
 | `dark` | The flight switches its radars off. |
+| `salvo` | A coordinated squadron fires together at one target. |
 | `winchester` | An ace is out of weapons and leaves. |
 | `bingo` | An ace is low on fuel and leaves. |
 | `splash` | An ace shoots down the hunted pilot or someone flying with them. |

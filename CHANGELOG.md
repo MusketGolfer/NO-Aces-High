@@ -20,8 +20,14 @@
   mission. If some are already up, a second button sends them home.
 - **New squadron: Cathedral**, of the 7th Autonomous Tactical Evaluation Group. Six Hammerhead drones with nobody
   aboard, flying as one. They carry four missiles each and no guns.
+- **Coordinated squadrons** (`"coordinated": true` in a squadron's file; Cathedral has it): the flight shares out its
+  targets, several jets fire at one target so that the missiles arrive together, and nobody spends a missile on a
+  target that already has enough on the way.
 - A handmade squadron can fly drones by name (`"aircraft": ["Hammerhead"]`). Random squadrons still leave them out
   unless you tick the Hammerhead under *5. Airframes*.
+- **Aces no longer give up before the fight.** A squadron whose own radars had not found you inside *VectorUntilKm* turned
+  for home after 15 seconds. Now it stays while you are flying, and after 10 seconds without a track its ground control
+  gives it a new position (at once for a coordinated squadron).
 - Friendly support no longer turns for home before the fight when the squadron it was sent against flies dark.
 - The typewriter title card finishes typing before it fades.
 - Long squadron and unit names on the title card shrink to fit the screen instead of running off its edges.

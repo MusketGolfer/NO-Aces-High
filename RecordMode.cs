@@ -514,7 +514,9 @@ internal static class RecordMode
     /// </summary>
     private static IEnumerator DuelTest(AircraftDefinition frame, string outDir)
     {
-        yield return PlayerUp(frame, new GlobalPosition(8000f, 9000f, 18000f), outDir);
+        // -noahSolo: nobody else, head-on at the player, who flies straight on (how the squadron shoots at one jet).
+        bool solo = Environment.GetCommandLineArgs().Any(x => x.Equals("-noahSolo", StringComparison.OrdinalIgnoreCase));
+        yield return PlayerUp(frame, new GlobalPosition(8000f, 9000f, solo ? -25000f : 18000f), outDir);
         var me = Session.LocalAircraft;
         string want = Arg("-noahSquadron", "");
         var def = Squadrons.Handmade.FirstOrDefault(s => (s.Squadron ?? s.Key).IndexOf(want, StringComparison.OrdinalIgnoreCase) >= 0);
@@ -522,18 +524,18 @@ internal static class RecordMode
         Log(outDir, $"{def.Squadron}: problems in its file: {(def.Problems is { Count: > 0 } ? string.Join(" | ", def.Problems) : "none")}");
         Plugin.Instance.StartCoroutine(HoldLevel(me)); // away from the fight
         Plugin.FriendlySupportChance.Value = 0f;
-        AceSpawner.Placement = (Vector3.back, false);
+        AceSpawner.Placement = (solo ? Vector3.forward : Vector3.back, false);
         var a = Encounters.LaunchTest(me, Factions.HQFor(Side.BDF), def, 45000f, true, false);
         yield return new WaitForSecondsRealtime(2f);
         if (a == null) { Log(outDir, "launch failed"); yield break; }
         AceSpawner.Placement = (Vector3.back, false); // the humans in between
-        var b = Encounters.LaunchSupport(a, 15000f, TestFlight(frame, "Humans", a.Members.Count, "medium"));
+        var b = solo ? null : Encounters.LaunchSupport(a, 15000f, TestFlight(frame, "Humans", a.Members.Count, "medium"));
         yield return new WaitForSecondsRealtime(2f);
         foreach (var e in new[] { a, b })
             if (e != null) Log(outDir, $"{e.SquadronName}: tier {e.Tier}, {string.Join(", ", e.Members.Select(m => $"{m.Callsign} / {m.PilotName} [{m.Aircraft?.definition.unitName}, skill {m.Aircraft?.skill:0.0}, " +
                 $"{string.Join("+", m.Aircraft?.weaponStations.Where(s => s?.WeaponInfo != null).Select(s => $"{s.Ammo}x{s.WeaponInfo.shortName}") ?? Array.Empty<string>())}]"))}");
         float t0 = Time.time, next = 0f;
-        while (Time.time - t0 < 210f && !a.Ended && b is { Ended: false } && me != null && !me.disabled && a.AliveCount > 0 && b is { AliveCount: > 0 })
+        while (Time.time - t0 < 210f && !a.Ended && me != null && !me.disabled && a.AliveCount > 0 && (solo || b is { Ended: false, AliveCount: > 0 }))
         {
             if (Time.time - t0 >= next)
             {

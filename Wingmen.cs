@@ -77,6 +77,7 @@ internal static class Wingmen
 
     private static void Look(ActiveEncounter enc, float now)
     {
+        if (Coordination.Uses(enc)) return; // their targets are dealt out for the whole flight
         var alive = enc.Members.Where(m => m.Alive && m.Aircraft != null && !m.Aircraft.disabled && !Encounters.IsEgressing(m.Aircraft)).ToList();
         var mainTarget = Encounters.TargetAircraft(enc);
         var lead = alive.FirstOrDefault(m => m.Lead) ?? alive.FirstOrDefault();

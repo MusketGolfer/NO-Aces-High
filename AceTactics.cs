@@ -230,7 +230,7 @@ internal static class AceTactics
         {
             float nearest = flight.Min(a => Vector3.Distance(a.transform.position, target.transform.position));
             bool tracked = false;
-            try { tracked = enc.EnemyHQ.IsTargetBeingTracked(target); } catch { /* no tracking info */ }
+            try { tracked = enc.EnemyHQ.IsTargetBeingTracked(target) && Coordination.AllTracked(enc); } catch { /* no tracking info */ }
             bool fired = flight.Any(a => a.GetMissileWarningSystem() is { } mw && mw.IsWarning());
             // Dark only hides them if nothing of the hunted side's already sees them: its radars and spotters share
             // every contact over datalink, so a flight an AWACS or a ground radar is painting stays on the scope

@@ -37,6 +37,9 @@ internal static class Patches
             Patch(harmony, "ace egress: no " + name,
                 AccessTools.Method(typeof(AIPilotCombatModes), name),
                 prefix: nameof(SkipWhileEgressingPrefix));
+        Patch(harmony, "coordinated squadrons hold single shots",
+            AccessTools.Method(typeof(Pilot), nameof(Pilot.Fire)),
+            prefix: nameof(Coordination.FirePrefix), owner: typeof(Coordination));
         AceFlight.Apply(harmony);
         Helos.Apply(harmony);
         NetSync.Apply(harmony);
@@ -391,7 +394,8 @@ internal static class Patches
             Aircraft player = Encounters.TargetOf(searcher as Aircraft);
             // Squadron against squadron: an ace of the rival flight close by comes first.
             var rival = Encounters.NearestRivalAce(searcher as Aircraft, 10000f);
-            if (rival != null && (player == null || player.disabled ||
+            bool dealt = Coordination.TryGetAssigned(Encounters.EncounterOf(searcher as Aircraft), searcher as Aircraft, out _);
+            if (!dealt && rival != null && (player == null || player.disabled ||
                 (rival.GlobalPosition() - searcher.GlobalPosition()).magnitude < (player.GlobalPosition() - searcher.GlobalPosition()).magnitude))
                 player = rival;
             if (role == AceRole.Escort && Encounters.EncounterOf(searcher as Aircraft) is { Ended: false, Mission: not AceMission.Hunt } escortEnc)

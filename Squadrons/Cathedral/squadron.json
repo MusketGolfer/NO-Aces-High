@@ -11,6 +11,8 @@
   "formation": "vic, diamond",
   "mission": "hunt",
   "tier": 4,
+  "coordinated": true,
+  "altitude": "medium, high",
   "aircraft": ["Hammerhead"],
   "loadout": { "fuel": 1.0 },
   "liveryStyle": "air-superiority",
@@ -87,6 +89,11 @@
     "intercept": [
       "Incoming missile removed.",
       "Threat deleted."
+    ],
+    "salvo": [
+      "Arrival times matched. Release.",
+      "One target. All vectors. Release.",
+      "Solution shared. Firing in sequence."
     ],
     "dark": [
       "Emissions to zero.",
