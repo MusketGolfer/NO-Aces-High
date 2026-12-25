@@ -18,6 +18,7 @@ internal sealed class LiveryStyle
     public float CamoScale = 3f;
     public bool Countershade, FinColour, FinBands, Wingtips, NoseBand, NoseCone, Spine, Chevrons, AntiGlare, TwoToneSplit;
     public int Seed;
+    public int Planes = 7;       // splinter: how many cuts
 
     private static Color Hex(string h) => ColorUtility.TryParseHtmlString(h, out var c) ? c : Color.grey;
 
@@ -31,34 +32,47 @@ internal sealed class LiveryStyle
         new[] { Hex("#5f6874"), Hex("#30363e"), Hex("#8d97a1") },              // urban grey
     };
 
-    /// <summary>
-    /// A style for a squadron: about two thirds bold ace schemes (colourful, marked up) and a third realistic
-    /// camouflage, from the seed. The squadron colour is the accent; tier 3 leans even bolder.
-    /// </summary>
-    internal static LiveryStyle Pick(int seed, Color squadron, int tier, string force = null)
+    // Families for the aggressors: three tones each.
+    private static readonly Color[][] Families =
     {
-        var rnd = new System.Random(seed);
-        float boldChance = tier >= 3 ? 0.8f : 0.65f;
-        string[] bold = { "ace", "split", "racer", "boss", "bold-splinter" };
-        string[] real = { "air-superiority", "splinter", "blotch", "digital" };
-        string name = force ?? (rnd.NextDouble() < boldChance ? bold[rnd.Next(bold.Length)] : real[rnd.Next(real.Length)]);
+        new[] { Hex("#5b7fa6"), Hex("#2e4766"), Hex("#93aec6") },              // blues
+        new[] { Hex("#a98c62"), Hex("#6a4f35"), Hex("#d3c09a") },              // sand and brown
+        new[] { Hex("#5f7a5a"), Hex("#34452f"), Hex("#9db08e") },              // greens
+        new[] { Hex("#6d747c"), Hex("#33383e"), Hex("#a9b0b6") },              // greys
+        new[] { Hex("#4f8088"), Hex("#274a54"), Hex("#a3bfbf") },              // teal
+    };
+
+    /// <summary>
+    /// A style for a squadron: the one named, or one from the mix in LiveryOptions, by the seed alone. The squadron's
+    /// colour is the accent. The tier plays no part: a rival who comes back tougher must look the same. The choice and the details come from separate
+    /// streams, so naming the style an unnamed squadron would have got gives the same paint.
+    /// </summary>
+    internal static LiveryStyle Pick(int seed, Color squadron, string force = null)
+    {
+        string name = force;
+        if (name == null)
+        {
+            float at = new LiveryRandom(seed, "style").Next() * LiveryOptions.Styles.Sum(x => x.Weight);
+            foreach (var x in LiveryOptions.Styles) { name = x.Name; if ((at -= x.Weight) < 0f) break; }
+        }
+        var rnd = new LiveryRandom(seed, "design");
         var s = new LiveryStyle { Name = name, Seed = seed, Accent = squadron, Dark = Hex("#1b1d21") };
         Color.RGBToHSV(squadron, out float h, out float sat, out float val);
-        Color accent2 = Color.HSVToRGB(Mathf.Repeat(h + (rnd.NextDouble() < 0.5 ? 0.5f : 0.12f), 1f), Mathf.Clamp01(sat * 0.9f), Mathf.Max(val, 0.8f));
-        s.Accent2 = rnd.NextDouble() < 0.5 ? new Color(0.92f, 0.92f, 0.9f) : accent2;
+        Color accent2 = Color.HSVToRGB(Mathf.Repeat(h + (rnd.Next() < 0.5 ? 0.5f : 0.12f), 1f), Mathf.Clamp01(sat * 0.9f), Mathf.Max(val, 0.8f));
+        s.Accent2 = rnd.Next() < 0.5 ? new Color(0.92f, 0.92f, 0.9f) : accent2;
         var camo = RealCamos[rnd.Next(RealCamos.Length)];
         switch (name)
         {
             case "ace":
-                s.Bold = true; s.Base = Hex(rnd.NextDouble() < 0.5 ? "#23262b" : "#33383f"); s.Belly = Hex("#4a5058");
-                s.Countershade = true; s.FinColour = true; s.Wingtips = true; s.NoseBand = true; s.Spine = rnd.NextDouble() < 0.6; s.AntiGlare = false;
+                s.Bold = true; s.Base = Hex(rnd.Next() < 0.5 ? "#23262b" : "#33383f"); s.Belly = Hex("#4a5058");
+                s.Countershade = true; s.FinColour = true; s.Wingtips = true; s.NoseBand = true; s.Spine = rnd.Next() < 0.6; s.AntiGlare = false;
                 break;
             case "split":
                 s.Bold = true; s.Base = Color.Lerp(squadron, Color.white, 0.1f); s.Belly = Hex("#2a2d33");
-                s.TwoToneSplit = true; s.FinBands = true; s.NoseCone = true; s.Wingtips = rnd.NextDouble() < 0.5;
+                s.TwoToneSplit = true; s.FinBands = true; s.NoseCone = true; s.Wingtips = rnd.Next() < 0.5;
                 break;
             case "racer":
-                s.Bold = true; s.Base = Hex("#e8e9e6"); s.Belly = Hex("#c9ccce");
+                s.Bold = true; s.Base = Hex("#d8dad8"); s.Belly = Hex("#bfc4c8");
                 s.Countershade = true; s.Spine = true; s.Chevrons = true; s.FinColour = true; s.Wingtips = true; s.NoseCone = true;
                 break;
             case "boss":
@@ -71,23 +85,50 @@ internal sealed class LiveryStyle
                 s.CamoColours = new[] { Color.Lerp(squadron, Color.black, 0.2f), Hex("#2a2d33"), Color.Lerp(squadron, Color.white, 0.35f) };
                 s.Base = s.CamoColours[0]; s.Belly = Hex("#3a3f46"); s.Countershade = true; s.FinColour = true; s.NoseCone = true;
                 break;
+            case "squadron":
+                s.Base = Greys[1 + rnd.Next(2)]; s.Belly = Color.Lerp(s.Base, Color.white, 0.3f); s.Countershade = true; s.NoseBand = true;
+                if (rnd.Chance(0.4f)) s.FinColour = true; else s.FinBands = true;
+                s.Wingtips = rnd.Chance(0.4f); s.AntiGlare = rnd.Chance(0.5f);
+                break;
+            case "aggressor":
+                s.Camo = Pattern.Splinter; s.CamoColours = Families[rnd.Next(Families.Length)]; s.Base = s.CamoColours[0]; s.Belly = Color.Lerp(s.CamoColours[2], Color.white, 0.25f);
+                s.Countershade = true; s.FinBands = true; s.Accent2 = s.CamoColours[1]; s.NoseCone = rnd.Chance(0.5f); s.Planes = 5;
+                break;
+            case "ceremonial":
+                s.Bold = true; s.Base = Hex("#d6dadd"); s.Belly = Hex("#c2c8cd"); s.Accent2 = Hex("#d9b44a");
+                s.Countershade = true; s.Spine = true; s.FinBands = true; s.NoseBand = true; s.Wingtips = true;
+                break;
             case "air-superiority":
-                s.Base = Greys[rnd.Next(2)]; s.Belly = Greys[2]; s.Countershade = true; s.FinBands = rnd.NextDouble() < 0.6; s.AntiGlare = true;
+                s.Base = Greys[rnd.Next(2)]; s.Belly = Greys[2]; s.Countershade = true; s.FinBands = rnd.Next() < 0.6; s.AntiGlare = true;
                 s.Accent = Color.Lerp(squadron, Greys[0], 0.3f);
                 break;
             case "splinter":
                 s.Camo = Pattern.Splinter; s.CamoColours = camo; s.CamoScale = 3.5f; s.Base = camo[0]; s.Belly = Greys[2]; s.Countershade = true;
-                s.FinBands = rnd.NextDouble() < 0.5; s.AntiGlare = true;
+                s.FinBands = rnd.Next() < 0.5; s.AntiGlare = true;
                 break;
             case "blotch":
                 s.Camo = Pattern.Blotch; s.CamoColours = camo; s.CamoScale = 4f; s.Base = camo[0]; s.Belly = Greys[2]; s.Countershade = true; s.AntiGlare = true;
                 break;
             default: // digital
                 s.Name = "digital"; s.Camo = Pattern.Digital; s.CamoColours = camo; s.CamoScale = 0.5f; s.Base = camo[0]; s.Belly = Greys[2]; s.Countershade = true;
-                s.FinBands = rnd.NextDouble() < 0.4;
+                s.FinBands = rnd.Next() < 0.4;
                 break;
         }
         return s;
+    }
+
+    /// <summary>The author's own colours in place of the style's.</summary>
+    internal void Recolour(Color? primary, Color? secondary, Color? accent)
+    {
+        if (primary is { } p) { Base = p; if (CamoColours.Length > 0) { CamoColours = (Color[])CamoColours.Clone(); CamoColours[0] = p; } }
+        if (secondary is { } b)
+        {
+            // The second camouflage colour, or, on a plain aircraft, the underside.
+            if (CamoColours.Length > 1) { CamoColours = (Color[])CamoColours.Clone(); CamoColours[1] = b; if (CamoColours.Length > 2 && primary != null) CamoColours[2] = Color.Lerp(primary.Value, b, 0.5f); }
+            else Belly = b;
+        }
+        if (primary is { } top && CamoColours.Length > 0) Belly = Color.Lerp(top, Color.white, 0.25f);
+        if (accent is { } a) Accent = a;
     }
 }
 
@@ -97,13 +138,12 @@ internal sealed class LiveryStyle
 /// </summary>
 internal static class LiveryPaint
 {
-    private static readonly string[] FinWords = { "vstab", "vert", "fin", "rudder", "tail" };
-
     /// <summary>
     /// The original livery's small-scale light and dark (panel lines, rivets, grime) as a multiplier around 1, from
-    /// its brightness divided by a blurred copy: large shapes (its own camouflage) mostly drop out.
+    /// its brightness divided by a blurred copy: large shapes (its own camouflage) mostly drop out. One byte
+    /// a texel: 128 is no change, 255 steps to the whole.
     /// </summary>
-    internal static float[] Detail(Color32[] baseLivery, int size)
+    internal static byte[] Detail(Color32[] baseLivery, int size)
     {
         int n = size * size;
         var lum = new float[n];
@@ -111,8 +151,8 @@ internal static class LiveryPaint
         // A wide blur and half strength: panel lines stay, the old livery's own pattern (the Revoker's digital
         // camouflage showed through as blocks) fades out.
         var blur = BoxBlur(lum, size, Mathf.Max(4, size / 48));
-        var detail = new float[n];
-        for (int i = 0; i < n; i++) detail[i] = 1f + (Mathf.Clamp(lum[i] / blur[i], 0.55f, 1.35f) - 1f) * 0.5f;
+        var detail = new byte[n];
+        for (int i = 0; i < n; i++) detail[i] = (byte)Mathf.Clamp(Mathf.RoundToInt(128f + (Mathf.Clamp(lum[i] / blur[i], 0.55f, 1.35f) - 1f) * 0.6f * 255f), 0, 255);
         return detail;
     }
 
@@ -201,35 +241,49 @@ internal static class LiveryPaint
 
     /// <summary>
     /// The finished livery: paint by place on the aircraft, times the original's detail. Texels the map does not
-    /// cover keep the original. Patterns use the distance from the centreline (mirrored areas match both sides);
+    /// cover stay grey. Patterns use the distance from the centreline (mirrored areas match both sides);
     /// top-versus-belly effects stay off texels the model shares between top and bottom.
     /// </summary>
-    internal static Color32[] Paint(LiveryMap map, Color32[] baseLivery, float[] detail, LiveryStyle s)
+    internal static Color32[] Paint(LiverySurface surface, byte[] detail, int size, LiveryStyle s, float finLow, float finHigh, float bandAt)
     {
-        int size = map.Size, n = size * size;
+        int n = size * size;
         var px = new Color32[n];
-        Bounds b = map.Bounds;
+        var covered = new bool[n];
+        Bounds b = surface.Bounds;
         float halfSpan = Mathf.Max(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x), 0.5f);
         float zMin = b.min.z, zMax = b.max.z, len = Mathf.Max(zMax - zMin, 1f);
         float yMid = b.center.y;
-        var fin = map.Parts.Select(p => FinWords.Any(w => (p ?? "").ToLowerInvariant().Contains(w))).ToArray();
-        var rnd = new System.Random(s.Seed);
-        var dirs = new Vector3[7];
-        var offs = new float[7];
+        var rnd = new LiveryRandom(s.Seed, "pattern");
+        var dirs = new Vector3[s.Planes];
+        var offs = new float[s.Planes];
         for (int i = 0; i < dirs.Length; i++)
         {
-            dirs[i] = new Vector3((float)rnd.NextDouble() - 0.5f, ((float)rnd.NextDouble() - 0.5f) * 0.6f, (float)rnd.NextDouble() - 0.5f).normalized;
-            offs[i] = ((float)rnd.NextDouble() - 0.5f) * len * 0.7f;
+            dirs[i] = new Vector3(rnd.Next() - 0.5f, (rnd.Next() - 0.5f) * 0.6f, rnd.Next() - 0.5f).normalized;
+            offs[i] = (rnd.Next() - 0.5f) * len * 0.7f;
         }
         float chevronPitch = len * 0.11f;
 
-        for (int i = 0; i < n; i++)
+        // Strip by strip: the whole map at once would take over a hundred megabytes.
+        const int rows = 128;
+        System.Threading.Tasks.Parallel.For(0, (size + rows - 1) / rows, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 3 }, () => (LiveryMap)null, (strip, _, map) =>
         {
-            if (map.Part[i] == 0) { px[i] = baseLivery != null ? baseLivery[i] : new Color32(110, 110, 110, 255); continue; }
+        int start = strip * rows * size;
+        map = LiveryMap.Strip(surface, size, strip * rows, Mathf.Min(rows, size - strip * rows), map);
+        for (int i = 0; i < map.Rows * size; i++)
+        {
+            if (!map.Covered[i])
+            {
+                // Nothing of the bare aircraft is painted from here, but a turret or a pod it is fitted with may be.
+                Color rest = s.Base * (detail != null ? 1f + (detail[start + i] - 128) / 255f : 1f);
+                rest.a = 1f;
+                px[start + i] = rest;
+                continue;
+            }
+            covered[start + i] = true;
             Vector3 p = map.Position[i], nrm = map.Normal[i];
             Vector3 sym = new Vector3(Mathf.Abs(p.x), p.y, p.z); // the same on both sides
             bool shared = (map.Shared[i] & LiveryMap.SharedTopBottom) != 0;
-            bool isFin = fin[map.Part[i] - 1];
+            bool isFin = map.Region[i] == LiverySurface.Region.Fin;
             float t = (p.z - zMin) / len; // 0 tail .. 1 nose
             float ax = sym.x / halfSpan;  // 0 centreline .. 1 wingtip
 
@@ -263,23 +317,22 @@ internal static class LiveryPaint
                 if (s.FinColour) c = s.Accent;
                 if (s.FinBands)
                 {
-                    float top = Mathf.InverseLerp(b.min.y, b.max.y, p.y);
-                    if (top > 0.72f) c = s.Accent;
-                    else if (top > 0.62f) c = s.Accent2;
+                    float top = Mathf.InverseLerp(finLow, finHigh, p.y);
+                    if (top > 0.8f) c = s.Accent;
+                    else if (top > 0.72f) c = s.Accent2;
                 }
             }
-            if (s.NoseBand && t > 0.84f && t < 0.88f) c = s.Accent;
+            if (s.NoseBand && Mathf.Abs(t - bandAt) < 0.02f && !(map.Region[i] == LiverySurface.Region.Wing && ax > 0.3f)) c = s.Accent;
             if (s.NoseCone && t > 0.94f) c = s.Accent2 == default ? s.Accent : s.Accent2;
             if (s.AntiGlare && t > 0.78f && t < 0.93f && nrm.y > 0.6f && sym.x < halfSpan * 0.06f) c = s.Dark;
 
-            // The original's panel lines and grime, and a touch of its light and shade.
-            float d = detail != null ? detail[i] : 1f;
-            Color32 o = baseLivery != null ? baseLivery[i] : new Color32(128, 128, 128, 255);
-            float ol = (0.3f * o.r + 0.59f * o.g + 0.11f * o.b) / 255f;
-            c *= d * Mathf.Lerp(0.93f, 1.05f, ol);
-            px[i] = new Color32((byte)Mathf.Clamp(c.r * 255f, 0f, 255f), (byte)Mathf.Clamp(c.g * 255f, 0f, 255f), (byte)Mathf.Clamp(c.b * 255f, 0f, 255f), o.a);
+            // The original's panel lines and grime.
+            if (detail != null) c *= 1f + (detail[start + i] - 128) / 255f;
+            px[start + i] = new Color32((byte)Mathf.Clamp(c.r * 255f, 0f, 255f), (byte)Mathf.Clamp(c.g * 255f, 0f, 255f), (byte)Mathf.Clamp(c.b * 255f, 0f, 255f), 255);
         }
-        LiveryMap.Dilate(px, map.Part, size, 3);
+        return map;
+        }, _ => { });
+        LiveryMap.Dilate(px, covered, size, 3);
         return px;
     }
 }

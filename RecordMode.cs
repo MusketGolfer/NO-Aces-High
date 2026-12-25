@@ -204,18 +204,9 @@ internal static class RecordMode
             Application.Quit();
             yield break;
         }
-        if (Environment.GetCommandLineArgs().Any(a => a.Equals("-noahLiveryGallery", StringComparison.OrdinalIgnoreCase)))
+        if (Environment.GetCommandLineArgs().Any(a => a.Equals("-noahLiveryLab", StringComparison.OrdinalIgnoreCase)))
         {
-            yield return LiveryMap.Gallery(line => Log(outDir, line), outDir, only);
-            Log(outDir, $"finished {DateTime.Now:O}");
-            File.WriteAllText(Path.Combine(outDir, "ALL-DONE.txt"), DateTime.Now.ToString("O"));
-            yield return new WaitForSecondsRealtime(1f);
-            Application.Quit();
-            yield break;
-        }
-        if (Environment.GetCommandLineArgs().Any(a => a.Equals("-noahLiveryMap", StringComparison.OrdinalIgnoreCase)))
-        {
-            yield return LiveryMap.Probe(line => Log(outDir, line), outDir, only);
+            yield return LiveryLab.Run(line => Log(outDir, line), outDir, aceName);
             Log(outDir, $"finished {DateTime.Now:O}");
             File.WriteAllText(Path.Combine(outDir, "ALL-DONE.txt"), DateTime.Now.ToString("O"));
             yield return new WaitForSecondsRealtime(1f);
@@ -231,19 +222,10 @@ internal static class RecordMode
             Application.Quit();
             yield break;
         }
-        if (Environment.GetCommandLineArgs().Any(a => a.Equals("-noahLiveryShots", StringComparison.OrdinalIgnoreCase)))
+        if (Environment.GetCommandLineArgs().Any(a => a.Equals("-noahLiveryFlight", StringComparison.OrdinalIgnoreCase)))
         {
-            var shotFrames = aceList.Select(FindAirframe).Where(x => x != null).ToList();
-            yield return LiveryProbe.Shots(line => Log(outDir, line), outDir, shotFrames, banditHQ);
-            Log(outDir, $"finished {DateTime.Now:O}");
-            File.WriteAllText(Path.Combine(outDir, "ALL-DONE.txt"), DateTime.Now.ToString("O"));
-            yield return new WaitForSecondsRealtime(1f);
-            Application.Quit();
-            yield break;
-        }
-        if (Environment.GetCommandLineArgs().Any(a => a.Equals("-noahLiveryProbe", StringComparison.OrdinalIgnoreCase)))
-        {
-            yield return LiveryProbe.Run(line => Log(outDir, line), only);
+            var argv = Environment.GetCommandLineArgs();
+            yield return LiveryProbe.Flight(line => Log(outDir, line), outDir, argv[Array.IndexOf(argv, "-noahLiveryFlight") + 1], banditHQ);
             Log(outDir, $"finished {DateTime.Now:O}");
             File.WriteAllText(Path.Combine(outDir, "ALL-DONE.txt"), DateTime.Now.ToString("O"));
             yield return new WaitForSecondsRealtime(1f);
@@ -287,7 +269,7 @@ internal static class RecordMode
             yield break;
         }
         foreach (var (flag, test) in new (string, Func<IEnumerator>)[] { ("-noahLowEntry", () => LowEntryTest(aceList, outDir)),
-                     ("-noahLowShots", () => LowShotsTest(aceFrame, outDir)), ("-noahRolls", () => RollsTest(aceFrame, outDir)), ("-noahStealth", () => StealthTest(aceFrame, outDir)), ("-noahDuel", () => DuelTest(aceFrame, outDir)), ("-noahConvoy", () => ConvoyTest(aceFrame, outDir)) })
+                     ("-noahLiveryIntro", () => LiveryIntroTest(aceFrame, outDir)), ("-noahLowShots", () => LowShotsTest(aceFrame, outDir)), ("-noahRolls", () => RollsTest(aceFrame, outDir)), ("-noahStealth", () => StealthTest(aceFrame, outDir)), ("-noahDuel", () => DuelTest(aceFrame, outDir)), ("-noahConvoy", () => ConvoyTest(aceFrame, outDir)) })
         {
             if (!Environment.GetCommandLineArgs().Any(a => a.Equals(flag, StringComparison.OrdinalIgnoreCase))) continue;
             yield return test();
@@ -570,6 +552,41 @@ internal static class RecordMode
             yield return null;
         }
         Log(outDir, $"end after {Time.time - t0:0} s{(me == null || me.disabled ? " (player lost)" : "")}: {a.SquadronName} {a.AliveCount}/{a.Members.Count}, Humans {b?.AliveCount}/{b?.Members.Count}");
+    }
+
+    /// <summary>
+    /// -noahLiveryIntro -noahSquadron "Name": a squadron is launched at the player at real speed and its introduction
+    /// plays. Were all of them painted when the camera first showed them?
+    /// </summary>
+    private static IEnumerator LiveryIntroTest(AircraftDefinition frame, string outDir)
+    {
+        yield return PlayerUp(frame, new GlobalPosition(8000f, 6000f, -25000f), outDir);
+        var me = Session.LocalAircraft;
+        var def = Squadrons.Handmade.FirstOrDefault(s => (s.Squadron ?? s.Key).IndexOf(Arg("-noahSquadron", ""), StringComparison.OrdinalIgnoreCase) >= 0);
+        if (me == null || def == null) { Log(outDir, "no player or no such squadron"); yield break; }
+        Plugin.Instance.StartCoroutine(HoldLevel(me));
+        Plugin.FriendlySupportChance.Value = 0f;
+        float t0 = Time.unscaledTime;
+        var a = Encounters.LaunchTest(me, Factions.HQFor(Side.BDF), def, 40000f, false, false);
+        var tex = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+        float painted = -1f, cut = -1f, next = 0f; int shots = 0;
+        while (a != null && Time.unscaledTime - t0 < 38f && !(cut >= 0f && !IntroDirector.Playing))
+        {
+            float t = Time.unscaledTime - t0;
+            if (painted < 0f && a.Members.Count > 0 && a.PendingSpawns.Count == 0 && a.Members.All(m => LiveryForge.WornBy(m.Aircraft) != null)) { painted = t; Log(outDir, $"intro: all {a.Members.Count} painted {t:0.0} s after the launch"); }
+            bool away = IntroDirector.Playing && IntroDirector.CameraCut && IntroDirector.Clock >= IntroDirector.Plan.CutIn;
+            if (away && cut < 0f) { cut = t; Log(outDir, $"intro: camera cuts to them at {t:0.0} s: {a.Members.Count(m => LiveryForge.WornBy(m.Aircraft) != null)} of {a.Members.Count} painted"); }
+            if (away && t >= next)
+            {
+                next = t + 1.2f;
+                yield return new WaitForEndOfFrame();
+                tex.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0, false); tex.Apply(false);
+                File.WriteAllBytes(Path.Combine(outDir, $"intro-{++shots:00}.jpg"), tex.EncodeToJPG(88));
+            }
+            yield return null;
+        }
+        Log(outDir, $"intro: over; {shots} pictures{(cut < 0f ? "; the camera never cut away" : "")}");
+        UnityEngine.Object.Destroy(tex);
     }
 
     /// <summary>

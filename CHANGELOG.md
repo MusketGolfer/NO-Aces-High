@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased: Colors of War
+
+- **Generated liveries, done over.** A squadron without a livery of its own now gets a proper one: a scheme in its colour,
+  its emblem on the fins, a number for every pilot and gold fin tips for the leader. The emblem is sharp, the right way up and in its
+  own proportions, on both sides. It used to be stamped where the aircraft's texture happened to have room.
+- **On any aircraft, those from other mods included.** The mod studies the shape of the aircraft and finds the places itself.
+  Where there is no good place, it leaves the mark out.
+- **Twelve schemes instead of nine**, with more plain service paint among them, and better contrast for the numbers.
+- **A Liveries page in the Aces menu:** any squadron on any aircraft, why each mark is where it is, and buttons to move a
+  mark and keep it there.
+- **For squadron makers:** a `generatedLivery` block for colours, emblem, numbers, callsigns and more. Files you already have work
+  unchanged, and a `livery` you chose is never painted over. See the squadron guide.
+- **For aircraft makers:** a mod can bring the best places for marks on its aircraft in a folder called `AcesLiveryProfiles`.
+- Still off by default: *5. Variants, GeneratedLiveries*.
+
 ## Unreleased: Open Frequency
 
 - **One radio.** Every line now goes through one place that decides who speaks, when, and whether it is still worth

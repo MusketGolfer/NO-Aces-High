@@ -20,7 +20,7 @@ internal static class SquadronCheck
     private static readonly string[] TopLevel =
     {
         "squadron", "faction", "title", "emblem", "emblemFps", "color", "introStyle", "introShots", "naming", "unit",
-        "designation", "emblemShape", "formation", "tier", "aircraft", "livery", "loadout", "members", "lines", "music", "voice", "mission", "liveryStyle", "wingmen", "altitude", "coordinated",
+        "designation", "emblemShape", "formation", "tier", "aircraft", "livery", "loadout", "members", "lines", "music", "voice", "mission", "liveryStyle", "generatedLivery", "wingmen", "altitude", "coordinated",
         "personality", "radio", "conversations",
     };
     private static readonly string[] MemberKeys = { "callsign", "name", "lead", "skill", "aircraft", "loadout", "livery", "role", "vital", "post", "packages", "drones", "personality", "lines", "voice" };
@@ -135,6 +135,9 @@ internal static class SquadronCheck
         }
 
         CheckLivery(p, def.Livery, "\"livery\"");
+        LiverySpec.Read(def.GeneratedLiveryRaw, p);
+        if (!string.IsNullOrWhiteSpace(def.LiveryStyle) && !Variants.IsRandom(def.LiveryStyle) && !LiveryOptions.IsStyle(def.LiveryStyle))
+            p.Add($"\"liveryStyle\": \"{def.LiveryStyle}\" is not a style; use {string.Join(", ", LiveryOptions.Styles.Select(x => x.Name))}.");
         if (def.Members != null)
             foreach (var m in def.Members.Where(x => x?.Livery != null))
                 CheckLivery(p, m.Livery, $"{m.Callsign ?? "a member"}'s \"livery\"");

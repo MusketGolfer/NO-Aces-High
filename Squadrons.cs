@@ -54,8 +54,13 @@ internal sealed class SquadronDef
     [JsonProperty("tier")] public int? Tier;
     /// <summary>hunt, cas, strike, random, or a comma-separated list to pick from (unset: rolled; see AttackMissionChance).</summary>
     [JsonProperty("mission")] public string Mission;
-    /// <summary>Generated livery style: ace, split, racer, boss, bold-splinter, air-superiority, splinter, blotch, digital (unset: picked from the name).</summary>
+    /// <summary>Generated livery style by name (LiveryOptions.Styles); unset: picked from the name. "generatedLivery" says more.</summary>
     [JsonProperty("liveryStyle")] public string LiveryStyle;
+    /// <summary>How the mod should paint them: style, colours, crest, numbers (see LiveryOptions).</summary>
+    [JsonProperty("generatedLivery")] public JToken GeneratedLiveryRaw;
+    private LiverySpec _livery;
+    private bool _liveryRead;
+    [JsonIgnore] public LiverySpec GeneratedLivery { get { if (!_liveryRead) { _liveryRead = true; _livery = LiverySpec.Read(GeneratedLiveryRaw, null); } return _livery; } }
     /// <summary>"pack" (wingmen never split off), "free" (they split readily), or empty (by tier).</summary>
     [JsonProperty("wingmen")] public string Wingmen;
     /// <summary>Shared targeting and timed salvos (see Coordination).</summary>
@@ -87,6 +92,8 @@ internal sealed class SquadronDef
     /// <summary>Whether it has recordings (VoiceLines.Any), once looked up.</summary>
     [JsonIgnore] public bool? HasVoice;
     [JsonIgnore] public bool Handmade;
+    /// <summary>Stands in for a squadron file only the host has.</summary>
+    [JsonIgnore] public bool NotHere;
     /// <summary>A remembered random squadron coming back for a rematch (Rivals).</summary>
     [JsonIgnore] public Rivals.Rival Returning;
     /// <summary>Loaded once with the squadron so the intro never hitches on disk reads.</summary>

@@ -19,7 +19,7 @@ namespace NOAcesHigh;
 /// </summary>
 internal static class AcesMenu
 {
-    internal enum Tab { Squadrons, Rivals, Record, Radio, Settings }
+    internal enum Tab { Squadrons, Rivals, Record, Radio, Liveries, Settings }
 
     private static bool _open;
     private static Tab _tab = Tab.Record;
@@ -88,8 +88,12 @@ internal static class AcesMenu
         int n = 1;
         foreach (Tab t in Enum.GetValues(typeof(Tab)))
         {
+            // -noahMenuTab NAME: only that one.
+            int only = Array.IndexOf(Environment.GetCommandLineArgs(), "-noahMenuTab");
+            if (only >= 0 && Environment.GetCommandLineArgs()[only + 1] != t.ToString()) continue;
             Open(t);
             if (t == Tab.Radio) { RadioDebug.Demo("Grey Wolves"); yield return new WaitForSecondsRealtime(10f); }
+            if (t == Tab.Liveries) { LiveryPage.Demo("Revoker", "Grey Wolves"); yield return new WaitForSecondsRealtime(20f); }
             yield return new WaitForSecondsRealtime(2f);
             yield return Shot(System.IO.Path.Combine(dir, $"{n++}-{t}.png"));
             yield return new WaitForSecondsRealtime(1f);
@@ -200,6 +204,7 @@ internal static class AcesMenu
                 case Tab.Rivals: DrawRivals(); break;
                 case Tab.Record: DrawRecord(); break;
                 case Tab.Radio: RadioDebug.DrawPage(_heading, _rich, _small); break;
+                case Tab.Liveries: LiveryPage.DrawPage(_heading, _rich, _small); break;
                 case Tab.Settings: DrawSettings(); break;
             }
         }

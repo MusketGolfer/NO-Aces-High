@@ -391,3 +391,26 @@ when and whether; `Chatter.Send` shows it or puts it in a mission message.
   fields change, its own times are used again). `QueueSubtitle` is found by its first four parameters and later optional ones keep their
   defaults: UI Plus 0.5.0 added one, and an exact match had silently sent every line to the message feed. Test with UI Plus installed;
   the log says "Radio lines go through UIPlus subtitles."
+
+## 21. Generated liveries (`Livery*.cs`, "Colors of War")
+
+Hybrid: the base coat is one 2048 texture in the game's own `_Livery` slot; crest, numbers, callsigns and the gold fin cap are
+patches cut from the aircraft's own skin, a few millimetres above it, children of the live renderers. A crest baked into the texture was tried
+side by side (`-noahCompare`): blurred, broken at seams, and wrong wherever left and right share texture (Su-25: all of it).
+
+- Flow: `LiveryForge.Tick` -> `Dress` -> `GetAirframe` (memory, `LiveryCache` on disk, or `LiverySurface.Read` from the prefab) -> `LiveryRecipe.For` ->
+  `LiveryDesign.Build` on a worker (placement first, then paint) -> `Cover` + `Hang`. One heavy job at a time.
+- `LiverySurface`: triangles in the flight pose (`FlightPose`: folding wings), `MainLivery` = the texture on most of the model (cockpits and gear of some
+  add-ons use the same shader), fins/wings/body by shape. Part names only protect; a word that over half the parts share is the aircraft's name.
+- `LiveryPlacement`: views from left, right and above, then exact checks with rays. Ids: fin/side/wing are the crest's, nose the number's, anything else
+  is prefixed with the mark.
+- `LiveryProfiles`: your own, the mod's, an add-on's, then worked out; spot by spot. The mod ships none: nothing needed one.
+- Fixed paint (no `_Livery` slot: F-4E, Su-25): marks only, no automatic number, always outlined.
+- Own random numbers (`LiveryRandom`, with a version). Never `UnityEngine.Random`, and nothing about tier: a rival who returns must look the same.
+- Raise `Version` in `LiveryCache` when reading or classifying changes.
+- `Cover` paints the hull and what wears the hull's texture (turrets, housings), never carried aircraft.
+- Bench: the Liveries page, and `-noahLiveryLab -noahAircraft "A,B" [-noahSquads "Cathedral,seed:5"] [-noahContact 1-6] [-noahCompare "Grey Wolves"] [-noahWing 1]
+  [-noahFresh 1] [-noahPose 1] [-noahProfiles save|check]`; aircraft "Synthetic" (not first) shares all its texture on purpose.
+- In flight: `-noahLiveryFlight "Cathedral,Leviathan" [-noahTogether] [-noahNoRules]`, `-noahLiveryIntro -noahSquadron Cathedral`.
+  Scripts: `_runs/livery/run.sh NAME SECONDS args...`, `menu.sh NAME` (`TAB=Liveries`).
+- Do not use pictures of Leviathan in public material.

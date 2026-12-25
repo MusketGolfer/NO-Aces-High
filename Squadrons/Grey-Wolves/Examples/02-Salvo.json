@@ -18,6 +18,9 @@
     "Ifrit"
   ],
   "liveryStyle": "splinter",
+  "generatedLivery": {
+    "palette": { "primary": "#8A96A3", "secondary": "#3E4954", "accent": "#DCE6EE" }
+  },
   "loadout": {
     "fuel": 0.9
   },

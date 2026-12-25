@@ -219,7 +219,7 @@ internal static class NetSync
                     known.Members.Add(new AceMember { NetId = m.Id, Callsign = m.Callsign, PilotName = m.Pilot, Lead = m.Lead, Aircraft = Resolve(m.Id) });
             return;
         }
-        var def = (!string.IsNullOrEmpty(info.Key) ? Squadrons.Handmade.FirstOrDefault(d => d.Key == info.Key) : null) ?? new SquadronDef();
+        var def = (!string.IsNullOrEmpty(info.Key) ? Squadrons.Handmade.FirstOrDefault(d => d.Key == info.Key) : null) ?? new SquadronDef { NotHere = !string.IsNullOrEmpty(info.Key) };
         ColorUtility.TryParseHtmlString(info.Colour ?? "", out var colour);
         if (colour.a <= 0f) colour = Color.white;
 

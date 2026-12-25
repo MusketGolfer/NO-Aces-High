@@ -1196,9 +1196,9 @@ internal static class Encounters
     internal static Aircraft TestTarget;
 
     /// <summary>Record mode: a silent encounter at a chosen point and speed, with no radio or intro.</summary>
-    internal static ActiveEncounter LaunchForTest(SquadronDef def, GlobalPosition anchor, FactionHQ targetHQ, float speed)
+    internal static ActiveEncounter LaunchForTest(SquadronDef def, GlobalPosition anchor, FactionHQ targetHQ, float speed, bool keepOthers = false)
     {
-        if (_active is { Ended: false }) DespawnActiveForTest();
+        if (_active is { Ended: false }) { if (keepOthers) _others.Add(_active); else DespawnActiveForTest(); }
         var encounter = AceSpawner.SpawnAt(def, anchor, null, targetHQ, _count, 0f, speed);
         if (encounter == null) return null;
         _active = encounter;

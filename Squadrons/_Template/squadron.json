@@ -10,6 +10,11 @@
   "introStyle": "unit",
   "introShots": "classic",
   "formation": "fingerfour",
+  "generatedLivery": {
+    "style": "squadron",
+    "emblem": { "placement": "auto" },
+    "numbers": { "format": "00" }
+  },
   "tier": 2,
   "aircraft": ["Revoker"],
   "members": [

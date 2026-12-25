@@ -225,6 +225,8 @@ internal static class IntroDirector
                 }
                 return;
             }
+            // A moment for their paint to dry: nobody should change colour in front of the camera.
+            if (NOAcesHigh.Clock.Now - _waitStart < 5f && LiveryForge.Painting(_enc)) return;
             if (SafeToCutAway(out string why))
             {
                 if (Plugin.IntroPrewarm.Value && StartPrewarm()) return;

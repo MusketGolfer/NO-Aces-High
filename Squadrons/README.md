@@ -81,7 +81,8 @@ the message gives the line where the mistake is (often a missing or extra comma 
 | `aircraft` | The jet they fly, as a priority list: the first one installed is used, so later names are backups (`["Su-30VXN Gandiva", "Revoker"]` flies the modded jet when it is installed, the Revoker when it is not). | A list of names: the short name is enough (`"Revoker"`, `"Ifrit"`), the full name (`"FS-12 Revoker"`) also works, and so do modded aircraft names. Left out: any allowed airframe. If none is installed, the squadron does not fly. Helicopters work too (`"Chicane"`, `"Kukri"`): they come in close and low and fly close air support unless you set a `mission`. |
 | `loadout` | Their weapons. | A loadout name (one of the jet's standard loadouts as the game's loadout menu shows it, or a preset you saved in the F1 loadout editor), or a loadout built station by station. See [Loadouts](#loadouts). Left out: the best air-to-air loadout. |
 | `livery` | Their paint. | `{ "builtin": 2 }` (by number) or `{ "builtin": "name" }`, `{ "appdata": "folder" }` for a livery in your liveries folder, `{ "workshop": 123456 }` for a Steam Workshop livery (the number in its Workshop page address; subscribe to it first). Or a list, one per jet: `[ { "workshop": 3841481598 }, { "workshop": 3414171937 } ]`. Each jet wears the livery made for it (Workshop liveries say which jet they are for; add `"aircraft": "Revoker"` to an entry to say it yourself, which appdata liveries need). Members can have their own `livery`. Left out: a random one for their side, or one designed for them with *GeneratedLiveries* on (see `liveryStyle`). |
-| `liveryStyle` | The look of a designed livery (with *GeneratedLiveries* on and no `livery` of their own). | `ace`, `split`, `racer`, `boss`, `bold-splinter` (bold), `air-superiority`, `splinter`, `blotch`, `digital` (realistic). Left out: picked from the squadron name, mostly bold. The squadron colour is the accent; the emblem is painted where the jet carries its faction markings. |
+| `liveryStyle` | The scheme of a generated livery (with *GeneratedLiveries* on and no `livery` of their own). | `squadron`, `air-superiority`, `aggressor`, `splinter`, `blotch`, `digital`, `ace`, `bold-splinter`, `racer`, `split`, `boss`, `ceremonial`. Left out: picked by the squadron's name. |
+| `generatedLivery` | Colours, emblem, numbers and more for a generated livery. | A block; see [Generated liveries](#generated-liveries). |
 | `mission` | What they come to do. | `hunt` (hunt a pilot, the classic encounter), `cas` (close air support against the hunted side's forces near the fight), `strike` (the hunted side's objective nearest their way in: a base, its ships and buildings), `random`, or a list to pick from at each launch (`"hunt, strike"`). Left out: a ground mission at the *AttackMissionChance* setting when their jets can attack the ground, always one for bombers. See [Ground missions](#ground-missions). |
 | `wingmen` | How freely the wingmen split off once the fight is on: after a pilot on an ace's tail, after the target's own wingmen (so the lead gets the target alone), or after a support aircraft nobody is guarding. At most half go, and a lead in trouble calls them back. | `pack` (never split), `free` (split readily). Left out: by tier (tier 1 sticks to the plan, tier 3 reads the fight). |
 | `coordinated` | Fight as one: shared targets, and missiles from several jets timed to arrive together. For `hunt` missions; `wingmen` is then ignored. | `true` or left out |
@@ -606,13 +607,103 @@ play:
 - In multiplayer, players hear the recordings if they have the same squadron installed.
 - A recording that cannot be found is reported in the squadron menu.
 
-## Generated liveries (experimental)
+## Generated liveries
 
-With **5. Variants â†’ GeneratedLiveries** on, a squadron without its own `livery` gets one made in game: the jet's
-livery recoloured to the squadron's `color` as a two-tone scheme (its camouflage pattern and panel lines carried
-through), and the squadron emblem on both sides of the tail fins. It is made once per airframe and colour, over a
-few frames, and every player builds the same one. At long range the game draws simplified models without livery
-textures, so distant aces still show their stock paint.
+With **5. Variants → GeneratedLiveries** on, a squadron without a `livery` of its own is painted in game: a scheme in its
+`color`, its emblem on the fins, a number on each nose, and gold fin tips for the leader. It works on any aircraft, those
+from other mods included. The mod looks at the shape of the aircraft and picks smooth, visible skin for each mark; where
+there is none, it leaves the mark out. Every player sees the same paint.
+
+You need to write nothing. Name a `liveryStyle` to choose the scheme, or add a `generatedLivery` block to say more. Every
+field is optional:
+
+```json
+"generatedLivery": {
+  "style": "splinter",
+  "palette": { "primary": "#8A96A3", "secondary": "#3E4954", "accent": "#DCE6EE" },
+  "emblem": { "placement": "auto", "treatment": "auto", "orientation": "identical", "facing": "right", "sides": "both", "scale": 1.0 },
+  "numbers": { "enabled": true, "placement": "auto", "format": "00", "start": 1 },
+  "callsigns": false,
+  "leaderMarkings": { "style": "goldFinCap" },
+  "individualVariation": 0.15,
+  "seed": 1234
+}
+```
+
+| Field | What it does | Values (default first) |
+|---|---|---|
+| `style` | The scheme. Goes before `liveryStyle`. | Left out or `random`: picked by the squadron's name. Else one from the list below. |
+| `palette` | Your own colours. `primary` is the main one, `secondary` the underside (on camouflage: the second colour), `accent` the trim. | From the style and the squadron's `color`. Hex codes such as `"#8A96A3"`. |
+| `emblem.placement` | Where the emblem goes. A list is tried in order. | `auto` (fins, then the sides, then the wings), `stabilizers`, `fuselage`, `nose`, `wings`, `none` |
+| `emblem.treatment` | How it is drawn. | `auto` (as it is, with an outline if it would not stand out), `fullColor`, `subdued` (two tones of the paint under it), `contrast` (always outlined) |
+| `emblem.orientation` | What the right side shows. | `identical` (the same picture; the only safe one for lettering), `mirrored`, `forward` (always facing the way the aircraft flies) |
+| `emblem.facing` | Which way your picture looks, for `forward`. | `right`, `left` |
+| `emblem.sides` | On which side. | `both`, `left`, `right` |
+| `emblem.scale` | Size, times the usual. | `1.0`, from 0.4 to 1.6 |
+| `numbers.enabled` | A number for each pilot. | `true` |
+| `numbers.placement` | As for the emblem. | `auto` (nose, then the sides, then the wings) |
+| `numbers.format` | One `0` for each digit; other characters are kept. | `"00"`; `"A-000"` gives A-007 |
+| `numbers.start` | Number them from here, in the order of `members`. | Left out: the number in the callsign ("Wolf 2", "Copper IV", "Cathedral Three"), or a free one |
+| `callsigns` | The callsign beside the number. | `false` |
+| `leaderMarkings.style` | The leader's mark. | `goldFinCap` (a gold number if there is no fin), `none` |
+| `individualVariation` | How much the shine differs from one aircraft to the next. | `0.15`, from 0 to 1 |
+| `seed` | Another number gives another version of the same style. | From the squadron's name |
+
+| Style | Look | Picked, of 100 |
+|---|---|---|
+| `squadron` | Service grey, colour on the fins and round the nose | 22 |
+| `air-superiority` | Two greys, small dark markings | 12 |
+| `aggressor` | Large angular shapes in one family of colours | 11 |
+| `splinter`, `blotch` | Hard-edged or soft camouflage | 9 each |
+| `digital` | Square-stepped camouflage | 8 |
+| `ace` | Near black, with bright fins, wingtips and nose band | 7 |
+| `bold-splinter` | Splinter in the squadron's colours | 7 |
+| `racer` | White with stripes and chevrons | 5 |
+| `split` | Colour above, dark below | 4 |
+| `boss` | The squadron's colour darkened, with gold and black | 3 |
+| `ceremonial` | Polished white with thin trim | 3 |
+
+Good to know:
+
+- **Your own paint always wins.** A pilot's or squadron's `livery` is never painted over. With a `generatedLivery` block as
+  well, the mod paints only what your liveries leave open: aircraft you gave none, and Workshop liveries that are not installed.
+- **The emblem** may be wide, tall, and have empty space round it: only what shows is measured, and it is never stretched.
+- **Aircraft whose paint cannot be changed** (some from other mods) get the emblem and the leader's fin tips only. They
+  usually have a number painted on; name a `numbers.placement` to add yours all the same.
+- **Far away** the game draws simplified aircraft in plain colours, without liveries of any kind.
+- The first time an aircraft type is painted its shape is read, which takes a few seconds in the background. It is
+  then kept in `BepInEx\cache\NOAcesHigh`. An introduction waits up to five seconds for the paint.
+
+### The Liveries page
+
+**Aces → Liveries** on the main menu shows any squadron's paint on any aircraft you have, next to the original and to what
+the mod takes each part for. *Why* lists each mark, where it went, or why it was left out. Pick a mark to move, turn or
+resize it, or to keep that place free. *Save* keeps it for that aircraft type, for every squadron; marks you did not touch are
+still placed by the mod.
+
+### Marks for an aircraft you made or know well
+
+Saved places are small files, one for each aircraft type, in `BepInEx\config\NOAcesHigh\LiveryProfiles`. The page writes
+them; you can also edit them by hand or pass them on. An aircraft mod can bring its own in a folder called
+`AcesLiveryProfiles` anywhere under `BepInEx\plugins`. A player's own file goes first, mark by mark.
+
+```json
+{
+  "profileVersion": 1,
+  "aircraft": "UCAV1",
+  "spots": [
+    { "id": "nose-left", "position": [-0.763, -0.172, 1.768], "normal": [-0.99, 0.13, 0.0], "up": [0.13, 0.99, 0.0], "width": 0.52, "height": 0.34, "depth": 0.3 },
+    { "id": "fin-right", "enabled": false }
+  ],
+  "exclude": [ { "min": [-1, 0, 2], "max": [1, 1, 3] } ]
+}
+```
+
+Places are in metres from the aircraft's middle: right, up, forward. `width` and `height` are the most a mark may take up. The
+usual ids are `fin-left`, `side-left`, `wing-left` for the emblem and `nose-left` for the number, and the same with `-right`. A mark
+somewhere unusual says what it is first: `number-side-left`, `emblem-nose-left`, `callsign-nose-left`. `exclude` keeps marks out
+of a box, or off a `part` or `renderer` by name. If an update changes the aircraft, a saved place moves with its part; if the
+part is gone, the mod finds a new place and says so in the log and on the page.
 
 ## Sharing a squadron
 

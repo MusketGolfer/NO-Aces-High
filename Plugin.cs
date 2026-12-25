@@ -358,8 +358,8 @@ public class Plugin : BaseUnityPlugin
         HoldFormation = Config.Bind(variants, "HoldFormation", true, Order(20,
             "Wingmen hold formation on the lead on the way in, and break to engage."));
         GeneratedLiveries = Config.Bind(exp, "GeneratedLiveries", false, Order(5,
-            "Squadrons without a livery of their own get one designed for them: mostly bold ace schemes (dark with coloured fins and wingtips, two-tone splits, racing stripes and chevrons, boss liveries in the squadron colour), sometimes realistic camouflage (greys, splinter, blotch, digital), placed by where each part of the texture sits on the jet, over the jet's own panel lines; and the squadron emblem on the tail. " +
-            "The first time a jet type flies, the mod learns its shape (from the GPU, in the background) and that flight keeps its stock paint; from then on it is kept on disk. Painted on a worker thread; every player builds the same livery. A squadron.json can pick a \"liveryStyle\"."));
+            "Squadrons without a livery of their own are painted in game: a scheme in their colour, their emblem on the fins, numbers on the noses and gold fin tips for the leader. Works on aircraft from other mods too. " +
+            "Squadrons with a livery keep it, and nobody else's aircraft is touched. See what they look like, and move marks, on the Liveries page of the Aces menu. For squadron makers: \"liveryStyle\" and \"generatedLivery\" in squadron.json."));
         FormationSpacing = Config.Bind(variants, "FormationSpacing", 70f, new ConfigDescription(
             "Distance between slots on the way in (metres). Within 2.5 km of its slot a wingman flies the slot (and the rejoin) itself, matching the lead's attitude, instead of the stock autopilot.", new AcceptableValueRange<float>(40f, 200f), Attr(15)));
         FormationBreakKm = Config.Bind(variants, "FormationBreakKm", 25f, new ConfigDescription(
