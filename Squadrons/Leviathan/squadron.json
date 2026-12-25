@@ -17,6 +17,7 @@
     "Mercator"
   ],
   "liveryStyle": "air-superiority",
+  "generatedLivery": { "leaderMarkings": { "style": "goldFinCap" } },
   "members": [
     {
       "callsign": "Leviathan One",

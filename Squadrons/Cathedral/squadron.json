@@ -21,6 +21,7 @@
     "fuel": 1.0
   },
   "liveryStyle": "air-superiority",
+  "generatedLivery": { "leaderMarkings": { "style": "goldFinCap" } },
   "personality": "autonomous",
   "radio": {
     "fallback": false,

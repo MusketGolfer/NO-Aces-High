@@ -153,10 +153,12 @@ internal static class AceSpawner
 
         EmblemShape shape = Variants.IsRandom(shapeText) ? Variants.Any<EmblemShape>()
             : Variants.TryParse(shapeText, out EmblemShape s) && s != EmblemShape.Match ? s : Plugin.EmblemStyle.Value;
-        if (shape == EmblemShape.Match) shape = Nomenclature.ShapeFor(id.Scheme, Emblem.Seed(enc.SquadronName));
+        if (shape == EmblemShape.Match)
+            // New random squadrons mostly get a composed crest. One with a file or a past keeps the shape it always had.
+            shape = !def.Handmade && def.Returning == null && Emblem.Seed("crest?" + enc.SquadronName) % 100 < 65 ? EmblemShape.Composed : Nomenclature.ShapeFor(id.Scheme, Emblem.Seed(enc.SquadronName));
         enc.Shape = shape;
         enc.NetId = NetSync.NewEncounterId();
-        enc.Emblem = def.LoadedEmblem ?? Emblem.Generate(enc.SquadronName, enc.Colour, shape, side);
+        enc.Emblem = def.LoadedEmblem ?? Emblem.Generate(enc.SquadronName, enc.Colour, shape, side, LiveryLooks.For(enc));
         Mark("emblem");
 
         CardStyle card = Variants.IsRandom(cardText) ? Variants.Any<CardStyle>()

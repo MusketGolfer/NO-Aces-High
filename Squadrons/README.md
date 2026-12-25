@@ -125,6 +125,7 @@ entry is reported in the squadron menu; if it is picked, that flight uses your s
   use the squadron's.
 - `livery` gives that pilot its own paint, written like the squadron's `livery` (one, or a list with one per jet).
   Leave it out to use the squadron's.
+- `number` is the number on that pilot's aircraft in a generated livery. Leave it out to take it from the callsign or the roster.
 - `role` sets that pilot's part on a ground mission: `fighter`, `escort`, `cas`, `sead` (radar hunter; `wild weasel`
   works too) or `strike` (`bomber` works too). Leave it out to let the jet, its loadouts and the mission decide.
 - `personality`, `lines` and `voice` give that pilot a character, words and recordings of their own: see
@@ -610,7 +611,7 @@ play:
 ## Generated liveries
 
 With **5. Variants → GeneratedLiveries** on, a squadron without a `livery` of its own is painted in game: a scheme in its
-`color`, its emblem on the fins, a number on each nose, and gold fin tips for the leader. It works on any aircraft, those
+`color`, its emblem where it is seen best (the fins, on most aircraft), a number on each nose, and something that sets the leader apart. It works on any aircraft, those
 from other mods included. The mod looks at the shape of the aircraft and picks smooth, visible skin for each mark; where
 there is none, it leaves the mark out. Every player sees the same paint.
 
@@ -624,7 +625,10 @@ field is optional:
   "emblem": { "placement": "auto", "treatment": "auto", "orientation": "identical", "facing": "right", "sides": "both", "scale": 1.0 },
   "numbers": { "enabled": true, "placement": "auto", "format": "00", "start": 1 },
   "callsigns": false,
-  "leaderMarkings": { "style": "goldFinCap" },
+  "leaderMarkings": { "style": "rudder" },
+  "trim": ["finBands", "antiGlare"],
+  "serials": false,
+  "personalMarks": false,
   "individualVariation": 0.15,
   "seed": 1234
 }
@@ -634,39 +638,70 @@ field is optional:
 |---|---|---|
 | `style` | The scheme. Goes before `liveryStyle`. | Left out or `random`: picked by the squadron's name. Else one from the list below. |
 | `palette` | Your own colours. `primary` is the main one, `secondary` the underside (on camouflage: the second colour), `accent` the trim. | From the style and the squadron's `color`. Hex codes such as `"#8A96A3"`. |
-| `emblem.placement` | Where the emblem goes. A list is tried in order. | `auto` (fins, then the sides, then the wings), `stabilizers`, `fuselage`, `nose`, `wings`, `none` |
+| `palette.underside`, `palette.accent2`, `palette.camouflage` | The underside, the second trim colour, and the two or three tones of a camouflage as a list. They go before `primary` and `secondary`. | From the style |
+| `trim` | Which extras are painted, as a list. | From the style. `finColour`, `finBands`, `rudder`, `wingtips`, `noseBand`, `noseCone`, `spine`, `chevrons`, `antiGlare`, `tailBand`, `sideStripe`, or `none` |
+| `emblem.placement` | Where the emblem goes. A list is tried in order. | `auto` (the fins if they are large enough, else wherever most of it is seen), `stabilizers`, `fuselage`, `nose`, `wings`, `none` |
 | `emblem.treatment` | How it is drawn. | `auto` (as it is, with an outline if it would not stand out), `fullColor`, `subdued` (two tones of the paint under it), `contrast` (always outlined) |
-| `emblem.orientation` | What the right side shows. | `identical` (the same picture; the only safe one for lettering), `mirrored`, `forward` (always facing the way the aircraft flies) |
-| `emblem.facing` | Which way your picture looks, for `forward`. | `right`, `left` |
+| `emblem.orientation` | How the picture lies on the two sides. | `auto` (a crest made by the mod faces the nose, a picture stays as it is), `identical` (the same on both sides; the only safe one for lettering), `mirrored` (turned round on the right side), `forward` (always looks toward the nose) |
+| `emblem.facing` | Which way your picture looks as it is drawn, for `forward`. With several pictures, one answer each: `{ "wolf.png": "left", "hawk.png": "right" }`; `"other"` covers the rest. | `right`, `left` |
 | `emblem.sides` | On which side. | `both`, `left`, `right` |
 | `emblem.scale` | Size, times the usual. | `1.0`, from 0.4 to 1.6 |
+| `emblem.design` | A crest put together by the mod, instead of `emblemShape`. An `emblem.png` goes before it. | One of 56 figures (listed under this table), a field (`open`, `disc`, `triangle`, `shield`, `slab`), a frame (`plain`, `line`, `border`) and a device (`bare`, `star`, `bars`, `dots`, `crescent`, `chevron`), such as `"wolf, triangle, line, star"` |
+| `emblem.colours` | Its colours. | `lightOnColour`, `colourOnDark`, `darkOnLight`, `lightOnDark` |
 | `numbers.enabled` | A number for each pilot. | `true` |
 | `numbers.placement` | As for the emblem. | `auto` (nose, then the sides, then the wings) |
 | `numbers.format` | One `0` for each digit; other characters are kept. | `"00"`; `"A-000"` gives A-007 |
 | `numbers.start` | Number them from here, in the order of `members`. | Left out: the number in the callsign ("Wolf 2", "Copper IV", "Cathedral Three"), or a free one |
+| `numbers.convention` | How pilots without a number in their callsign are counted. | `auto` (in the order of `members`), `sequence` (01, 02, 03), `flights` (21, 22, 31, 32), `scattered` |
 | `callsigns` | The callsign beside the number. | `false` |
-| `leaderMarkings.style` | The leader's mark. | `goldFinCap` (a gold number if there is no fin), `none` |
+| `serials`, `personalMarks` | A small serial on the body; a small figure of the pilot's own by the cockpit. | `false` for a squadron with written pilots |
+| `leaderMarkings.style` | The leader's mark. Its colour is chosen to stand out. | `auto` (from the style), `goldFinCap`, `finCap`, `band`, `rudder`, `spine`, `wingtips`, `tailBand`, `number` (light and dark swapped), `none`. What needs a fin goes round the tail on an aircraft without one. |
 | `individualVariation` | How much the shine differs from one aircraft to the next. | `0.15`, from 0 to 1 |
 | `seed` | Another number gives another version of the same style. | From the squadron's name |
+| `seeds` | The same for one part only: `palette`, `pattern`, `trim`, `crest`, `crestColours`, `numbers`. | `seed` |
 
-| Style | Look | Picked, of 100 |
-|---|---|---|
-| `squadron` | Service grey, colour on the fins and round the nose | 22 |
-| `air-superiority` | Two greys, small dark markings | 12 |
-| `aggressor` | Large angular shapes in one family of colours | 11 |
-| `splinter`, `blotch` | Hard-edged or soft camouflage | 9 each |
-| `digital` | Square-stepped camouflage | 8 |
-| `ace` | Near black, with bright fins, wingtips and nose band | 7 |
-| `bold-splinter` | Splinter in the squadron's colours | 7 |
-| `racer` | White with stripes and chevrons | 5 |
-| `split` | Colour above, dark below | 4 |
-| `boss` | The squadron's colour darkened, with gold and black | 3 |
-| `ceremonial` | Polished white with thin trim | 3 |
+The figures of `emblem.design`:
+
+| Family | Figures |
+|---|---|
+| Plain | `wolf`, `crown`, `serpent`, `eclipse`, `raptor`, `trident`, `moth`, `lantern` |
+| Wolves | `fenrir`, `mooncall`, `redhunt`, `warg` |
+| Royalty | `regent`, `interregnum`, `paladin`, `heir` |
+| Serpents | `ouroboros`, `adder`, `leviathan`, `basilisk` |
+| Celestial | `totality`, `occult`, `perihelion`, `fallingstar` |
+| Raptors | `firebird`, `osprey`, `strix`, `corvid` |
+| Maritime | `riptide`, `keelhaul`, `abyss`, `breach` |
+| Insects | `deathwatch`, `glasswing`, `luna`, `vespa` |
+| Vigil | `votive`, `beacon`, `vespers`, `reliquary` |
+| Martial | `joust`, `armistice`, `breachguard`, `longbow` |
+| Mortality | `hourglass`, `requiem`, `gallows`, `briar` |
+| Abstract | `redshift`, `parallax`, `northbound`, `blackout` |
+| Beasts | `jackal`, `hart`, `foxglove`, `manta` |
+
+The easiest way to write this block is to make the look on the [Liveries page](#the-liveries-page) and press *Copy*.
+
+| Family (of 100) | Styles |
+|---|---|
+| `conventional` (25) | `squadron` colour on the fins and round the nose; `air-superiority` two greys, small markings; `service` one unit stripe; `plain` bare paint and a larger crest |
+| `camouflage` (20) | `splinter`, `blotch`, `digital`, `striped` (wavering bands), `disruptive` (two tones, very large shapes) |
+| `low-visibility` (15) | `low-visibility` close greys and a tonal crest; `night` almost black, pale markings |
+| `aggressor` (12) | `aggressor` large angular shapes; `bold-splinter` in the squadron's colours |
+| `colours` (10) | `ace` near black with bright fins, tips and nose band; `split` colour above, dark below; `spearhead` one broad chevron; `vanguard` a coloured forward third |
+| `field-modified` (8) | `field-modified` a shared scheme with replacement panels, different on every aircraft |
+| `ceremonial` (6) | `racer` white with stripes and chevrons; `ceremonial` polished white, thin trim |
+| `exceptional` (4) | `boss` dark colour, gold and black; `one-wing`; `underside` quiet above, bright below; `diagonal`; `sweep` |
+
+The setting **LiveryMix** changes the shares: `camouflage 40, exceptional 0`. How tough a squadron is plays no part.
 
 Good to know:
 
 - **Your own paint always wins.** A pilot's or squadron's `livery` is never painted over. With a `generatedLivery` block as
   well, the mod paints only what your liveries leave open: aircraft you gave none, and Workshop liveries that are not installed.
+- **Who decides, first to last:** a `livery` in the file; a look you saved on the Liveries page; what a returning rival wore; the
+  file's `generatedLivery` and `liveryStyle`; the squadron's name. In multiplayer the host's looks go for everyone.
+- **Rivals keep their paint.** A made-up squadron you have met comes back in the same colours, with the same crest and the same
+  numbers on the pilots who lived, whatever it flies. A new leader in mid-fight is not repainted.
+- **Some looks need a certain aircraft.** Where both wings share one piece of texture, `one-wing` and `diagonal` become a chevron.
 - **The emblem** may be wide, tall, and have empty space round it: only what shows is measured, and it is never stretched.
 - **Aircraft whose paint cannot be changed** (some from other mods) get the emblem and the leader's fin tips only. They
   usually have a number painted on; name a `numbers.placement` to add yours all the same.
@@ -676,10 +711,16 @@ Good to know:
 
 ### The Liveries page
 
-**Aces → Liveries** on the main menu shows any squadron's paint on any aircraft you have, next to the original and to what
-the mod takes each part for. *Why* lists each mark, where it went, or why it was left out. Pick a mark to move, turn or
-resize it, or to keep that place free. *Save* keeps it for that aircraft type, for every squadron; marks you did not touch are
-still placed by the mod.
+**Aces → Liveries** on the main menu shows any squadron on any aircraft you have, one pilot or the whole flight, next to the
+original paint and to what the mod takes each part for. Squadrons from files, made-up ones and those you have met are all there.
+
+- **The look.** Colours, pattern, trim, crest, the crest's colours and numbers can each be locked, or rolled again without
+  touching the rest. *Dice* shows the number behind the last roll; the same number with the same locks gives the same look.
+  Nothing is kept until you press *Save this look for …*: then that squadron flies like this on every aircraft. *Forget saved look*
+  takes it back. *Copy* gives you the block for a squadron file.
+- **Marks.** Pick one to see why it is where it is, and to move, turn or resize it. *Save this place* keeps the place for that
+  aircraft type, in every squadron. *Never here* keeps it free. The paint is not saved with it.
+- **Undo** takes back the last step, saving included. What you try stays while you look at other squadrons and aircraft.
 
 ### Marks for an aircraft you made or know well
 

@@ -26,6 +26,20 @@ internal sealed class LiveryMarkShape
         return s;
     }
 
+    public bool TurnedLeft, TurnedRight;   // the artwork is shown turned round on that side
+    private LiveryMarkShape _turned;
+
+    /// <summary>The shape as it is seen on one side.</summary>
+    internal LiveryMarkShape On(bool left)
+    {
+        if (Mask == null || !(left ? TurnedLeft : TurnedRight)) return this;
+        if (_turned != null) return _turned;
+        var t = (LiveryMarkShape)MemberwiseClone();
+        t.TurnedLeft = t.TurnedRight = false; t.Mask = new bool[Grid * Grid];
+        for (int i = 0; i < Mask.Length; i++) t.Mask[i] = Mask[i / Grid * Grid + Grid - 1 - i % Grid];
+        return _turned = t;
+    }
+
     internal bool Covers(int x, int y) => Mask == null || Mask[y * Grid + x];
 }
 
@@ -162,15 +176,74 @@ internal sealed class LiveryPlacement
     {
         bool auto = places.Contains("auto");
         var order = auto ? (mark == "emblem" ? EmblemOrder : NumberOrder) : places.Where(p => p != "none").ToArray();
+        if (auto && mark == "emblem") return BySight(mark, shape, order, sides, profiles, warn);
+        foreach (string place in order)
+        {
+            var got = PutAt(mark, shape, place, sides, profiles, warn);
+            if (got.Count > 0) return got;
+        }
+        return new List<LiverySpot>();
+    }
+
+    /// <summary>
+    /// The crest goes where it is seen best. Fins that take it at a good size are always that; otherwise every kind of
+    /// place is tried, and the one that shows the most of it from the side, the quarters and above is kept. A crest that
+    /// ends up small has the wings as well.
+    /// </summary>
+    private List<LiverySpot> BySight(string mark, LiveryMarkShape shape, string[] order, string sides, List<LiveryProfiles.Source> profiles, Action<string> warn)
+    {
+        var tried = new List<(string place, List<LiverySpot> spots, float seen)>();
         foreach (string place in order)
         {
             var got = PutAt(mark, shape, place, sides, profiles, warn);
             if (got.Count == 0) continue;
-            if (auto && mark == "emblem" && place == "stabilizers" && got.All(g => g.Fit < 0.6f)) got.AddRange(PutAt(mark, shape, "wings", sides, profiles, warn));
-            return got;
+            tried.Add((place, got, Seen(got[0].Frame) * (place == "stabilizers" ? 1.3f : place == "wings" ? 0.9f : 1f)));
+            if (got.Any(g => g.Fit >= 0.7f && place == "stabilizers" || g.Source.Contains("profile"))) break;
         }
-        return new List<LiverySpot>();
+        if (tried.Count == 0) return new List<LiverySpot>();
+        var best = tried.FirstOrDefault(t => t.spots.Any(s => s.Source.Contains("profile")));
+        if (best.spots == null) best = tried.OrderByDescending(t => t.seen).First();
+        var keep = new List<LiverySpot>(best.spots);
+        foreach (var t in tried)
+        {
+            if (t.place == best.place) { if (tried.Count > 1) Say(t.spots, true, $"chosen: {t.seen:0.00} m² of it seen from around, the most of {tried.Count} places"); continue; }
+            if (t.place == "wings" && best.spots.All(g => g.Fit < 0.6f)) { keep.AddRange(t.spots); Say(t.spots, true, "as well: the other one is small"); continue; }
+            if (t.place == "stabilizers" && best.place == "wings") { keep.AddRange(t.spots); Say(t.spots, true, "as well: the wings are not seen from the side"); continue; }
+            foreach (var s in t.spots) _taken.Remove(s);
+            Say(t.spots, false, $"not used: {t.seen:0.00} m² of it seen from around, {best.place} {best.seen:0.00}");
+        }
+        return keep;
+
+        void Say(List<LiverySpot> spots, bool placed, string what)
+        {
+            for (int i = 0; i < Report.Count; i++)
+                if (Report[i].Placed && spots.Any(s => s.Id == Report[i].Id)) { var v = Report[i]; v.Placed = placed; v.Why = placed ? v.Why + "; " + what : what; Report[i] = v; }
+        }
     }
+
+    private static readonly (Vector3 from, float weight)[] Sights =
+        { (new Vector3(1f, 0f, 0f), 0.3f), (new Vector3(0.7f, 0.4f, 0.6f), 0.25f), (new Vector3(0.7f, 0.4f, -0.6f), 0.25f), (new Vector3(0f, 1f, 0f), 0.2f) };
+
+    /// <summary>How many square metres of a frame meet the eye, on average, from the places a player looks from.</summary>
+    private float Seen(LiveryFrame f)
+    {
+        float side = f.At.x < 0f ? -1f : 1f, sum = 0f;
+        foreach (var (from, weight) in Sights)
+        {
+            Vector3 dir = new Vector3(from.x * side, from.y, from.z).normalized;
+            float facing = Vector3.Dot(dir, f.Normal);
+            if (facing <= 0.05f) continue;
+            int open = 0;
+            for (int y = -2; y <= 2; y++)
+                for (int x = -2; x <= 2; x++)
+                    if (_s.Rays.Cast(f.At + f.Right * (x * 0.2f * f.Width) + f.Up * (y * 0.2f * f.Height) + f.Normal * 0.08f, dir, 0f, 60f, out _) >= 60f) open++;
+            sum += weight * facing * open / 25f;
+        }
+        return sum * f.Width * f.Height;
+    }
+
+    /// <summary>Clear skin wanted round a mark, as a share of its width on either side.</summary>
+    private const float Clearance = 0.1f;
 
     private List<LiverySpot> PutAt(string mark, LiveryMarkShape shape, string place, string sides, List<LiveryProfiles.Source> profiles, Action<string> warn)
     {
@@ -193,14 +266,13 @@ internal sealed class LiveryPlacement
                 {
                     spot.Frame = Within(spot.Frame, shape);
                     // A correction to the left side is no reason to move the right one: that still mirrors the mod's own choice.
-                    if (left) first = Best(kind, shape, side, out _);
+                    if (left) first = Paired(kind, shape, side, sides, out _);
                 }
                 // The other side's place, mirrored, if it lies as well there; not every aircraft is the same on both.
                 if (spot == null && first != null)
                 {
-                    var f = first.Frame;
-                    var mirrored = Settle(LiveryFrame.Make(Flip(f.At), Flip(f.Normal), Flip(f.Up), f.Width, f.Height, f.Depth, f.MaxAngle));
-                    trouble = Check(mirrored, shape, kind, out int rend);
+                    var mirrored = Mirrored(first.Frame);
+                    trouble = Check(mirrored, shape.On(false), kind, out int rend);
                     if (trouble == null) spot = new LiverySpot { Id = id, Frame = mirrored, Rend = rend, Score = first.Score, Fit = first.Fit, Source = "mirrored" };
                 }
                 if (spot == null)
@@ -211,7 +283,8 @@ internal sealed class LiveryPlacement
                         if (kind.View == _left) k.View = _right;
                         else { k.Where = p => kind.Where(Flip(p)); k.Prefer = p => kind.Prefer(Flip(p)); }
                     }
-                    spot = Best(k, shape, side, out string why);
+                    spot = left ? Paired(k, shape, side, sides, out string why) : Best(k, shape.On(false), side, out why);
+                    if (spot != null && trouble != null) spot.Source = $"worked out by itself, not opposite the other side ({trouble})";
                     if (spot == null) { Report.Add(new LiveryVerdict { Id = id, Why = (trouble != null ? $"mirror image: {trouble}; afresh: " : "") + why }); continue; }
                 }
                 if (said != LiveryProfiles.Answer.Use) first ??= spot;
@@ -222,6 +295,21 @@ internal sealed class LiveryPlacement
             if (spots.Count > 0) break;
         }
         return spots;
+    }
+
+    private LiveryFrame Mirrored(LiveryFrame f) => Settle(LiveryFrame.Make(Flip(f.At), Flip(f.Normal), Flip(f.Up), f.Width, f.Height, f.Depth, f.MaxAngle));
+
+    /// <summary>
+    /// The left side's place. If its mirror image would not do on the right (a gun port, a door on one side only), a place
+    /// that does on both is better than two that do not match, unless the mark would shrink much for it.
+    /// </summary>
+    private LiverySpot Paired(Kind k, LiveryMarkShape shape, string side, string sides, out string why)
+    {
+        LiveryMarkShape here = shape.On(true), there = shape.On(false);
+        var best = Best(k, here, side, out why);
+        if (best == null || sides == "left" || Check(Mirrored(best.Frame), there, k, out _) == null) return best;
+        var both = Best(k, here, side, out _, f => Check(Mirrored(f), there, k, out _));
+        return both != null && both.Fit >= best.Fit * 0.6f ? both : best;
     }
 
     private static Vector3 Flip(Vector3 v) => new(-v.x, v.y, v.z);
@@ -238,7 +326,7 @@ internal sealed class LiveryPlacement
 
     private struct Seed { public int X, Y; public float Height, Score; }
 
-    private LiverySpot Best(Kind k, LiveryMarkShape shape, string side, out string why)
+    private LiverySpot Best(Kind k, LiveryMarkShape shape, string side, out string why, Func<LiveryFrame, string> also = null)
     {
         var v = k.View;
         int w = v.W, h = v.H;
@@ -326,7 +414,7 @@ internal sealed class LiveryPlacement
             {
                 Vector3 n = MeanNormal(p, v.Normal[s.Y * w + s.X], height * shape.Aspect * 0.4f, height * 0.4f, v.Up);
                 var f = Settle(LiveryFrame.Make(p, n, v.Up, height * shape.Aspect, height, 0f, k.MaxAngle + 20f));
-                string trouble = Check(f, shape, k, out int rend);
+                string trouble = Check(f, shape, k, out int rend) ?? also?.Invoke(f);
                 if (trouble == null)
                 {
                     float score = s.Score - (s.Height - height) / usual * 2.6f;
@@ -389,7 +477,7 @@ internal sealed class LiveryPlacement
         }
         const int g = LiveryMarkShape.Grid;
         const float outside = 1.2f;
-        float cos = Mathf.Cos(k.MaxAngle * Mathf.Deg2Rad), margin = 1.1f;
+        float cos = Mathf.Cos(k.MaxAngle * Mathf.Deg2Rad), margin = 1f + 2f * Clearance;
         var depth = new float[g * g];
         // Paint goes round a hinge or a small light. A few such cells do no harm if they are flush and not in the middle.
         int covered = 0, small = 0;

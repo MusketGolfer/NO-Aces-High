@@ -42,6 +42,7 @@ internal static class LiveryProbe
         }
         bool Asked(string arg) => Environment.GetCommandLineArgs().Contains(arg);
         if (!Asked("-noahNoRules")) yield return Rules(log, targetHQ);
+        if (Asked("-noahThree")) { yield return Three(log, outDir, orbit, tex, targetHQ, names); names = ""; }
         long before = GC.GetTotalMemory(false);
         if (Asked("-noahTogether"))
         {
@@ -135,6 +136,68 @@ internal static class LiveryProbe
         UnityEngine.Object.Destroy(tex);
     }
 
+    /// <summary>
+    /// -noahThree, with an aircraft for its name: three made-up squadrons on it at once, photographed together and
+    /// apart. Then one of them loses a pilot, is remembered, and comes back on another aircraft: paint and numbers must hold.
+    /// </summary>
+    private static IEnumerator Three(Action<string> log, string outDir, OrbitCamera orbit, Texture2D tex, FactionHQ targetHQ, string names)
+    {
+        var jets = names.Split(',').Select(LiveryLab.Find).ToArray();
+        SquadronDef Make(string name, string colour) => new() { Squadron = name, Color = colour, Tier = 2, Naming = "classic", Aircraft = new List<string> { AirframeChecklist.Key(jets[0]) }, Members = Enumerable.Range(0, 4).Select(_ => new MemberDef()).ToList() };
+        List<ActiveEncounter> Launch() => new[] { Make("Winter Tide", "#3F7FBF"), Make("Hollow Crown", "#C8602E"), Make("Ninth Ember", "#8E44AD") }.Select((d, i) => Encounters.LaunchForTest(d, new GlobalPosition(-8000f + 55f * i, 5000f, 9000f), targetHQ, 200f, keepOthers: true)).ToList();
+        var all = Launch();
+        IEnumerator Dressed(List<ActiveEncounter> encs) { for (float t = 0f; t < 40f && encs.Any(e => e.Members.Any(m => m.Aircraft != null && !m.Aircraft.disabled && LiveryForge.WornBy(m.Aircraft) == null)); t += Time.unscaledDeltaTime) yield return null; }
+        yield return Dressed(all);
+        // Once more with the paint ready, so that they are photographed before they part.
+        Encounters.DespawnActiveForTest();
+        yield return null;
+        all = Launch();
+        yield return Dressed(all);
+        float r = Mathf.Clamp(all[1].Members[0].Aircraft.maxRadius, 5f, 40f);
+        foreach (var (what, off) in new[] { ("side", new Vector3(-0.9f, 0.35f, -0.1f)), ("behind", new Vector3(0.1f, 0.35f, -0.95f)), ("above", new Vector3(-0.2f, 0.95f, 0.2f)) })
+        { orbit.Target = all[1].Members[0].Aircraft; orbit.Offset = off.normalized * 120f; yield return Photo(orbit, tex, $"{outDir}/three-{what}.jpg"); }
+        foreach (var e in all)
+        {
+            var d = LiveryForge.WornBy(e.Members[0].Aircraft);
+            log($"three: {e.SquadronName}: {d?.Recipe.Style.Name}, crest {(object)d?.Recipe.Crest ?? e.Shape}, leader {d?.LeaderMark}; {string.Join(", ", e.Members.Select(m => m.Callsign + "=" + LiveryForge.NumbersOf(e)[m.Callsign ?? ""]))}");
+            foreach (int i in new[] { 0, 1 }) foreach (var (what, away) in new[] { ("near", 2.6f), ("mid", 9f) })
+            { orbit.Target = e.Members[i].Aircraft; orbit.Offset = new Vector3(-0.85f, 0.42f, 0.4f).normalized * r * away; yield return Photo(orbit, tex, $"{outDir}/three-{e.SquadronName.Replace(' ', '-')}-{i}-{what}.jpg"); }
+        }
+        var back = all[1];
+        string look = LiveryForge.RecipeFor(back).ToSpec().ToJson().ToString();
+        var numbers = LiveryForge.NumbersOf(back);
+        var crest = back.Emblem;
+        float chance = Plugin.RivalReturnChance.Value;
+        back.Members[1].Alive = false;
+        Rivals._testing = true; Rivals.OnEnd(back, "withdraw"); Rivals._testing = false;
+        Encounters.DespawnActiveForTest();
+        yield return new WaitForSeconds(1f);
+        LiveryForge.Reset();
+        Plugin.RivalReturnChance.Value = 1f;
+        var def = Rivals.TryReturn(back.Side);
+        Plugin.RivalReturnChance.Value = chance;
+        if (def?.Squadron != back.SquadronName) { log($"three: WRONG: {def?.Squadron ?? "nobody"} came back"); yield break; }
+        def.Aircraft = new List<string> { AirframeChecklist.Key(jets[jets.Length - 1]) };
+        def.Members.Reverse(1, def.Members.Count - 1);
+        var again = Encounters.LaunchForTest(def, new GlobalPosition(-8000f, 5000f, 9000f), targetHQ, 200f);
+        yield return Dressed(new List<ActiveEncounter> { again });
+        var now = LiveryForge.NumbersOf(again);
+        bool same = LiveryForge.RecipeFor(again).ToSpec().ToJson().ToString() == look, kept = again.Members.Where(m => numbers.ContainsKey(m.Callsign ?? "")).All(m => now[m.Callsign] == numbers[m.Callsign]);
+        log($"three: {(same && kept && again.Emblem == crest ? "ok" : "WRONG")}: {again.SquadronName} back on {again.Members[0].Aircraft?.definition.unitName}: same look {same}, same crest {again.Emblem == crest}, pilots keep their numbers {kept}: {string.Join(", ", numbers.Select(x => x.Key + "=" + x.Value))} then {string.Join(", ", now.Select(x => x.Key + "=" + x.Value))}");
+        if (!same) log("three: was " + look.Replace("\r\n", "") + " now " + LiveryForge.RecipeFor(again).ToSpec().ToJson().ToString().Replace("\r\n", ""));
+        if (again.Emblem != crest) log($"three: crest was {back.Shape} {back.Colour} {back.Side}, now {again.Shape} {again.Colour} {again.Side}");
+        r = Mathf.Clamp(again.Members[0].Aircraft.maxRadius, 5f, 40f);
+        orbit.Target = again.Members[0].Aircraft; orbit.Offset = new Vector3(-0.85f, 0.42f, 0.4f).normalized * r * 2.6f; yield return Photo(orbit, tex, $"{outDir}/three-returned.jpg");
+        // The leader falls: nobody is repainted.
+        string Coat(AceMember m) => Worn(m.Aircraft) + Marks(m.Aircraft).Count;
+        var others = again.Members.Skip(1).Select(Coat).ToList();
+        foreach (var p in again.Members[0].Aircraft.partLookup.ToList()) if (p != null) p.ApplyDamage(5000f, 0f, 0f, 0f);
+        yield return new WaitForSeconds(4f);
+        log($"three: {(again.Members.Skip(1).Select(Coat).SequenceEqual(others) ? "ok" : "WRONG")}: the leader shot down: the others' paint and marks are as they were");
+        Encounters.DespawnActiveForTest();
+        Rivals.Forget(back.SquadronName);
+    }
+
     private static bool Wanted(ActiveEncounter enc, AceMember m) => LiveryForge.Wanted(enc, m, m.Aircraft.definition);
 
     /// <summary>Whose word counts: liveries the author chose, Workshop ones that are missing, the old and the new way to ask.</summary>
@@ -175,7 +238,7 @@ internal static class LiveryProbe
         // The same whatever the order they come in, the game's random numbers, or who paints.
         var a = LiveryRecipe.For("Rule", Color.red, null, null); UnityEngine.Random.InitState(5);
         var b = LiveryRecipe.For("Rule", Color.red, null, null);
-        var n1 = a.NumberAll(new[] { "Fox", "Bear", "Elk" }, null); var n2 = b.NumberAll(new[] { "Elk", "Fox" }, null);
+        var n1 = a.NumberAll(new[] { "Fox", "Bear", "Elk" }, null); var n2 = b.NumberAll(new[] { "Elk", "Fox" }, null, n1); // as a rival remembers them, and as the host sends them
         log($"rule: {(a.Print == b.Print && n1["Fox"] == n2["Fox"] && n1["Elk"] == n2["Elk"] ? "ok" : "WRONG")}: same design and numbers again: Fox {n1["Fox"]}/{n2["Fox"]}, Elk {n1["Elk"]}/{n2["Elk"]}; Copper IV is {LiveryRecipe.NumberIn("Copper IV")}, Leviathan One {LiveryRecipe.NumberIn("Leviathan One")}, Saber 12 {LiveryRecipe.NumberIn("Saber 12")}");
         var said = new List<string>();
         LiverySpec.Read(JToken.Parse("{\"style\":\"plaid\",\"palette\":{\"primary\":\"blurple\"},\"emblem\":{\"placement\":\"roof\",\"scale\":9},\"numbers\":{\"format\":\"##\"},\"colour\":1,\"individualVariation\":\"lots\"}"), said);

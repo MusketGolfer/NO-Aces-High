@@ -34,6 +34,11 @@ internal sealed class ActiveEncounter
     /// <summary>Identifies the encounter to clients (NetSync).</summary>
     public int NetId;
     public EmblemShape Shape;
+    /// <summary>On a client: the look the host sent, when it is not the one the name gives (LiveryLooks).</summary>
+    public LiverySpec Look;
+    public bool FromHost;
+    /// <summary>On a client: numbers the host sent, by callsign.</summary>
+    public Dictionary<string, int> Numbers;
     /// <summary>The aces' side (EnemyHQ) as BDF / PALA.</summary>
     public Side Side;
     /// <summary>The side being hunted, and the pilot the aces are after (re-picked if that pilot stops flying).</summary>

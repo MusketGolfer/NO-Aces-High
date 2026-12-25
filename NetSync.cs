@@ -60,6 +60,8 @@ internal static class NetSync
         [JsonProperty("key")] public string Key;
         [JsonProperty("f")] public FormationKind Formation;
         [JsonProperty("tier")] public int Tier;
+        /// <summary>The paint, when it does not follow from the name; older versions leave it out.</summary>
+        [JsonProperty("lk")] public string Look;
         [JsonProperty("m")] public List<MemberInfo> Members;
     }
 
@@ -69,6 +71,7 @@ internal static class NetSync
         [JsonProperty("cs")] public string Callsign;
         [JsonProperty("p")] public string Pilot;
         [JsonProperty("l")] public bool Lead;
+        [JsonProperty("no")] public int? Number;
     }
 #pragma warning restore CS0649
 
@@ -98,30 +101,36 @@ internal static class NetSync
         return $"{speaker}: {text}{HideOpen}{Marker}{data}{HideClose}";
     }
 
-    private static EncounterInfo Describe(ActiveEncounter enc) => new()
+    private static EncounterInfo Describe(ActiveEncounter enc)
     {
-        Id = enc.NetId,
-        Name = enc.SquadronName,
-        Title = enc.Title,
-        Unit = enc.Unit,
-        Designation = enc.Designation,
-        Colour = "#" + ColorUtility.ToHtmlStringRGB(enc.Colour),
-        Side = enc.Side,
-        Scheme = enc.Scheme,
-        Card = enc.Card,
-        Shots = enc.Shots,
-        Shape = enc.Shape,
-        Key = enc.Def is { Handmade: true } ? enc.Def.Key : null,
-        Formation = enc.Formation,
-        Tier = enc.Tier,
-        Members = enc.Members.Select(m => new MemberInfo
+        var numbers = LiveryForge.NumbersOf(enc);
+        return new()
         {
-            Id = m.Aircraft != null ? m.Aircraft.persistentID.Id : 0,
-            Callsign = m.Callsign,
-            Pilot = m.PilotName,
-            Lead = m.Lead,
-        }).ToList(),
-    };
+            Id = enc.NetId,
+            Name = enc.SquadronName,
+            Title = enc.Title,
+            Unit = enc.Unit,
+            Designation = enc.Designation,
+            Colour = "#" + ColorUtility.ToHtmlStringRGB(enc.Colour),
+            Side = enc.Side,
+            Scheme = enc.Scheme,
+            Card = enc.Card,
+            Shots = enc.Shots,
+            Shape = enc.Shape,
+            Key = enc.Def is { Handmade: true } ? enc.Def.Key : null,
+            Formation = enc.Formation,
+            Tier = enc.Tier,
+            Look = LiveryLooks.ToSend(enc),
+            Members = enc.Members.Select(m => new MemberInfo
+            {
+                Id = m.Aircraft != null ? m.Aircraft.persistentID.Id : 0,
+                Callsign = m.Callsign,
+                Pilot = m.PilotName,
+                Lead = m.Lead,
+                Number = numbers.TryGetValue(m.Callsign ?? "", out int no) ? no : null,
+            }).ToList(),
+        };
+    }
 
     // ---- receiving side (host included) -------------------------------------------------------------
 
@@ -246,8 +255,11 @@ internal static class NetSync
             Tier = info.Tier,
             StartTime = Time.time,
             Announced = true,
+            Look = ReadLook(info.Look),
+            FromHost = true,
+            Numbers = (info.Members ?? new List<MemberInfo>()).Where(m => m.Number != null && m.Callsign != null).GroupBy(m => m.Callsign).ToDictionary(g => g.Key, g => g.First().Number.Value),
         };
-        enc.Emblem = def.LoadedEmblem ?? Emblem.Generate(enc.SquadronName, enc.Colour, info.Shape, info.Side);
+        enc.Emblem = def.LoadedEmblem ?? Emblem.Generate(enc.SquadronName, enc.Colour, info.Shape, info.Side, enc.Look ?? def.GeneratedLivery ?? new LiverySpec());
         foreach (var m in info.Members ?? new List<MemberInfo>())
             enc.Members.Add(new AceMember { NetId = m.Id, Callsign = m.Callsign, PilotName = m.Pilot, Lead = m.Lead, Aircraft = Resolve(m.Id) });
         if (enc.Members.Count > 0 && !enc.Members.Any(x => x.Lead)) enc.Members[0].Lead = true;
@@ -266,6 +278,12 @@ internal static class NetSync
             VoiceLines.Prepare(enc);
             IntroDirector.Begin(enc);
         }
+    }
+
+    private static LiverySpec ReadLook(string json)
+    {
+        try { return string.IsNullOrEmpty(json) ? null : LiverySpec.Read(Newtonsoft.Json.Linq.JToken.Parse(json), null); }
+        catch (Exception ex) { Plugin.Log.LogInfo("The host's livery look could not be read: " + ex.Message); return null; }
     }
 
     private static Aircraft Resolve(uint id)

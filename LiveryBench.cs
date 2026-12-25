@@ -20,37 +20,71 @@ internal sealed class LiverySubject
     public List<LiveryPilot> Pilots = new();
     public string[] Roster;
 
-    private static Emblem Generated(string name, Color c, EmblemShape shape) => Emblem.Generate(name, c, shape);
+    public bool Written, OwnEmblem;
+    public EmblemShape Shape = EmblemShape.Shield;
+    internal static bool NoCrests; // for checks that go through hundreds of squadrons
+    private string[] _crew;
+    private int _lead;
+    private Dictionary<string, int> _known;
 
     internal static LiverySubject Of(SquadronDef def)
     {
-        var s = new LiverySubject { Name = def.Squadron ?? def.Key, Tier = Mathf.Clamp(def.Tier ?? 2, 1, 4), LegacyStyle = def.LiveryStyle, Spec = def.GeneratedLivery };
+        var s = new LiverySubject { Name = def.Squadron ?? def.Key, Tier = Mathf.Clamp(def.Tier ?? 2, 1, 4), LegacyStyle = def.LiveryStyle, Written = LiveryForge.Written(def), Picture = def.LoadedEmblem != null ? def.EmblemFile : null, Emblem = def.LoadedEmblem, OwnEmblem = def.LoadedEmblem != null };
         s.Colour = !string.IsNullOrWhiteSpace(def.Color) && !Variants.IsRandom(def.Color) && ColorUtility.TryParseHtmlString(def.Color, out var c) ? c : Hue(Emblem.Seed(s.Name));
-        s.Emblem = def.LoadedEmblem ?? Generated(s.Name, s.Colour, Variants.TryParse(def.EmblemShape, out EmblemShape sh) && sh != EmblemShape.Match ? sh : EmblemShape.Shield);
+        if (Variants.TryParse(def.EmblemShape, out EmblemShape sh) && sh != EmblemShape.Match) s.Shape = sh;
         var written = def.Members?.Where(m => !string.IsNullOrWhiteSpace(m?.Callsign)).ToList();
         s.Roster = written is { Count: > 0 } ? written.Select(m => m.Callsign).ToArray() : null;
+        s._known = written?.Where(m => m.Number != null).GroupBy(m => m.Callsign).ToDictionary(g => g.Key, g => g.First().Number.Value);
         s.Crew(s.Roster ?? Enumerable.Range(1, 4).Select(i => "Ace " + i).ToArray(), written?.FindIndex(m => m.Lead == true) ?? 0);
+        s.Wear(LiveryLooks.Saved(s.Name) ?? def.GeneratedLivery);
         return s;
     }
 
-    private static readonly string[] Callsigns = { "Viper", "Saker", "Harrow", "Lantern", "Moth", "Quill", "Tundra", "Brass" };
+    /// <summary>A squadron the player has met, as it would come back.</summary>
+    internal static LiverySubject Of(Rivals.Rival rival)
+    {
+        var s = new LiverySubject { Name = rival.Name, Colour = ColorUtility.TryParseHtmlString(rival.Colour ?? "", out var c) ? c : Hue(Emblem.Seed(rival.Name)) };
+        if (Enum.TryParse(rival.Shape, true, out EmblemShape sh) && sh != EmblemShape.Match) s.Shape = sh;
+        var crew = rival.Survivors?.Where(p => p.Callsign != null).ToList() ?? new();
+        s._known = Rivals.NumbersOf(rival.Name);
+        s.Crew(crew.Count > 0 ? crew.Select(p => p.Callsign).ToArray() : new[] { "Ace 1", "Ace 2" }, crew.FindIndex(p => p.Lead));
+        s.Wear(LiveryLooks.Saved(s.Name) ?? Rivals.LookOf(s.Name));
+        return s;
+    }
+
+    private static readonly string[] Callsigns = { "Viper", "Saker", "Harrow", "Lantern", "Moth", "Quill", "Tundra", "Brass", "Osprey", "Cinder" };
 
     internal static LiverySubject Of(int seed)
     {
         var rnd = new LiveryRandom(seed, "bench");
         var s = new LiverySubject { Name = "Seed " + seed, Colour = Hue(seed), Tier = 1 + rnd.Next(3) };
-        s.Emblem = Generated(s.Name, s.Colour, (EmblemShape)(1 + rnd.Next(Enum.GetValues(typeof(EmblemShape)).Length - 1)));
-        s.Crew(Callsigns.Skip(rnd.Next(5)).Take(3).ToArray(), 0);
+        var old = (EmblemShape)(1 + rnd.Next(Enum.GetValues(typeof(EmblemShape)).Length - 2));
+        s.Shape = Emblem.Seed("crest?" + s.Name) % 100 < 65 ? EmblemShape.Composed : old;
+        s.Crew(Callsigns.Skip(rnd.Next(5)).Take(6).ToArray(), 0);
+        s.Wear(LiveryLooks.Saved(s.Name) ?? new LiverySpec { Seed = seed });
         return s;
     }
 
     private static Color Hue(int seed) { var r = new LiveryRandom(seed, "hue"); return Color.HSVToRGB(r.Next(), 0.5f + 0.35f * r.Next(), 0.7f + 0.3f * r.Next()); }
 
-    private void Crew(string[] names, int lead)
+    private void Crew(string[] names, int lead) { _crew = names.Distinct().ToArray(); _lead = Mathf.Max(lead, 0); }
+
+    /// <summary>Gives the squadron a look: its crest and numbers follow.</summary>
+    internal void Wear(LiverySpec spec)
     {
-        lead = Mathf.Max(lead, 0);
-        var numbers = LiveryRecipe.For(Name, Colour, LegacyStyle, Spec).NumberAll(names, Roster);
-        Pilots = names.Distinct().Select((n, i) => new LiveryPilot { Callsign = n, Number = numbers[n], Lead = i == lead }).ToList();
+        Spec = spec;
+        if (!OwnEmblem && !NoCrests) Emblem = Emblem.Generate(Name, Colour, Shape, Side.Unknown, spec ?? new LiverySpec());
+        var numbers = Recipe().NumberAll(_crew, Roster, spec?.NumberStart != null ? null : _known);
+        Pilots = _crew.Select((n, i) => new LiveryPilot { Callsign = n, Number = numbers[n], Lead = i == _lead }).ToList();
+    }
+
+    internal string Picture;               // the emblem's file, if it has one
+    internal bool Composed => !OwnEmblem && (Shape == EmblemShape.Composed || Spec?.Crest != null);
+
+    internal LiveryRecipe Recipe()
+    {
+        var r = LiveryRecipe.For(Name, Colour, LegacyStyle, Spec, written: Written).Wearing(Picture);
+        return Composed ? r.WithCrest(Spec) : r;
     }
 }
 
@@ -173,9 +207,13 @@ internal sealed class LiveryBench : IDisposable
         var s = Airframe.Surface;
         lines.Add($"{Def.unitName}: {s.Skin.Count} triangles of skin; " + string.Join(", ", s.Regions.GroupBy(r => r).OrderBy(g => g.Key).Select(g => $"{g.Key} {g.Count()}")) + (s.FixedPaint ? ". Its paint cannot be changed: marks only." : "."));
         if (Design == null) return lines;
-        lines.Add($"Style {Design.Recipe.Style.Name}; crest {Design.Recipe.Treatment}, {Design.Recipe.Orientation}; numbers {(Design.Recipe.Numbers ? "on" : "off")}.");
+        float barred = s.Barred(out string why);
+        if (barred > 0.005f) lines.Add($"{barred:P0} of the skin takes no marks: {why}.{(barred > 0.4f ? " That is a lot: look at Surfaces, and tell the mod's author if it is wrong." : "")}");
+        lines.AddRange(s.Notes);
+        lines.Add($"Style {Design.Recipe.Style.Name}; crest {(Design.Recipe.Crest != null ? Design.Recipe.Crest + ", " + Design.Recipe.CrestColours : "as drawn")}, {Design.Recipe.Treatment}, {(Design.Recipe.Turned(true) ? "turned round on the left" : Design.Recipe.Turned(false) ? "turned round on the right" : "the same on both sides")}; numbers {(Design.Recipe.Numbers ? "on" : "off")}; leader's mark: {Design.LeaderMark}.");
         foreach (var v in Design.Report) lines.Add($"{v.Id}: {(v.Placed ? "placed, " : "left out: ")}{v.Why}");
         lines.AddRange(Design.Warnings.Select(w => "Profile: " + w));
+        lines.AddRange(Design.Notes);
         return lines;
     }
 
@@ -250,6 +288,8 @@ internal static class LiveryLab
     {
         log("aircraft: " + string.Join("; ", Encyclopedia.i.aircraft.Where(d => d != null && d.unitPrefab != null).Select(d => $"{d.unitName} ({AirframeChecklist.Key(d)})")));
         var squads = (Arg("-noahSquads") ?? "seed:1,seed:2").Split(',').Select(x => x.Trim()).ToList();
+        if (Arg("-noahCrests") != null) Crests(log, outDir);
+        if (Arg("-noahIdentity") != null) { LiverySubject.NoCrests = true; Identity(log); LiverySubject.NoCrests = false; }
         using var bench = new LiveryBench();
         foreach (var name in only.Split(','))
         {
@@ -270,7 +310,7 @@ internal static class LiveryLab
             {
                 var subject = who.StartsWith("seed:") ? LiverySubject.Of(int.Parse(who.Substring(5))) : Squadrons.Handmade.Where(d => (d.Squadron ?? "").IndexOf(who, StringComparison.OrdinalIgnoreCase) >= 0).Select(LiverySubject.Of).FirstOrDefault();
                 if (subject == null) { log("lab: no squadron " + who); continue; }
-                yield return bench.Build(subject, LiveryRecipe.For(subject.Name, subject.Colour, subject.LegacyStyle, subject.Spec));
+                yield return bench.Build(subject, subject.Recipe());
                 foreach (var line in bench.Report()) log("lab:   " + line);
                 if (bench.Design == null) continue;
                 log($"lab: {def.unitName} as {subject.Name}: {bench.BuildMs} ms (paint {bench.Design.PaintMs}, marks {bench.Design.PlaceMs}), upload {bench.UploadMs} ms; {bench.Design.For(bench.Atlas, subject.Pilots[0]).Count} patches, {bench.Design.For(bench.Atlas, subject.Pilots[0]).Sum(p => p.Triangles.Count / 3)} triangles; pilots " +
@@ -280,7 +320,7 @@ internal static class LiveryLab
                 if (Arg("-noahWing") != null)
                 {
                     var wing = new LiveryStudio.Sheet(640, 400, 3);
-                    foreach (var p in subject.Pilots.Take(9)) { bench.Show(LiveryBench.Look.Painted, p); yield return null; wing.Add(bench.Studio, new Vector3(-0.9f, 0.35f, 0.5f), b.center, Mathf.Max(b.size.z, b.size.x) * 0.55f); }
+                    foreach (var p in subject.Pilots.Take(9)) { bench.Show(LiveryBench.Look.Painted, p); yield return null; wing.Add(bench.Studio, Quarter, b.center, LiveryStudio.Fit(b, Quarter, Vector3.up, 1.6f)); }
                     wing.Save(Path.Combine(outDir, $"wing-{key}-{Safe(subject.Name)}.jpg"));
                     continue;
                 }
@@ -345,6 +385,8 @@ internal static class LiveryLab
         return def;
     }
 
+    private static readonly Vector3 Quarter = new(-0.85f, 0.42f, 0.4f);
+
     internal static void Views(LiveryStudio.Sheet sheet, LiveryStudio studio, Bounds b)
     {
         float len = b.size.z, across = Mathf.Max(len, b.size.x);
@@ -360,7 +402,7 @@ internal static class LiveryLab
     {
         string key = AirframeChecklist.Key(bench.Def), file = LiveryProfiles.UserFile(key), note = file + ".before.txt";
         var who = LiverySubject.Of(Squadrons.Handmade.First(d => d.Squadron == "Cathedral"));
-        var recipe = LiveryRecipe.For(who.Name, who.Colour, who.LegacyStyle, who.Spec);
+        var recipe = who.Recipe();
         void Say(bool ok, string what) => log($"profile test: {(ok ? "ok    " : "WRONG ")}{what}");
         IEnumerator Again() { LiveryProfiles.Reload(); yield return bench.Build(who, recipe); }
         LiverySpot At(string id) => bench.Design.AllSpots().FirstOrDefault(s => s.spot.Id == id).spot;
@@ -438,6 +480,97 @@ internal static class LiveryLab
         LiveryProfiles.Reload();
     }
 
+    /// <summary>-noahCrests: every figure on every field at 64 and 32 pixels, and how often crests of a batch look alike.</summary>
+    private static void Crests(Action<string> log, string outDir)
+    {
+        foreach (int size in new[] { 64, 32 })
+        {
+            var sheet = new LiveryStudio.Sheet(size, size, 20);
+            for (int f = 0; f < CrestDesign.Figures.Length; f++)
+                for (int k = 0; k < 20; k++)
+                {
+                    var d = CrestDesign.Parse($"{CrestDesign.Figures[f]}, {CrestDesign.Fields[k % 5]}, {CrestDesign.Frames[(k / 5 + f) % 3]}, {CrestDesign.Devices[(k + f) % 6]}", out _);
+                    var px = d.Paint(Color.HSVToRGB((f * 5 + k) * 0.13f % 1f, 0.7f, 0.85f), CrestDesign.Schemes[k / 5], size);
+                    var paint = k % 2 == 0 ? new Color(0.55f, 0.58f, 0.6f) : new Color(0.2f, 0.22f, 0.25f);
+                    sheet.Add(px.Select(c => (Color32)Color.Lerp(paint, new Color32(c.r, c.g, c.b, 255), c.a / 255f)).ToArray());
+                }
+            sheet.Save(Path.Combine(outDir, $"crests-{size}.png"));
+        }
+        foreach (var figure0 in CrestDesign.Figures)
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            new CrestDesign { Figure = figure0, Frame = "line", Device = "star" }.Paint(Color.red, "lightOnColour", 1024);
+            log($"crests: {figure0} at 1024 pixels in {sw.ElapsedMilliseconds} ms");
+        }
+        int alike = 0, sameStyle = 0, figure = 0;
+        for (int batch = 0; batch < 200; batch++)
+        {
+            var got = Enumerable.Range(0, 12).Select(i => batch * 12 + i + 1).Select(i => (CrestDesign.Of(Emblem.Seed("Seed " + i)), LiveryStyle.Pick(i, i, i, Color.red).Name)).ToList();
+            alike += 12 - got.Select(x => x.Item1.Silhouette).Distinct().Count(); figure += 12 - got.Select(x => x.Item1.Figure).Distinct().Count(); sameStyle += 12 - got.Select(x => x.Name).Distinct().Count();
+        }
+        log($"crests: in batches of 12 squadrons, repeats on average: figure, field and frame {alike / 200f:0.0}; figure {figure / 200f:0.0}; paint style {sameStyle / 200f:0.0}");
+    }
+
+    /// <summary>-noahIdentity: a look survives being written down, one part can be rolled without the rest, pilots keep their numbers.</summary>
+    private static void Identity(Action<string> log)
+    {
+        void Say(bool ok, string what) => log($"identity: {(ok ? "ok    " : "WRONG ")}{what}");
+        LiverySpec Trip(LiverySpec x) => LiverySpec.Read(Newtonsoft.Json.Linq.JToken.Parse(x.ToJson().ToString()), new List<string>());
+        {
+            // Which way an emblem lies on each side: a picture by its file's word, a crest of the mod's own always to the nose.
+            var said = new List<string>();
+            var two = LiverySpec.Read(Newtonsoft.Json.Linq.JToken.Parse("{ \"emblem\": { \"orientation\": \"forward\", \"facing\": { \"a.png\": \"left\", \"b.png\": \"right\", \"other\": \"left\" } } }"), said);
+            string Lie(LiveryRecipe r) => (r.Turned(true) ? "L" : "-") + (r.Turned(false) ? "R" : "-");
+            LiveryRecipe With(LiverySpec x, string picture) => LiveryRecipe.For("Turn", Color.red, null, x).Wearing(picture);
+            string got = $"{Lie(With(two, "a.png"))} {Lie(With(two, "B.png"))} {Lie(With(two, "c.png"))} {Lie(With(Trip(With(two, "a.png").ToSpec()), "b.png"))} {Lie(With(new LiverySpec(), "a.png"))} {Lie(With(new LiverySpec(), null).WithCrest(null))} {Lie(With(new LiverySpec { Orientation = "mirrored" }, "a.png"))}";
+            Say(got == "-R L- -R L- -- L- -R" && said.Count == 0, $"emblems toward the nose, by picture, written down and read back: {got}{string.Concat(said)}");
+        }
+        int bad = 0; string firstBad = "";
+        for (int k = 1; k <= 400; k++)
+        {
+            int seed = k % 2 == 0 ? k : Emblem.Seed("many " + k); // small ones, and as long as those made from names
+            var who = LiverySubject.Of(seed);
+            var a = who.Recipe();
+            var said = new List<string>();
+            var json = a.ToSpec().ToJson();
+            var spec = LiverySpec.Read(k % 4 < 2 ? json : Newtonsoft.Json.Linq.JToken.Parse(json.ToString()), said); // rivals are read from memory, files from text
+            var b = LiveryRecipe.For(who.Name, who.Colour, null, spec);
+            if (who.Composed) b.WithCrest(spec);
+            if (a.ToSpec().ToJson().ToString() != b.ToSpec().ToJson().ToString() || said.Count > 0) { bad++; if (firstBad == "") firstBad = $" seed {seed}: {string.Join(" ", said)} {a.ToSpec().ToJson()} became {b.ToSpec().ToJson()}"; }
+        }
+        Say(bad == 0, $"400 looks written down and read again: {bad} differ{firstBad}");
+        var keys = new Dictionary<string, string[]> { ["palette"] = new[] { "palette", "seeds" }, ["pattern"] = new[] { "style", "seeds" }, ["trim"] = new[] { "trim", "leaderMarkings" }, ["crest"] = new[] { "emblem" }, ["crestColours"] = new[] { "emblem" }, ["numbers"] = new[] { "numbers", "serials", "personalMarks", "seeds" } };
+        foreach (var part in LiveryOptions.Parts)
+        {
+            int leaked = 0, changed = 0; string what = "";
+            for (int seed = 1; seed <= 60; seed++)
+            {
+                var who = LiverySubject.Of(seed);
+                if (!who.Composed && part.StartsWith("crest")) continue;
+                var from = who.Recipe().ToSpec();
+                var spec = Trip(from);
+                spec.Reroll(part, seed * 77 + 5);
+                who.Wear(spec);
+                Newtonsoft.Json.Linq.JObject x = from.ToJson(), y = who.Recipe().ToSpec().ToJson();
+                var moved = x.Properties().Select(p => p.Name).Union(y.Properties().Select(p => p.Name)).Where(k => !Newtonsoft.Json.Linq.JToken.DeepEquals(x[k], y[k])).ToList();
+                if (moved.Count > 0) changed++;
+                var stray = moved.Except(keys[part]).ToList();
+                if (stray.Count > 0) { leaked++; what = $" (seed {seed}: {string.Join(", ", stray)})"; }
+            }
+            Say(leaked == 0 && changed > 0, $"rolling the {part} again: changed {changed} of 60, touched something else in {leaked}{what}");
+        }
+        var made = LiverySubject.Of(7).Recipe();
+        var all = made.NumberAll(new[] { "Fox", "Bear", "Elk" }, null);
+        var kept = made.NumberAll(new[] { "Yak", "Elk", "Fox" }, null, new Dictionary<string, int> { ["Elk"] = all["Elk"], ["Fox"] = all["Fox"] });
+        Say(kept["Elk"] == all["Elk"] && kept["Fox"] == all["Fox"] && kept.Values.Distinct().Count() == 3, $"a pilot replaced, the order changed: Fox {all["Fox"]} and {kept["Fox"]}, Elk {all["Elk"]} and {kept["Elk"]}, the new one {kept["Yak"]}");
+        const string test = "NOAH test squadron";
+        string was = made.ToSpec().ToJson().ToString();
+        LiveryLooks.Save(test, made.ToSpec()); LiveryLooks.Reload();
+        Say(LiveryLooks.Saved(test)?.ToJson().ToString() == was, "a look saved, all files read again: the same");
+        LiveryLooks.Forget(test); LiveryLooks.Reload();
+        Say(LiveryLooks.Saved(test) == null, "and forgotten");
+    }
+
     private static IEnumerator Contact(LiveryBench bench, Action<string> log, string outDir, string key, int from, int to)
     {
         var sheet = new LiveryStudio.Sheet(640, 400, 3);
@@ -446,18 +579,19 @@ internal static class LiveryLab
         for (int seed = from; seed <= to; seed++)
         {
             var who = LiverySubject.Of(seed);
-            var recipe = LiveryRecipe.For(who.Name, who.Colour, null, null, seed);
+            if (Arg("-noahStyles") != null && seed <= LiveryOptions.Styles.Length) who.Wear(new LiverySpec { Seed = seed, Style = LiveryOptions.Styles[seed - 1].Name }); // one of each
+            var recipe = who.Recipe();
             yield return bench.Build(who, recipe);
             if (bench.Design == null) { log("lab: " + bench.Trouble); continue; }
             styles[recipe.Style.Name] = styles.TryGetValue(recipe.Style.Name, out int c) ? c + 1 : 1;
-            log($"lab: seed {seed}: {recipe.Style.Name}, {bench.BuildMs} ms");
-            bench.Show(LiveryBench.Look.Painted, who.Pilots[0]);
+            log($"lab: seed {seed}: {recipe.Style.Name}, leader {bench.Design.LeaderMark}, crest {(object)recipe.Crest ?? who.Shape}, trim {string.Join("+", recipe.Style.Trim)}, {string.Join(" ", who.Pilots.Select(p => recipe.Write(p.Number)))}, {bench.BuildMs} ms {string.Join(" ", bench.Design.Notes)}");
+            bench.Show(LiveryBench.Look.Painted, who.Pilots[Arg("-noahStyles") != null ? 1 : 0]);
             yield return null;
-            sheet.Add(bench.Studio, new Vector3(-0.8f, 0.45f, 0.55f), b.center, Mathf.Max(b.size.z, b.size.x) * 0.55f);
+            sheet.Add(bench.Studio, Quarter, b.center, LiveryStudio.Fit(b, Quarter, Vector3.up, 1.6f));
         }
         log("lab: styles: " + string.Join(", ", styles.OrderByDescending(x => x.Value).Select(x => $"{x.Key} {x.Value}")));
         var share = new Dictionary<string, int>();
-        for (int seed = 1; seed <= 4000; seed++) { string st = LiveryStyle.Pick(seed, Color.red).Name; share[st] = share.TryGetValue(st, out int c) ? c + 1 : 1; }
+        for (int seed = 1; seed <= 4000; seed++) { string st = LiveryStyle.Pick(seed, seed, seed, Color.red).Name; share[st] = share.TryGetValue(st, out int c) ? c + 1 : 1; }
         log("lab: of 4000 seeds: " + string.Join(", ", share.OrderByDescending(x => x.Value).Select(x => $"{x.Key} {x.Value / 40f:0.0} %")));
         sheet.Save(Path.Combine(outDir, $"contact-{key}-{from}.jpg"));
     }

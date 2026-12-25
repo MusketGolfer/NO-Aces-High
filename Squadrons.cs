@@ -110,6 +110,8 @@ internal sealed class MemberDef
     [JsonProperty("callsign")] public string Callsign;
     [JsonProperty("name")] public string Name;
     [JsonProperty("lead")] public bool Lead;
+    /// <summary>The number on this pilot's aircraft (generated liveries); unset: from the callsign, or the place in the roster.</summary>
+    [JsonProperty("number")] public int? Number;
     [JsonProperty("skill")] public float? Skill;
     /// <summary>fighter, escort, cas, sead, strike (or bomber); unset: from the jet, the loadouts and the mission.</summary>
     [JsonProperty("role")] public string Role;

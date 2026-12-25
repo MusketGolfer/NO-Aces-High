@@ -143,6 +143,21 @@ internal sealed class LiveryStudio : IDisposable
 
     internal void Own(UnityEngine.Object o) => _owned.Add(o);
 
+    /// <summary>The size Shoot needs for all of a box to be in the picture, whatever its shape and wherever it is seen from.</summary>
+    internal static float Fit(Bounds b, Vector3 from, Vector3 up, float aspect)
+    {
+        from = from.normalized;
+        var turn = Quaternion.LookRotation(-from, Mathf.Abs(Vector3.Dot(from, up)) > 0.98f ? Vector3.forward : up);
+        float tan = Mathf.Tan(12f * Mathf.Deg2Rad), away = 0f;
+        for (int i = 0; i < 8; i++)
+        {
+            Vector3 c = Vector3.Scale(b.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1));
+            float near = Vector3.Dot(c, from), x = Mathf.Abs(Vector3.Dot(c, turn * Vector3.right)) / aspect, y = Mathf.Abs(Vector3.Dot(c, turn * Vector3.up));
+            away = Mathf.Max(away, near + Mathf.Max(x, y) / tan);
+        }
+        return 2f * tan * away * 1.02f;
+    }
+
     /// <summary>One picture. from is the way to the camera in the aircraft's frame, look the point looked at, size the metres across the picture's height.</summary>
     internal void Shoot(RenderTexture into, Vector3 from, Vector3 look, float size, Vector3 up)
     {
@@ -208,6 +223,8 @@ internal sealed class LiveryStudio : IDisposable
             UnityEngine.Object.Destroy(tex);
         }
 
+        internal void Add(Color32[] cell) => _cells.Add(cell);
+
         internal void Add(Texture source)
         {
             float k = Mathf.Min(_w / (float)source.width, _h / (float)source.height);
@@ -240,7 +257,7 @@ internal sealed class LiveryStudio : IDisposable
             }
             tex.SetPixels32(all);
             Directory.CreateDirectory(Path.GetDirectoryName(path));
-            File.WriteAllBytes(path, tex.EncodeToJPG(90));
+            File.WriteAllBytes(path, path.EndsWith(".png") ? tex.EncodeToPNG() : tex.EncodeToJPG(90));
             UnityEngine.Object.Destroy(tex);
         }
     }

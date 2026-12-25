@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
@@ -58,6 +59,7 @@ public class Plugin : BaseUnityPlugin
     internal static ConfigEntry<bool> IntroPrewarm, IntroFadeCuts, IntroHoldFire;
     internal static ConfigEntry<bool> HealthBars;
     internal static ConfigEntry<bool> GeneratedLiveries;
+    internal static ConfigEntry<string> LiveryMix;
     internal static ConfigEntry<float> HealthBarsY, HealthBarsX, HealthBarsWidth, HealthBarsScale, HealthBarsRotation;
     internal static ConfigEntry<string> PostStallAirframes;
 
@@ -360,6 +362,9 @@ public class Plugin : BaseUnityPlugin
         GeneratedLiveries = Config.Bind(exp, "GeneratedLiveries", false, Order(5,
             "Squadrons without a livery of their own are painted in game: a scheme in their colour, their emblem on the fins, numbers on the noses and gold fin tips for the leader. Works on aircraft from other mods too. " +
             "Squadrons with a livery keep it, and nobody else's aircraft is touched. See what they look like, and move marks, on the Liveries page of the Aces menu. For squadron makers: \"liveryStyle\" and \"generatedLivery\" in squadron.json."));
+        LiveryMix = Config.Bind(exp, "LiveryMix", "", Order(4,
+            "How often each family of generated liveries turns up, for squadrons that do not name a style. Empty: " + string.Join(", ", LiveryOptions.Families.Select(f => f.Name + " " + f.Share)) + ". " +
+            "Name only what you want changed, for example \"camouflage 40, exceptional 0\". Squadrons you have met keep what they wore."));
         FormationSpacing = Config.Bind(variants, "FormationSpacing", 70f, new ConfigDescription(
             "Distance between slots on the way in (metres). Within 2.5 km of its slot a wingman flies the slot (and the rejoin) itself, matching the lead's attitude, instead of the stock autopilot.", new AcceptableValueRange<float>(40f, 200f), Attr(15)));
         FormationBreakKm = Config.Bind(variants, "FormationBreakKm", 25f, new ConfigDescription(

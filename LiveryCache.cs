@@ -18,7 +18,7 @@ internal sealed class LiveryAirframe
     public byte[] Detail;    // DetailSize squared; 128 is no change (see LiveryPaint.Detail); null: no paintable skin
     public int DetailSize;
 
-    private const int Version = 24;
+    private const int Version = 26;
 
     internal static string Folder => Path.Combine(BepInEx.Paths.CachePath, "NOAcesHigh", "liveries");
 
@@ -40,8 +40,10 @@ internal sealed class LiveryAirframe
             w.Write(s.FixedPaint);
             w.Write(s.Parts.Length);
             foreach (var p in s.Parts) w.Write(p ?? "");
+            w.Write(s.Notes.Length);
+            foreach (var p in s.Notes) w.Write(p);
             w.Write(s.Renderers.Length);
-            foreach (var r in s.Renderers) { w.Write(r.Name ?? ""); w.Write(r.Part ?? ""); w.Write(r.MeshName ?? ""); w.Write(r.Vertices); w.Write(r.Protected); W(w, r.ToAircraft); W(w, r.InPart); }
+            foreach (var r in s.Renderers) { w.Write(r.Name ?? ""); w.Write(r.Part ?? ""); w.Write(r.MeshName ?? ""); w.Write(r.Vertices); w.Write(r.Protected); w.Write(r.Rule ?? ""); W(w, r.ToAircraft); W(w, r.InPart); }
             w.Write(s.Skin.Count);
             for (int i = 0; i < s.Skin.Count; i++)
             {
@@ -76,9 +78,11 @@ internal sealed class LiveryAirframe
         var s = new LiverySurface { Fingerprint = r.ReadString(), FixedPaint = r.ReadBoolean() };
         s.Parts = new string[r.ReadInt32()];
         for (int i = 0; i < s.Parts.Length; i++) s.Parts[i] = r.ReadString();
+        s.Notes = new string[r.ReadInt32()];
+        for (int i = 0; i < s.Notes.Length; i++) s.Notes[i] = r.ReadString();
         s.Renderers = new LiverySurface.Rend[r.ReadInt32()];
         for (int i = 0; i < s.Renderers.Length; i++)
-            s.Renderers[i] = new LiverySurface.Rend { Name = r.ReadString(), Part = r.ReadString(), MeshName = r.ReadString(), Vertices = r.ReadInt32(), Protected = r.ReadBoolean(), ToAircraft = M(r), InPart = M(r) };
+            s.Renderers[i] = new LiverySurface.Rend { Name = r.ReadString(), Part = r.ReadString(), MeshName = r.ReadString(), Vertices = r.ReadInt32(), Protected = r.ReadBoolean(), Rule = r.ReadString(), ToAircraft = M(r), InPart = M(r) };
         int n = r.ReadInt32();
         s.Skin = new List<LiveryMap.Tri>(n);
         s.Regions = new LiverySurface.Region[n];

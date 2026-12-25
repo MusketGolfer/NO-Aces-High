@@ -23,7 +23,7 @@ internal static class SquadronCheck
         "designation", "emblemShape", "formation", "tier", "aircraft", "livery", "loadout", "members", "lines", "music", "voice", "mission", "liveryStyle", "generatedLivery", "wingmen", "altitude", "coordinated",
         "personality", "radio", "conversations",
     };
-    private static readonly string[] MemberKeys = { "callsign", "name", "lead", "skill", "aircraft", "loadout", "livery", "role", "vital", "post", "packages", "drones", "personality", "lines", "voice" };
+    private static readonly string[] MemberKeys = { "callsign", "name", "lead", "number", "skill", "aircraft", "loadout", "livery", "role", "vital", "post", "packages", "drones", "personality", "lines", "voice" };
 
     internal static List<string> Validate(SquadronDef def, JObject raw)
     {

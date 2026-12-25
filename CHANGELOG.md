@@ -3,13 +3,19 @@
 ## Unreleased: Colors of War
 
 - **Generated liveries, done over.** A squadron without a livery of its own now gets a proper one: a scheme in its colour,
-  its emblem on the fins, a number for every pilot and gold fin tips for the leader. The emblem is sharp, the right way up and in its
+  its emblem, a number for every pilot and something that sets the leader apart. The emblem is sharp, the right way up and in its
   own proportions, on both sides. It used to be stamped where the aircraft's texture happened to have room.
 - **On any aircraft, those from other mods included.** The mod studies the shape of the aircraft and finds the places itself.
   Where there is no good place, it leaves the mark out.
-- **Twelve schemes instead of nine**, with more plain service paint among them, and better contrast for the numbers.
-- **A Liveries page in the Aces menu:** any squadron on any aircraft, why each mark is where it is, and buttons to move a
-  mark and keep it there.
+- **25 schemes instead of nine**, in eight families: plain service paint, five kinds of camouflage, low visibility, aggressors,
+  squadron colours, patched-up field paint, parade white and a few you will remember. *LiveryMix* sets how often each turns up.
+- **Leaders look different** in more ways than one: a cap, a band, a painted rudder, a spine, wingtips, or the number the other way round.
+- **Crests put together from parts:** 56 figures, from wolves to lighthouses, on five fields, made to be read small. Your own emblems are untouched.
+- **Emblems can face the nose.** Say which way your picture looks and it is turned round on the other side, so that the wolf always
+  runs forward. The Grey Wolves do, and so does every crest the mod makes.
+- **Rivals keep their paint.** A squadron that comes back has the same colours, crest and numbers, whatever it flies.
+- **A Liveries page in the Aces menu:** any squadron on any aircraft, alone or as a whole flight. Lock what you like and roll the
+  rest again, save a look for a squadron, see why each mark is where it is, move it and keep it there. With undo.
 - **For squadron makers:** a `generatedLivery` block for colours, emblem, numbers, callsigns and more. Files you already have work
   unchanged, and a `livery` you chose is never painted over. See the squadron guide.
 - **For aircraft makers:** a mod can bring the best places for marks on its aircraft in a folder called `AcesLiveryProfiles`.

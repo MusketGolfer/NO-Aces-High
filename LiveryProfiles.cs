@@ -145,6 +145,9 @@ internal static class LiveryProfiles
 
     internal static string UserFile(string aircraft) => Path.Combine(UserFolder, string.Concat(aircraft.Split(Path.GetInvalidFileNameChars())) + ".json");
 
+    /// <summary>The file the player's corrections for an aircraft are in, or would be written to.</summary>
+    internal static string FileFor(string aircraft) => All().FirstOrDefault(x => x.Kind == "your own" && string.Equals(x.Profile.Aircraft, aircraft, StringComparison.OrdinalIgnoreCase))?.File ?? UserFile(aircraft);
+
     /// <summary>Writes one spot to the player's own profile and leaves everything else in the file alone. frame null: switch the spot off.</summary>
     internal static string SaveSpot(AircraftDefinition def, LiverySurface s, string id, LiveryFrame? frame, int rend)
     {

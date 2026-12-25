@@ -93,7 +93,21 @@ internal static class AcesMenu
             if (only >= 0 && Environment.GetCommandLineArgs()[only + 1] != t.ToString()) continue;
             Open(t);
             if (t == Tab.Radio) { RadioDebug.Demo("Grey Wolves"); yield return new WaitForSecondsRealtime(10f); }
-            if (t == Tab.Liveries) { LiveryPage.Demo("Revoker", "Grey Wolves"); yield return new WaitForSecondsRealtime(20f); }
+            if (t == Tab.Liveries)
+            {
+                var said = new List<string>();
+                void Note(string x) { said.Add(x); System.IO.File.WriteAllLines(System.IO.Path.Combine(dir, "liveries.txt"), said); }
+                System.Collections.IEnumerator Settle() { yield return null; for (float w = 0f; w < 40f && !LiveryPage.Ready; w += Time.unscaledDeltaTime) yield return null; yield return new WaitForSecondsRealtime(0.5f); }
+                LiveryPage.Demo("Revoker", "Grey Wolves"); yield return Settle(); yield return Shot(System.IO.Path.Combine(dir, "liveries-one.png"));
+                yield return LiveryPage.Exercise(Note);
+                foreach (var size in new[] { (1280, 720), (1600, 1000) })
+                {
+                    Screen.SetResolution(size.Item1, size.Item2, false); yield return new WaitForSecondsRealtime(1f);
+                    LiveryPage.Demo("Hammerhead", "Cathedral", true); yield return Settle(); yield return Shot(System.IO.Path.Combine(dir, $"liveries-flight-{size.Item1}.png"));
+                }
+                Note("before: " + LiveryPage.Holdings());
+                for (int k = 0; k < 4; k++) { Close(); yield return new WaitForSecondsRealtime(2.5f); Note($"closed {k + 1}: " + LiveryPage.Holdings()); Open(t); yield return Settle(); }
+            }
             yield return new WaitForSecondsRealtime(2f);
             yield return Shot(System.IO.Path.Combine(dir, $"{n++}-{t}.png"));
             yield return new WaitForSecondsRealtime(1f);
@@ -204,7 +218,7 @@ internal static class AcesMenu
                 case Tab.Rivals: DrawRivals(); break;
                 case Tab.Record: DrawRecord(); break;
                 case Tab.Radio: RadioDebug.DrawPage(_heading, _rich, _small); break;
-                case Tab.Liveries: LiveryPage.DrawPage(_heading, _rich, _small); break;
+                case Tab.Liveries: LiveryPage.DrawPage(_heading, _rich, _small, w - 70f); break;
                 case Tab.Settings: DrawSettings(); break;
             }
         }

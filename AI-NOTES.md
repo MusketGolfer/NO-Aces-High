@@ -394,7 +394,7 @@ when and whether; `Chatter.Send` shows it or puts it in a mission message.
 
 ## 21. Generated liveries (`Livery*.cs`, "Colors of War")
 
-Hybrid: the base coat is one 2048 texture in the game's own `_Livery` slot; crest, numbers, callsigns and the gold fin cap are
+Hybrid: the base coat is one 2048 texture in the game's own `_Livery` slot; crest, numbers, callsigns, serials and the leader's mark are
 patches cut from the aircraft's own skin, a few millimetres above it, children of the live renderers. A crest baked into the texture was tried
 side by side (`-noahCompare`): blurred, broken at seams, and wrong wherever left and right share texture (Su-25: all of it).
 
@@ -413,4 +413,20 @@ side by side (`-noahCompare`): blurred, broken at seams, and wrong wherever left
   [-noahFresh 1] [-noahPose 1] [-noahProfiles save|check]`; aircraft "Synthetic" (not first) shares all its texture on purpose.
 - In flight: `-noahLiveryFlight "Cathedral,Leviathan" [-noahTogether] [-noahNoRules]`, `-noahLiveryIntro -noahSquadron Cathedral`.
   Scripts: `_runs/livery/run.sh NAME SECONDS args...`, `menu.sh NAME` (`TAB=Liveries`).
+- **Parts and seeds.** `LiveryRecipe.For` settles six parts (`LiveryOptions.Parts`), each from its own seed; `ToSpec()` writes everything out, and reading
+  that back must give the same (`-noahIdentity 1` checks 400, plus rolling one part at a time). A style's look must never change once released: saved
+  rivals name it. New idea, new name; new random draws go to the "more" stream, at the end.
+- **Whose look:** `LiveryLooks.For(enc)`: host's > saved (`config/NOAcesHigh/LiveryLooks`) > rival's (`Rival.Livery`) > file. A client asks nobody but the host; the host
+  sends a look (`lk`) only if the client could not work it out. Numbers: file > remembered > start > callsign > roster > convention.
+- `Rival.Lead` is set at launch only, so succession never repaints.
+- Leader's marks and odd panels are `LiveryDecals.Section`: skin cut by planes, one flat colour, 6 mm up; lettering and crests lie at 11 mm.
+- Crest place: fins at 0.7 of the usual size or more win outright; else `Seen()` (side .3, quarters .25 each, above .2, with rays) decides. The report keeps the losers.
+- Pairs: the right mark is the left one's mirror image. If that will not do on the right, `Paired` looks for the best place that does on both; only if
+  the mark would shrink below 0.6 of its size do the sides differ, and the report says why. (Before: the right side was searched alone, and the Ifrit's numbers did not match.)
+- Turning: `LiveryRecipe.Turned(left)` is the only judge (cutting and `LiveryMarkShape.On(left)` both ask it). `facing` may be a block by file name.
+  Every composed figure that looks anywhere looks RIGHT; keep it so for new ones.
+- `ArmorialMask`: 48 figures as packed 512 px masks, made from `Armorial/*.svg` (the drawings; not read at run time). Painted per pixel, supersampled below 128 px.
+- `CrestDesign` (Crest.cs): figure, field, frame, device, scheme. Add parts at the end of a list; `EmblemShape.Composed` stays last in its enum.
+- Tests: `-noahCrests 1`, `-noahIdentity 1`, `-noahLiveryFlight "Revoker,Ifrit" -noahThree` (three flights, a rival's return, succession), and the menu test
+  (`MAX=280 TAB=Liveries menu.sh`) which works the page's buttons and counts what is left when it closes.
 - Do not use pictures of Leviathan in public material.

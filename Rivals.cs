@@ -26,6 +26,7 @@ internal static class Rivals
     {
         public string Callsign, Name;
         public bool Lead;
+        public int? Number; // on the aircraft
     }
 
     internal sealed class Rival
@@ -36,6 +37,7 @@ internal static class Rivals
         public List<string> Fallen = new();  // callsigns, most recent last
         public string LastOutcome;            // withdraw / escaped / defeated
         public string LastMet;
+        public Newtonsoft.Json.Linq.JObject Livery; // what a random squadron wore, in full: it comes back in the same paint
         public bool Gone;                     // wiped out: never comes back
     }
 
@@ -91,6 +93,20 @@ internal static class Rivals
         if (squadron != null && Current.Squadrons.Remove(squadron)) Save();
     }
 
+    private static readonly Dictionary<string, (Newtonsoft.Json.Linq.JObject from, LiverySpec look)> Looks = new();
+
+    /// <summary>The paint a remembered random squadron wore, or null. Squadrons with a file go by their file.</summary>
+    internal static LiverySpec LookOf(string squadron)
+    {
+        if (Find(squadron)?.Livery is not { } o) return null;
+        if (!Looks.TryGetValue(squadron, out var got) || got.from != o) Looks[squadron] = got = (o, LiverySpec.Read(o, null));
+        return got.look;
+    }
+
+    /// <summary>The numbers a squadron's surviving pilots wore, by callsign.</summary>
+    internal static Dictionary<string, int> NumbersOf(string squadron) =>
+        Find(squadron)?.Survivors.Where(p => p.Number != null && p.Callsign != null).GroupBy(p => p.Callsign).ToDictionary(g => g.Key, g => g.First().Number.Value) ?? new Dictionary<string, int>();
+
     internal static Rival Find(string squadron) =>
         squadron != null && Current.Squadrons.TryGetValue(squadron, out var r) ? r : null;
 
@@ -126,11 +142,14 @@ internal static class Rivals
             r.Size = Mathf.Max(r.Size, enc.Members.Count);
             r.Aircraft = enc.Members.Select(m => m.Aircraft?.definition?.unitName).FirstOrDefault(n => !string.IsNullOrEmpty(n)) ?? r.Aircraft;
             r.Meetings++;
+            var numbers = LiveryForge.NumbersOf(enc);
+            // Kept in full from the first meeting, whatever later versions of the mod would roll for the name.
+            if (enc.Def is not { Handmade: true }) r.Livery ??= LiveryForge.RecipeFor(enc).ToSpec().ToJson();
             var fallen = enc.Members.Where(m => !m.Alive).Select(m => m.Callsign).ToList();
             if (fallen.Count > 0) r.Losses++;
             r.Fallen.AddRange(fallen);
             if (r.Fallen.Count > 12) r.Fallen.RemoveRange(0, r.Fallen.Count - 12);
-            r.Survivors = enc.Members.Where(m => m.Alive).Select(m => new Pilot { Callsign = m.Callsign, Name = m.PilotName, Lead = m.Lead }).ToList();
+            r.Survivors = enc.Members.Where(m => m.Alive).Select(m => new Pilot { Callsign = m.Callsign, Name = m.PilotName, Lead = m.Lead, Number = numbers.TryGetValue(m.Callsign ?? "", out int no) ? no : null }).ToList();
             r.LastOutcome = reason;
             r.LastMet = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
             r.Gone = r.Survivors.Count == 0;

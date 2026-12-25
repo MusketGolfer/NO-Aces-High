@@ -8,7 +8,9 @@ namespace NOAcesHigh;
 /// <summary>A livery design: colours, a pattern and the ace markings to put on, from a seed.</summary>
 internal sealed class LiveryStyle
 {
-    internal enum Pattern { None, Splinter, Blotch, Digital }
+    internal enum Pattern { None, Splinter, Blotch, Digital, Stripes, Panels }
+    /// <summary>One large shape that a design is built round.</summary>
+    internal enum Shape { None, Spearhead, Vanguard, OneWing, Underside, Diagonal, Sweep }
 
     public string Name;
     public bool Bold;
@@ -16,7 +18,13 @@ internal sealed class LiveryStyle
     public Pattern Camo;
     public Color[] CamoColours = Array.Empty<Color>();
     public float CamoScale = 3f;
-    public bool Countershade, FinColour, FinBands, Wingtips, NoseBand, NoseCone, Spine, Chevrons, AntiGlare, TwoToneSplit;
+    public bool Countershade, FinColour, FinBands, Rudder, Wingtips, NoseBand, NoseCone, Spine, Chevrons, AntiGlare, TailBand, SideStripe, TwoToneSplit;
+    public Shape Large;
+    public bool Tonal;           // quiet: crest and numbers in tones of the paint
+    public bool Replaced;        // every aircraft has a panel or two from somewhere else
+    public bool OtherHand;       // one-sided shapes: on the right, or running the other way
+    public float CrestScale = 1f;
+    public string Leader = "goldFinCap";
     public int Seed;
     public int Planes = 7;       // splinter: how many cuts
 
@@ -30,6 +38,9 @@ internal sealed class LiveryStyle
         new[] { Hex("#e4e8ea"), Hex("#98a2aa"), Hex("#5c6770") },              // arctic
         new[] { Hex("#40608a"), Hex("#22324a"), Hex("#7092b8") },              // naval blue
         new[] { Hex("#5f6874"), Hex("#30363e"), Hex("#8d97a1") },              // urban grey
+        new[] { Hex("#3f5a5c"), Hex("#1f3136"), Hex("#86a0a0") },              // maritime
+        new[] { Hex("#8a7a52"), Hex("#4d4a34"), Hex("#b9ab84") },              // steppe
+        new[] { Hex("#4a6a43"), Hex("#25331f"), Hex("#7d7a4a") },              // jungle
     };
 
     // Families for the aggressors: three tones each.
@@ -44,25 +55,122 @@ internal sealed class LiveryStyle
 
     /// <summary>
     /// A style for a squadron: the one named, or one from the mix in LiveryOptions, by the seed alone. The squadron's
-    /// colour is the accent. The tier plays no part: a rival who comes back tougher must look the same. The choice and the details come from separate
-    /// streams, so naming the style an unnamed squadron would have got gives the same paint.
+    /// colour is the accent. The tier plays no part: a rival who comes back tougher must look the same. Pattern, colours and
+    /// trim come from seeds of their own, so each can be rolled again without the others; with one seed for all three
+    /// the parts are those of one design.
     /// </summary>
-    internal static LiveryStyle Pick(int seed, Color squadron, string force = null)
+    internal static LiveryStyle Pick(int pattern, int palette, int trim, Color squadron, string force = null)
     {
-        string name = force;
-        if (name == null)
+        string name = force ?? LiveryOptions.StyleAt(new LiveryRandom(pattern, "style").Next());
+        var s = Make(name, pattern, squadron);
+        if (palette != pattern) { var p = Make(name, palette, squadron); s.Base = p.Base; s.Belly = p.Belly; s.Accent = p.Accent; s.Accent2 = p.Accent2; s.CamoColours = p.CamoColours; }
+        if (trim != pattern) { var t = Make(name, trim, squadron); s.Trim = t.Trim; s.Leader = t.Leader; }
+        return s;
+    }
+
+    /// <summary>The trim by name (LiveryOptions.Trims).</summary>
+    internal string[] Trim
+    {
+        get
         {
-            float at = new LiveryRandom(seed, "style").Next() * LiveryOptions.Styles.Sum(x => x.Weight);
-            foreach (var x in LiveryOptions.Styles) { name = x.Name; if ((at -= x.Weight) < 0f) break; }
+            var on = new[] { FinColour, FinBands, Rudder, Wingtips, NoseBand, NoseCone, Spine, Chevrons, AntiGlare, TailBand, SideStripe };
+            return LiveryOptions.Trims.Where((_, i) => on[i]).ToArray();
         }
+        set
+        {
+            bool Has(string t) => value.Contains(t);
+            FinColour = Has("finColour"); FinBands = Has("finBands"); Rudder = Has("rudder"); Wingtips = Has("wingtips"); NoseBand = Has("noseBand"); NoseCone = Has("noseCone");
+            Spine = Has("spine"); Chevrons = Has("chevrons"); AntiGlare = Has("antiGlare"); TailBand = Has("tailBand"); SideStripe = Has("sideStripe");
+        }
+    }
+
+    /// <summary>Service paints for the quiet styles, far enough apart to tell two plain squadrons from each other.</summary>
+    private static readonly Color[] Service = { Hex("#b9c0c4"), Hex("#7f8b96"), Hex("#4e5a68"), Hex("#6f7d6c"), Hex("#a39a82"), Hex("#3b4046"), Hex("#6e8494"), Hex("#8c8078") };
+
+    /// <summary>Three tones for a camouflage, made from the paint if the style has none: a pattern rolled later may want them.</summary>
+    internal Color[] Tones()
+    {
+        var t = (_said ?? CamoColours).ToList();
+        Color b = (Color)(Color32)(t.Count > 0 ? t[0] : Base);
+        if (t.Count == 0) t.Add(b);
+        if (t.Count == 1) t.Add(Color.Lerp(b, Color.black, 0.4f));
+        if (t.Count == 2) t.Add(Color.Lerp(b, Color.white, 0.3f));
+        return t.ToArray();
+    }
+    private Color[] _said; // the tones as the file has them, also those this style does not use
+
+    private static LiveryStyle Make(string name, int seed, Color squadron)
+    {
         var rnd = new LiveryRandom(seed, "design");
         var s = new LiveryStyle { Name = name, Seed = seed, Accent = squadron, Dark = Hex("#1b1d21") };
         Color.RGBToHSV(squadron, out float h, out float sat, out float val);
         Color accent2 = Color.HSVToRGB(Mathf.Repeat(h + (rnd.Next() < 0.5 ? 0.5f : 0.12f), 1f), Mathf.Clamp01(sat * 0.9f), Mathf.Max(val, 0.8f));
         s.Accent2 = rnd.Next() < 0.5 ? new Color(0.92f, 0.92f, 0.9f) : accent2;
         var camo = RealCamos[rnd.Next(RealCamos.Length)];
+        // Separate dice for what came later, so that the older styles keep their looks.
+        var more = new LiveryRandom(seed, "more");
+        float lead = more.Next(), one = more.Next(), two = more.Next();
+        s.OtherHand = more.Chance(0.5f);
+        string Either(string a, string b, string c) => lead < 0.45f ? a : lead < 0.8f ? b : c;
+        s.Leader = name switch
+        {
+            "squadron" => Either("band", "goldFinCap", "spine"), "air-superiority" => Either("rudder", "goldFinCap", "number"), "splinter" or "blotch" or "digital" => Either("rudder", "goldFinCap", "number"),
+            "aggressor" => Either("number", "rudder", "wingtips"), "bold-splinter" => Either("band", "spine", "goldFinCap"), "ace" => Either("band", "goldFinCap", "number"), "split" => Either("spine", "rudder", "goldFinCap"),
+            "racer" => Either("rudder", "goldFinCap", "number"), _ => "goldFinCap",
+        };
         switch (name)
         {
+            case "service":
+                s.Base = Service[rnd.Next(8)]; s.Belly = Color.Lerp(s.Base, Color.white, 0.25f); s.Countershade = true;
+                if (one < 0.3f) s.SideStripe = true; else if (one < 0.55f) s.TailBand = true; else if (one < 0.8f) s.Rudder = true; else s.FinBands = true;
+                s.AntiGlare = two < 0.4f; s.Leader = Either("band", "number", "finCap");
+                break;
+            case "plain":
+                s.Base = Service[rnd.Next(8)]; s.Belly = Color.Lerp(s.Base, Color.white, 0.2f); s.Countershade = true; s.CrestScale = 1.3f; s.Leader = Either("none", "number", "goldFinCap");
+                break;
+            case "striped":
+                s.Camo = Pattern.Stripes; s.CamoColours = camo; s.CamoScale = 2.1f; s.Base = camo[0]; s.Belly = Color.Lerp(camo[2], Color.white, 0.2f); s.Countershade = true; s.Leader = Either("rudder", "number", "band");
+                break;
+            case "disruptive":
+                s.Camo = Pattern.Splinter; s.CamoColours = new[] { camo[0], camo[1] }; s.Planes = 3; s.Base = camo[0]; s.Belly = Greys[2]; s.Countershade = true; s.FinBands = one < 0.3f; s.Leader = Either("rudder", "goldFinCap", "number");
+                break;
+            case "low-visibility":
+                s.Base = Color.Lerp(Service[new[] { 1, 2, 3, 6, 7 }[Mathf.Min((int)(one * 5f), 4)]], Greys[1], 0.3f * two); s.Belly = Color.Lerp(s.Base, Color.white, 0.14f); s.Countershade = true; s.Tonal = true;
+                // A breath of the squadron's colour in the grey, and one mark in a near tone: quiet, but its own.
+                s.Base = Color.Lerp(s.Base, squadron, 0.1f); s.Belly = Color.Lerp(s.Base, Color.white, 0.14f);
+                s.Accent = Color.Lerp(Color.Lerp(squadron, Color.black, 0.3f), s.Base, 0.45f); s.Accent2 = Color.Lerp(s.Base, Color.black, 0.3f);
+                float tone = more.Next();
+                if (tone < 0.22f) s.FinColour = true; else if (tone < 0.4f) s.TailBand = true; else if (tone < 0.55f) s.Wingtips = true; else if (tone < 0.7f) s.NoseCone = true;
+                s.Leader = Either("none", "number", "band");
+                break;
+            case "night":
+                s.Base = Hex(one < 0.5f ? "#1d2024" : "#1c2230"); s.Belly = Color.Lerp(s.Base, Color.white, 0.07f); s.Countershade = true; s.CrestScale = 1.15f;
+                s.Accent = Color.Lerp(squadron, Color.white, 0.55f); s.Accent2 = Hex("#c9cdd1"); s.Leader = Either("rudder", "band", "number");
+                break;
+            case "spearhead":
+                s.Bold = true; s.Base = Greys[1 + rnd.Next(2)]; s.Belly = Color.Lerp(s.Base, Color.white, 0.25f); s.Countershade = true; s.Large = Shape.Spearhead; s.FinColour = one < 0.5f; s.Leader = Either("spine", "band", "goldFinCap");
+                break;
+            case "vanguard":
+                s.Bold = true; s.Base = one < 0.5f ? Greys[2] : Hex("#33383f"); s.Belly = Color.Lerp(s.Base, Color.white, 0.2f); s.Countershade = true; s.Large = Shape.Vanguard; s.Rudder = two < 0.6f; s.Leader = Either("finCap", "spine", "number");
+                break;
+            case "field-modified":
+                s.Camo = Pattern.Panels; s.CamoScale = 1.9f; s.Replaced = true; s.Base = Service[rnd.Next(8)]; s.Belly = Color.Lerp(s.Base, Color.white, 0.18f); s.Countershade = true;
+                s.CamoColours = new[] { s.Base, Color.Lerp(s.Base, Color.black, 0.22f), Color.Lerp(s.Base, Hex("#8d8a62"), 0.5f) };
+                if (one < 0.5f) s.Rudder = true; else s.TailBand = true;
+                s.Leader = Either("number", "wingtips", "none");
+                break;
+            case "one-wing":
+                s.Bold = true; s.Base = one < 0.5f ? Greys[2] : Hex("#d2d6d8"); s.Belly = Color.Lerp(s.Base, Color.white, 0.2f); s.Countershade = true; s.Large = Shape.OneWing; s.Leader = Either("spine", "finCap", "number");
+                break;
+            case "underside":
+                s.Base = Greys[one < 0.5f ? 0 : 3]; s.Belly = squadron; s.Large = Shape.Underside; s.FinBands = two < 0.5f; s.Leader = Either("band", "rudder", "goldFinCap");
+                break;
+            case "diagonal":
+                s.Bold = true; s.Base = one < 0.5f ? Hex("#d8dad8") : Greys[2]; s.Belly = s.Base; s.Large = Shape.Diagonal; s.Leader = Either("finCap", "number", "goldFinCap");
+                break;
+            case "sweep":
+                s.Bold = true; s.Base = one < 0.5f ? Hex("#2a2e35") : Greys[2]; s.Belly = Color.Lerp(s.Base, Color.white, 0.12f); s.Countershade = true; s.Large = Shape.Sweep; s.Leader = Either("spine", "goldFinCap", "number");
+                break;
             case "ace":
                 s.Bold = true; s.Base = Hex(rnd.Next() < 0.5 ? "#23262b" : "#33383f"); s.Belly = Hex("#4a5058");
                 s.Countershade = true; s.FinColour = true; s.Wingtips = true; s.NoseBand = true; s.Spine = rnd.Next() < 0.6; s.AntiGlare = false;
@@ -118,8 +226,9 @@ internal sealed class LiveryStyle
     }
 
     /// <summary>The author's own colours in place of the style's.</summary>
-    internal void Recolour(Color? primary, Color? secondary, Color? accent)
+    internal void Recolour(LiverySpec say)
     {
+        Color? primary = say.Primary, secondary = say.Secondary;
         if (primary is { } p) { Base = p; if (CamoColours.Length > 0) { CamoColours = (Color[])CamoColours.Clone(); CamoColours[0] = p; } }
         if (secondary is { } b)
         {
@@ -128,7 +237,11 @@ internal sealed class LiveryStyle
             else Belly = b;
         }
         if (primary is { } top && CamoColours.Length > 0) Belly = Color.Lerp(top, Color.white, 0.25f);
-        if (accent is { } a) Accent = a;
+        if (say.Camouflage is { } tones) _said = tones;
+        if (say.Camouflage is { } && CamoColours.Length > 0) CamoColours = CamoColours.Select((c, i) => i < _said.Length ? _said[i] : c).ToArray();
+        if (say.Underside is { } under) Belly = under;
+        if (say.Accent is { } a) Accent = a;
+        if (say.Accent2 is { } a2) Accent2 = a2;
     }
 }
 
@@ -233,6 +346,19 @@ internal static class LiveryPaint
                 float v = ValueNoise(q / (s.CamoScale * 5f), s.Seed) * 0.75f + Hash((int)(q.x * 7), (int)(q.y * 7), (int)(q.z * 7), s.Seed) * 0.25f;
                 return v < 0.4f ? 0 : v < 0.62f ? 1 : 2 % k;
             }
+            case LiveryStyle.Pattern.Stripes:
+            {
+                // Bands across the aircraft that wander and fork a little; the third tone fills some of the gaps.
+                float wander = (ValueNoise(p / 2.6f, s.Seed) - 0.5f) * 2.2f + (ValueNoise(p / 0.9f, s.Seed + 5) - 0.5f) * 0.5f;
+                float v = Mathf.Sin((p.z + Mathf.Abs(p.x) * 0.5f + wander) / s.CamoScale * Mathf.PI * 2f);
+                return v > 0.32f ? 1 : v < -0.82f ? 2 % k : 0;
+            }
+            case LiveryStyle.Pattern.Panels:
+            {
+                // Squares of skin that were changed at some time: a few in every ten, in slightly wrong colours.
+                float h = Hash(Mathf.FloorToInt(p.x / s.CamoScale + 0.5f), Mathf.FloorToInt(p.y / (s.CamoScale * 0.7f)), Mathf.FloorToInt(p.z / (s.CamoScale * 1.3f)), s.Seed);
+                return h < 0.14f ? 1 : h < 0.22f ? 2 % k : 0;
+            }
         }
         return 0;
     }
@@ -244,7 +370,7 @@ internal static class LiveryPaint
     /// cover stay grey. Patterns use the distance from the centreline (mirrored areas match both sides);
     /// top-versus-belly effects stay off texels the model shares between top and bottom.
     /// </summary>
-    internal static Color32[] Paint(LiverySurface surface, byte[] detail, int size, LiveryStyle s, float finLow, float finHigh, float bandAt)
+    internal static Color32[] Paint(LiverySurface surface, byte[] detail, int size, LiveryStyle s, float finLow, float finHigh, float bandAt, LiveryFins fins = null, bool sidesDiffer = true)
     {
         int n = size * size;
         var px = new Color32[n];
@@ -261,7 +387,11 @@ internal static class LiveryPaint
             dirs[i] = new Vector3(rnd.Next() - 0.5f, (rnd.Next() - 0.5f) * 0.6f, rnd.Next() - 0.5f).normalized;
             offs[i] = (rnd.Next() - 0.5f) * len * 0.7f;
         }
-        float chevronPitch = len * 0.11f;
+        float chevronPitch = len * 0.11f, tall = Mathf.Max(b.max.y - b.min.y, 0.5f), hand = s.OtherHand ? 1f : -1f;
+        // A one-sided shape needs a texture that is not shared by both wings.
+        var large = !sidesDiffer && (s.Large == LiveryStyle.Shape.OneWing || s.Large == LiveryStyle.Shape.Diagonal) ? LiveryStyle.Shape.Spearhead : s.Large;
+        // Without fins, their colour goes round the tail instead.
+        bool noFins = finHigh <= finLow, tailBand = s.TailBand || noFins && (s.FinColour || s.FinBands || s.Rudder);
 
         // Strip by strip: the whole map at once would take over a hundred megabytes.
         const int rows = 128;
@@ -304,6 +434,36 @@ internal static class LiveryPaint
                 if (p.y < line && nrm.y < 0.5f || nrm.y < -0.2f) c = s.Belly;
             }
 
+            switch (large)
+            {
+                case LiveryStyle.Shape.Underside: if (!shared && nrm.y < -0.12f) c = s.Belly; break;
+                case LiveryStyle.Shape.Spearhead:
+                {
+                    float u = (p.z - zMin + sym.x * 0.85f) / len - 0.62f;
+                    if (Mathf.Abs(u) < 0.06f) c = s.Accent; else if (u > -0.085f && u < -0.06f) c = s.Accent2;
+                    break;
+                }
+                case LiveryStyle.Shape.Vanguard:
+                {
+                    float u = t + sym.x * 0.35f / len + (p.y - yMid) * 0.4f / len - 0.66f;
+                    if (u > 0f) c = s.Accent; else if (u > -0.02f) c = s.Accent2;
+                    break;
+                }
+                case LiveryStyle.Shape.OneWing: if (p.x * hand > 0f && ax > 0.2f && !isFin && Mathf.Abs(nrm.y) > 0.3f) c = ax < 0.235f ? s.Accent2 : s.Accent; break;
+                case LiveryStyle.Shape.Diagonal:
+                {
+                    float u = (p.z - (zMin + len * 0.46f)) + p.x * hand * 0.9f;
+                    if (u < 0f) c = s.Accent; else if (u < len * 0.02f) c = s.Accent2;
+                    break;
+                }
+                case LiveryStyle.Shape.Sweep:
+                {
+                    float rise = 1f - t, edge = b.min.y + tall * (0.12f + 1.05f * rise * rise) + sym.x * 0.12f;
+                    if (t < 0.93f && p.y < edge) c = p.y > edge - tall * 0.05f ? s.Accent2 : s.Accent;
+                    break;
+                }
+            }
+
             // Ace markings.
             if (s.Spine && nrm.y > 0.55f && sym.x < Mathf.Max(0.18f, halfSpan * 0.035f) && t > 0.15f && t < 0.85f && !isFin) c = s.Accent;
             if (s.Chevrons && nrm.y > 0.4f && ax > 0.12f && !isFin)
@@ -315,6 +475,7 @@ internal static class LiveryPaint
             if (isFin)
             {
                 if (s.FinColour) c = s.Accent;
+                if (s.Rudder && fins != null && fins.OnRudder(p)) c = s.Accent;
                 if (s.FinBands)
                 {
                     float top = Mathf.InverseLerp(finLow, finHigh, p.y);
@@ -323,6 +484,8 @@ internal static class LiveryPaint
                 }
             }
             if (s.NoseBand && Mathf.Abs(t - bandAt) < 0.02f && !(map.Region[i] == LiverySurface.Region.Wing && ax > 0.3f)) c = s.Accent;
+            if (tailBand && map.Region[i] == LiverySurface.Region.Fuselage && ax < 0.35f && Mathf.Abs(t - 0.13f) < 0.022f) c = s.Accent;
+            if (s.SideStripe && map.Region[i] == LiverySurface.Region.Fuselage && Mathf.Abs(nrm.x) > 0.35f && t > 0.08f && t < 0.92f && Mathf.Abs(p.y - yMid + tall * 0.04f) < Mathf.Min(tall * 0.028f, 0.16f)) c = s.Accent;
             if (s.NoseCone && t > 0.94f) c = s.Accent2 == default ? s.Accent : s.Accent2;
             if (s.AntiGlare && t > 0.78f && t < 0.93f && nrm.y > 0.6f && sym.x < halfSpan * 0.06f) c = s.Dark;
 
@@ -334,5 +497,41 @@ internal static class LiveryPaint
         }, _ => { });
         LiveryMap.Dilate(px, covered, size, 3);
         return px;
+    }
+}
+
+/// <summary>The fins' outline from the side, for what goes by it: the rudder is the hind part of the fin.</summary>
+internal sealed class LiveryFins
+{
+    public float Low, High;
+    public Vector3 Point, Forward; // the rudder's hinge line: skin behind it is rudder
+
+    internal bool OnRudder(Vector3 p) => Vector3.Dot(p - Point, Forward) < 0f && p.y > Low + (High - Low) * 0.12f;
+
+    internal static LiveryFins Of(LiverySurface s)
+    {
+        if (!s.FinSpan(out float low, out float high)) return null;
+        // Front and back edge at a third and at three quarters of the height; the hinge runs through 30 % of the chord.
+        var hinge = new Vector3[2];
+        for (int k = 0; k < 2; k++)
+        {
+            float y = Mathf.Lerp(low, high, k == 0 ? 0.33f : 0.75f), tail = float.MaxValue, nose = float.MinValue;
+            for (int i = 0; i < s.Skin.Count; i++)
+            {
+                if (s.Regions[i] != LiverySurface.Region.Fin) continue;
+                var t = s.Skin[i];
+                void Edge(Vector3 a, Vector3 b)
+                {
+                    if (a.y > y == b.y > y) return;
+                    float z = Mathf.Lerp(a.z, b.z, (y - a.y) / (b.y - a.y));
+                    tail = Mathf.Min(tail, z); nose = Mathf.Max(nose, z);
+                }
+                Edge(t.A, t.B); Edge(t.B, t.C); Edge(t.C, t.A);
+            }
+            if (nose < tail) return new LiveryFins { Low = low, High = high, Point = new Vector3(0f, 0f, float.MinValue), Forward = Vector3.forward };
+            hinge[k] = new Vector3(0f, y, Mathf.Lerp(tail, nose, 0.3f));
+        }
+        Vector3 along = (hinge[1] - hinge[0]).normalized;
+        return new LiveryFins { Low = low, High = high, Point = hinge[0], Forward = Vector3.Cross(Vector3.right, along).z >= 0f ? Vector3.Cross(Vector3.right, along) : -Vector3.Cross(Vector3.right, along) };
     }
 }

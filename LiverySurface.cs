@@ -22,6 +22,7 @@ internal sealed class LiverySurface
         public string Name, Part, MeshName;
         public int Vertices;
         public bool Protected;         // a door, a wheel, a rotor: it moves or it is not there in flight
+        public string Rule = "";       // the word in its name that says so
         public Matrix4x4 ToAircraft;   // the renderer's mesh space to the aircraft's frame, as it flies
         public Matrix4x4 InPart;       // the same to the frame of the part it belongs to: tells renderers of one name apart
         private Matrix4x4? _from;
@@ -54,6 +55,7 @@ internal sealed class LiverySurface
 
     private static readonly int LiveryId = Shader.PropertyToID("_Livery");
     private static readonly string[] ProtectedWords = { "gear", "door", "wheel", "strut", "nozzle", "rotor", "blade", "prop", "fan", "hub", "pylon", "glass", "canopy", "sensor", "turret", "gun", "cannon", "pitot", "probe", "antenna", "light", "ladder", "hook", "exhaust", "petal", "bayframe", "swash" };
+    private static readonly string[] WeakWords = { "light", "fan", "prop", "hub", "gun", "cannon", "probe", "hook", "rotor", "blade", "sensor", "turret" };
     private static readonly string[] SkipShaders = { "/lod", "afterburner", "lasercone", "particle", "trail", "unlit", "sprite" };
 
     /// <summary>The prefab's renderers that show in flight.</summary>
@@ -245,8 +247,24 @@ internal sealed class LiverySurface
         }
         LiveryMap.ForgetMeshes();
         // A word most of the parts share is the aircraft's name, not what a part is ("LightHeli_Fuselage", "Gunship_Wing").
-        var words = ProtectedWords.Where(w => paths.Count(p => p.Contains(w)) <= paths.Count * 0.5f).ToArray();
-        for (int i = 0; i < rends.Count; i++) rends[i].Protected = words.Any(w => paths[i].Contains(w));
+        var notes = new List<string>();
+        var words = ProtectedWords.ToList();
+        void Ignore(string w, string why) { words.Remove(w); notes.Add($"\"{w}\" in a part's name is not taken as a reason to keep off it here: {why}"); }
+        foreach (var w in ProtectedWords)
+        {
+            int n = paths.Count(p => p.Contains(w));
+            if (n > paths.Count * 0.5f) Ignore(w, $"{n} of {paths.Count} parts have it");
+        }
+        // Some words are a weak guess ("fan" in fantail, "gun" in gunship). One that would bar a good part of the outside is wrong.
+        var size = new float[rends.Count];
+        foreach (var t in skin) size[t.Rend] += Vector3.Cross(t.B - t.A, t.C - t.A).magnitude * 0.5f;
+        float whole = Mathf.Max(size.Sum(), 1e-3f);
+        foreach (var w in WeakWords.Where(words.Contains).ToList())
+        {
+            float share = Enumerable.Range(0, rends.Count).Where(i => words.First(x => paths[i].Contains(x) || x == w) == w && paths[i].Contains(w)).Sum(i => size[i]) / whole;
+            if (share > 0.25f) Ignore(w, $"it would bar {share:P0} of the skin");
+        }
+        for (int i = 0; i < rends.Count; i++) { rends[i].Rule = words.FirstOrDefault(paths[i].Contains) ?? ""; rends[i].Protected = rends[i].Rule != ""; }
         if (skin.Count == 0)
         {
             var biggest = visible.Where(r => r != null && r.GetComponent<MeshFilter>()?.sharedMesh != null).OrderByDescending(r => r.GetComponent<MeshFilter>().sharedMesh.bounds.size.sqrMagnitude).Take(6);
@@ -254,12 +272,37 @@ internal sealed class LiverySurface
             done(null);
             yield break;
         }
-        var surface = new LiverySurface { Renderers = rends.ToArray(), Skin = skin, Hides = hides, Parts = parts.ToArray(), FixedPaint = fixedPaint };
+        var surface = new LiverySurface { Renderers = rends.ToArray(), Skin = skin, Hides = hides, Parts = parts.ToArray(), FixedPaint = fixedPaint, Notes = notes.ToArray() };
         surface.Fingerprint = Print(prefab);
         done(surface);
     }
 
     public string[] Parts;
+    /// <summary>What was decided about names while reading, for the report.</summary>
+    public string[] Notes = Array.Empty<string>();
+
+    /// <summary>The share of the skin that takes no marks, and why: which word, on which parts, or what lies hidden.</summary>
+    internal float Barred(out string why)
+    {
+        float all = 1e-3f, barred = 0f;
+        var by = new Dictionary<string, (float area, Dictionary<string, float> on)>();
+        for (int i = 0; i < Skin.Count; i++)
+        {
+            var t = Skin[i];
+            float area = Vector3.Cross(t.B - t.A, t.C - t.A).magnitude * 0.5f;
+            all += area;
+            if (Regions[i] != Region.Protected) continue;
+            barred += area;
+            var r = Renderers[t.Rend];
+            string rule = r.Protected ? $"\"{r.Rule}\" in the name" : "hidden, or closed off by a profile";
+            if (!by.TryGetValue(rule, out var got)) got = (0f, new Dictionary<string, float>());
+            got.on[r.Name] = (got.on.TryGetValue(r.Name, out float x) ? x : 0f) + area;
+            by[rule] = (got.area + area, got.on);
+        }
+        float total = all;
+        why = string.Join("; ", by.OrderByDescending(x => x.Value.area).Take(4).Select(x => $"{x.Key} {x.Value.area / total:P0} ({string.Join(", ", x.Value.on.OrderByDescending(o => o.Value).Take(3).Select(o => o.Key))}{(x.Value.on.Count > 3 ? $" and {x.Value.on.Count - 3} more" : "")})"));
+        return barred / total;
+    }
 
     private static Vector3 Normal(Matrix4x4 m, Vector3 n)
     {
@@ -310,7 +353,7 @@ internal sealed class LiverySurface
                 break;
             }
         }
-        return new LiverySurface { Renderers = Renderers, Skin = Skin, Regions = regions, Hides = Hides, Bounds = Bounds, Fingerprint = Fingerprint, FixedPaint = FixedPaint, Parts = Parts, _tree = Rays };
+        return new LiverySurface { Renderers = Renderers, Skin = Skin, Regions = regions, Hides = Hides, Bounds = Bounds, Fingerprint = Fingerprint, FixedPaint = FixedPaint, Parts = Parts, Notes = Notes, _tree = Rays };
     }
 
     /// <summary>The lowest and highest point of the fins (nothing if there are none).</summary>

@@ -228,12 +228,36 @@ internal static class LiveryForge
 
     // ---- dressing an aircraft ----------------------------------------------------------------------------------
 
-    internal static LiveryRecipe RecipeFor(ActiveEncounter enc) => LiveryRecipe.For(enc.SquadronName, enc.Colour, enc.Def?.LiveryStyle, enc.Def?.GeneratedLivery);
+    internal static LiveryRecipe RecipeFor(ActiveEncounter enc)
+    {
+        var look = LiveryLooks.For(enc);
+        var r = LiveryRecipe.For(enc.SquadronName, enc.Colour, enc.Def?.LiveryStyle, look, written: Written(enc.Def));
+        if (enc.Def?.LoadedEmblem != null) r.Wearing(enc.Def.EmblemFile);
+        return enc.Def?.LoadedEmblem == null && (enc.Shape == EmblemShape.Composed || look?.Crest != null) ? r.WithCrest(look) : r;
+    }
+
+    /// <summary>Whether a squadron has a roster somebody wrote.</summary>
+    internal static bool Written(SquadronDef def) => def is { Handmade: true } && def.Members?.Any(x => !string.IsNullOrWhiteSpace(x?.Callsign)) == true;
+
+    /// <summary>Numbers that are not worked out: given in the file, sent by the host, or worn before by a pilot who is back.</summary>
+    internal static Dictionary<string, int> KnownNumbers(ActiveEncounter enc)
+    {
+        if (enc.FromHost && enc.Numbers is { Count: > 0 }) return enc.Numbers;
+        var known = enc.FromHost || LiveryLooks.For(enc)?.NumberStart != null ? new Dictionary<string, int>() : Rivals.NumbersOf(enc.SquadronName);
+        foreach (var m in enc.Def?.Members ?? new List<MemberDef>()) if (m?.Number is { } n && !string.IsNullOrWhiteSpace(m.Callsign)) known[m.Callsign] = n;
+        return known;
+    }
+
+    /// <summary>Everybody's number, by callsign.</summary>
+    internal static Dictionary<string, int> NumbersOf(ActiveEncounter enc, LiveryRecipe recipe = null)
+    {
+        var roster = Written(enc.Def) ? enc.Def.Members.Where(x => !string.IsNullOrWhiteSpace(x?.Callsign)).Select(x => x.Callsign).ToList() : null;
+        return (recipe ?? RecipeFor(enc)).NumberAll(enc.Members.Select(m => m.Callsign ?? "").ToList(), roster, KnownNumbers(enc));
+    }
 
     private static List<LiveryPilot> Pilots(ActiveEncounter enc, LiveryRecipe recipe)
     {
-        var roster = enc.Def?.Members?.Where(x => !string.IsNullOrWhiteSpace(x?.Callsign)).Select(x => x.Callsign).ToList();
-        var numbers = recipe.NumberAll(enc.Members.Select(m => m.Callsign ?? "").ToList(), roster is { Count: > 0 } && enc.Def.Handmade ? roster : null);
+        var numbers = NumbersOf(enc, recipe);
         return enc.Members.Select(m => new LiveryPilot { Callsign = m.Callsign ?? "", Number = numbers[m.Callsign ?? ""], Lead = m.Lead }).ToList();
     }
 
@@ -275,6 +299,7 @@ internal static class LiveryForge
                 made.Design.Skin = null;
             }
             foreach (var w in made.Design.Warnings) Plugin.Log.LogWarning("Livery profile: " + w);
+            if (made.Design.Surface.Barred(out string barred) > 0.4f) Plugin.Log.LogWarning($"Generated livery: much of the skin is kept free of marks on {AirframeChecklist.Key(a != null ? a.definition : m.Aircraft?.definition)}: {barred}");
             Plugin.Log.LogInfo($"Generated livery: {enc.SquadronName}, {recipe.Style.Name}, on {(a != null ? a.definition.unitName : "?")}: {clock.ElapsedMilliseconds} ms in the background (paint {made.Design.PaintMs}, marks {made.Design.PlaceMs}), {upload.ElapsedMilliseconds} ms to upload. " +
                                string.Join("; ", made.Design.Report.Select(v => $"{v.Id}: {(v.Placed ? "" : "left out, ")}{v.Why}")));
         }

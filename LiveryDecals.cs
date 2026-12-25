@@ -44,7 +44,9 @@ internal sealed class LiveryPatch
 internal static class LiveryDecals
 {
     /// <summary>How far a patch sits above the skin, metres. Enough at the distances the full model is drawn from.</summary>
-    internal const float Lift = 0.006f;
+    internal const float Lift = 0.011f;
+    /// <summary>Flat pieces (a fin cap, a band, a panel) lie under the lettering and crests.</summary>
+    private const float LiftFlat = 0.006f;
 
     /// <summary>What became of the triangles a frame looked at, for the reports.</summary>
     internal struct Tally { public int Kept, Angle, Depth, Hidden, Protected, Outside; }
@@ -118,8 +120,11 @@ internal static class LiveryDecals
         return patches.Values.ToList();
     }
 
-    /// <summary>The top of every fin that reaches above the given height, on both faces, in one flat colour (a point of the texture).</summary>
-    internal static List<LiveryPatch> FinCap(LiverySurface s, float above, Vector2 colourAt)
+    /// <summary>
+    /// A piece of the skin in one flat colour (a point of the texture): the triangles take picks, cut to what lies on the
+    /// inner side of every plane (a point on it, and the way out).
+    /// </summary>
+    internal static List<LiveryPatch> Section(LiverySurface s, Func<int, bool> take, Vector2 colourAt, params (Vector3 on, Vector3 outward)[] planes)
     {
         var patches = new Dictionary<int, LiveryPatch>();
         var seen = new HashSet<(int, int, int, int)>();
@@ -128,15 +133,17 @@ internal static class LiveryDecals
         for (int i = 0; i < s.Skin.Count; i++)
         {
             var t = s.Skin[i];
-            if (s.Regions[i] != LiverySurface.Region.Fin || Mathf.Max(t.A.y, Mathf.Max(t.B.y, t.C.y)) <= above) continue;
+            bool outside = false;
+            foreach (var (on, o) in planes) if (Vector3.Dot(t.A - on, o) > 0f && Vector3.Dot(t.B - on, o) > 0f && Vector3.Dot(t.C - on, o) > 0f) { outside = true; break; }
+            if (outside || !take(i)) continue;
             Vector3 mid = (t.A + t.B + t.C) * (1000f / 3f), face = Vector3.Cross(t.B - t.A, t.C - t.A), mean = t.Na + t.Nb + t.Nc;
             if (!seen.Add((Mathf.RoundToInt(mid.x), Mathf.RoundToInt(mid.y), Mathf.RoundToInt(mid.z), t.Rend))) continue;
             poly.Clear();
             poly.Add(new V { P = t.A, N = t.Na });
             if (Vector3.Dot(face, mean) > 0f) { poly.Add(new V { P = t.B, N = t.Nb }); poly.Add(new V { P = t.C, N = t.Nc }); }
             else { poly.Add(new V { P = t.C, N = t.Nc }); poly.Add(new V { P = t.B, N = t.Nb }); }
-            Clip(ref poly, ref next, new Vector3(0f, above, 0f), Vector3.down, 0f);
-            for (int k = 1; k + 1 < poly.Count; k++) Lay(s, patches, t.Rend, poly[0], poly[k], poly[k + 1], colourAt, colourAt, colourAt, new Color32(255, 255, 255, 255));
+            foreach (var (on, o) in planes) Clip(ref poly, ref next, on, o.normalized, 0f);
+            for (int k = 1; k + 1 < poly.Count; k++) Lay(s, patches, t.Rend, poly[0], poly[k], poly[k + 1], colourAt, colourAt, colourAt, new Color32(255, 255, 255, 255), LiftFlat);
         }
         return patches.Values.ToList();
     }
@@ -186,7 +193,7 @@ internal static class LiveryDecals
     }
 
     /// <summary>Adds one triangle, a hair above the skin, in its renderer's own space.</summary>
-    private static void Lay(LiverySurface s, Dictionary<int, LiveryPatch> patches, int rend, V a, V b, V c, Vector2 ua, Vector2 ub, Vector2 uc, Color32 colour)
+    private static void Lay(LiverySurface s, Dictionary<int, LiveryPatch> patches, int rend, V a, V b, V c, Vector2 ua, Vector2 ub, Vector2 uc, Color32 colour, float lift = Lift)
     {
         if (!patches.TryGetValue(rend, out var p)) patches[rend] = p = new LiveryPatch { Rend = rend };
         p.Area += Vector3.Cross(b.P - a.P, c.P - a.P).magnitude * 0.5f;
@@ -195,7 +202,7 @@ internal static class LiveryDecals
         int at = p.Vertices.Count;
         foreach (var v in new[] { a, b, c })
         {
-            p.Vertices.Add(toMesh.MultiplyPoint3x4(v.P + v.N * Lift));
+            p.Vertices.Add(toMesh.MultiplyPoint3x4(v.P + v.N * lift));
             p.Normals.Add(back.MultiplyVector(v.N).normalized); // the inverse of the inverse transpose
             p.Colours.Add(colour);
         }

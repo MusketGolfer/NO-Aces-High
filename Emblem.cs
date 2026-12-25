@@ -37,6 +37,8 @@ internal enum EmblemShape
     Dagger,
     Comet,
     Anchor,
+    /// <summary>Put together from parts (CrestDesign).</summary>
+    Composed,
 }
 
 /// <summary>A squadron emblem: one texture, or a frame sequence played at a fixed rate.</summary>
@@ -155,10 +157,21 @@ internal sealed class Emblem
     /// - Wings: a disc with a star between swept, feathered wings.
     /// - Crescent: a crescent moon cradling a star inside a thin ring.
     /// </summary>
-    internal static Emblem Generate(string squadronName, Color colour, EmblemShape shape = EmblemShape.Roundel, Side side = Side.Unknown)
+    internal static Emblem Generate(string squadronName, Color colour, EmblemShape shape = EmblemShape.Roundel, Side side = Side.Unknown, LiverySpec look = null)
     {
         if (shape == EmblemShape.Match) shape = EmblemShape.Roundel;
-        string key = squadronName + "|" + ColorUtility.ToHtmlStringRGB(colour) + "|" + shape + "|" + side;
+        // A squadron whose look has been settled (saved by the player, or remembered of a rival) has its crest everywhere.
+        look ??= LiveryLooks.Known(squadronName);
+        CrestDesign crest = null;
+        string scheme = null;
+        if (look?.Crest != null || shape == EmblemShape.Composed)
+        {
+            shape = EmblemShape.Composed;
+            int Of(string part) => look != null && look.Seeds.TryGetValue(part, out int own) ? own : Seed(squadronName);
+            crest = look?.Crest ?? CrestDesign.Of(Of("crest"));
+            scheme = look?.CrestColours ?? CrestDesign.SchemeOf(Of("crestColours"));
+        }
+        string key = squadronName + "|" + ColorUtility.ToHtmlStringRGB(colour) + "|" + shape + "|" + side + (crest != null ? "|" + crest + "|" + scheme : "");
         if (GeneratedCache.TryGetValue(key, out var cached)) return cached;
 
         // Nothing is painted on the main thread (the 256 px version took over 100 ms there, a stutter at every
@@ -173,8 +186,8 @@ internal sealed class Emblem
         GeneratedCache[key] = emblem;
         int seed = Seed(squadronName);
         var s = shape; var sd = side; var col = colour;
-        Painting.Add((emblem, System.Threading.Tasks.Task.Run(() => Paint(seed, col, s, sd, 256)), squadronName, 256));
-        Painting.Add((emblem, System.Threading.Tasks.Task.Run(() => Paint(seed, col, s, sd, SharpSize)), squadronName, SharpSize));
+        Painting.Add((emblem, System.Threading.Tasks.Task.Run(() => crest != null ? crest.Paint(col, scheme, 256) : Paint(seed, col, s, sd, 256)), squadronName, 256));
+        Painting.Add((emblem, System.Threading.Tasks.Task.Run(() => crest != null ? crest.Paint(col, scheme, SharpSize) : Paint(seed, col, s, sd, SharpSize)), squadronName, SharpSize));
         return emblem;
     }
 
@@ -182,6 +195,7 @@ internal sealed class Emblem
     internal static Color32[] Paint(int seed, Color colour, EmblemShape shape, Side side, int size)
     {
         if (shape == EmblemShape.Match) shape = EmblemShape.Roundel;
+        if (shape == EmblemShape.Composed) return CrestDesign.Of(seed).Paint(colour, CrestDesign.SchemeOf(seed), size);
         var px = new Color32[size * size];
         var painter = new Painter(seed, colour, 2f / size * 1.2f, side);
 
@@ -258,7 +272,7 @@ internal sealed class Emblem
     internal static int Seed(string text) => (text ?? "").Aggregate(17, (h, c) => unchecked(h * 31 + c)) & 0x7fffffff;
 
     /// <summary>Signed-distance shapes composited back to front; each method shades one pixel of one design.</summary>
-    private sealed class Painter
+    internal sealed class Painter
     {
         private readonly int _seed;
         private readonly Color _main, _dark, _gold, _navy;
@@ -964,12 +978,12 @@ internal sealed class Emblem
         // ---- helpers ----
 
         /// <summary>Approximate signed distance to an axis-aligned ellipse.</summary>
-        private static float Ellipse(Vector2 p, Vector2 radii) =>
+        internal static float Ellipse(Vector2 p, Vector2 radii) =>
             (new Vector2(p.x / radii.x, p.y / radii.y).magnitude - 1f) * Mathf.Min(radii.x, radii.y);
 
         private float Cover(float sdf) => Mathf.Clamp01(0.5f - sdf / _edge);
 
-        private static Color Over(Color under, Color over, float alpha, float opacity = 1f)
+        internal static Color Over(Color under, Color over, float alpha, float opacity = 1f)
         {
             alpha *= opacity;
             if (alpha <= 0f) return under;
@@ -980,27 +994,27 @@ internal sealed class Emblem
             return rgb;
         }
 
-        private static float Box(Vector2 p, Vector2 half)
+        internal static float Box(Vector2 p, Vector2 half)
         {
             var d = new Vector2(Mathf.Abs(p.x) - half.x, Mathf.Abs(p.y) - half.y);
             return new Vector2(Mathf.Max(d.x, 0f), Mathf.Max(d.y, 0f)).magnitude + Mathf.Min(Mathf.Max(d.x, d.y), 0f);
         }
 
-        private static float Seg(Vector2 p, Vector2 a, Vector2 b)
+        internal static float Seg(Vector2 p, Vector2 a, Vector2 b)
         {
             Vector2 pa = p - a, ba = b - a;
             float h = Mathf.Clamp01(Vector2.Dot(pa, ba) / Vector2.Dot(ba, ba));
             return (pa - ba * h).magnitude;
         }
 
-        private static Vector2 Rot(Vector2 p, float degrees)
+        internal static Vector2 Rot(Vector2 p, float degrees)
         {
             float a = degrees * Mathf.Deg2Rad, cs = Mathf.Cos(a), sn = Mathf.Sin(a);
             return new Vector2(cs * p.x + sn * p.y, -sn * p.x + cs * p.y);
         }
 
         /// <summary>Signed distance to a closed polygon (negative inside).</summary>
-        private static float Poly(Vector2 p, Vector2[] v)
+        internal static float Poly(Vector2 p, Vector2[] v)
         {
             float d = Vector2.Dot(p - v[0], p - v[0]);
             float s = 1f;
@@ -1015,7 +1029,7 @@ internal sealed class Emblem
             return s * Mathf.Sqrt(d);
         }
 
-        private static Vector2[] Star(int points, float outer, float inner)
+        internal static Vector2[] Star(int points, float outer, float inner)
         {
             var v = new Vector2[points * 2];
             for (int k = 0; k < v.Length; k++)
