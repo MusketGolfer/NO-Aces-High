@@ -107,7 +107,7 @@ entry is reported in the squadron menu; if it is picked, that flight uses your s
 
 ```json
 "members": [
-  { "callsign": "Vesper 22", "name": "Arkady Ilyin", "lead": true },
+  { "callsign": "Vesper 22", "name": "Vera Ilyina", "lead": true },
   { "callsign": "Vesper 99", "skill": 2.5, "aircraft": ["Ifrit"] }
 ]
 ```

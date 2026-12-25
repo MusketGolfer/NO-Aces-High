@@ -29,130 +29,934 @@
       "callsign": "Sol 1",
       "name": "Mihaly A. Shilage",
       "lead": true,
-      "skill": 3.0
+      "skill": 3.0,
+      "personality": "veteran"
     }
   ],
   "lines": {
     "awacs": [
       "AWACS: One contact. No escort. {target}, keep somebody where they can see you.",
       "AWACS: That's Mister X. Don't follow him down just because he invites you.",
-      "AWACS: Single contact, very fast, coming straight for {target}. No escorts. ...It doesn't need any.",
-      "AWACS: One bandit inbound. The transponder reads {unit}. {target}, that's the one they warned us about."
+      "AWACS: One bandit. Transponder says {unit}. Check your mirrors, {target}.",
+      "AWACS: Our last flight got a good look at him. Nobody agrees on how he got behind them."
     ],
     "awacsRematch": [
-      "AWACS: Sol 1 is back. He asked for this intercept by name."
+      "AWACS: Sol 1 is back. He asked for this intercept by name.",
+      "AWACS: Same pilot. He'll remember the way you broke."
+    ],
+    "awacsGrudge": [
+      "AWACS: Sol 1 again. Don't count on the same shot twice."
     ],
     "allied": [
       "PALA Command: Sol 1 is airborne. Clear his test area. Leave the recorder running.",
-      "PALA Command: Sol 1 has launched. {target} is his. Everyone else, stay out of his sky."
+      "PALA Command: Sol 1 has the intercept. Keep the other flights clear."
     ],
     "alliedSupport": [
       "PALA Command: Sol 1 is taking {target}. Recover your damaged aircraft now."
+    ],
+    "reinforcementArrival": [
+      "AWACS: Another contact joining. Just one. ...It's Mister X."
     ],
     "intro": [
       "I have a little time before they call me down. Fly with me, {target}.",
       "The men on the ground would like a clean test. Do make it difficult for them.",
       "I used to know every field below us. Higher up, it's easier to remember.",
-      "I want to understand the enemy.",
-      "Show me how you fly, {target}. Then I will know you.",
-      "So you are the one they talk about. Good. I was getting bored."
+      "{target}, I am going to put you on my left. I see a little better that way.",
+      "They have given me an hour. I should hate to spend it alone."
     ],
     "introRematch": [
-      "I have flown our last engagement a dozen times in my head. I still prefer this."
+      {
+        "text": "I have flown our last engagement a dozen times in my head. I still prefer this.",
+        "conditions": {
+          "support": false
+        }
+      },
+      {
+        "text": "I knew you by the way you settled into the turn.",
+        "conditions": {
+          "support": false
+        }
+      },
+      {
+        "text": "My granddaughter asked if I had made a friend. I said I wasn't certain.",
+        "conditions": {
+          "support": false
+        }
+      },
+      {
+        "text": "You left before I could ask you something, {target}.",
+        "conditions": {
+          "support": false,
+          "lastOutcome": "escaped"
+        },
+        "weight": 3,
+        "cooldown": 40
+      },
+      {
+        "text": "They made me come home last time. I was poor company at dinner.",
+        "conditions": {
+          "support": false,
+          "lastOutcome": "withdraw"
+        },
+        "weight": 3,
+        "cooldown": 40
+      },
+      {
+        "text": "The doctors have seen your work. They send their regards.",
+        "conditions": {
+          "support": false,
+          "lastOutcome": "defeated"
+        },
+        "weight": 3,
+        "cooldown": 40
+      },
+      {
+        "text": "Meeting number {meetings}. I no longer need the photograph.",
+        "conditions": {
+          "support": false,
+          "meetingsMin": 2
+        },
+        "weight": 3,
+        "cooldown": 40
+      },
+      {
+        "text": "Take your people home. I would like a few minutes with {target}.",
+        "conditions": {
+          "support": true
+        }
+      }
+    ],
+    "introGrudge": [
+      {
+        "text": "That was a very long walk back, {target}.",
+        "conditions": {
+          "support": false
+        }
+      },
+      {
+        "text": "I remember watching you go by from underneath.",
+        "conditions": {
+          "support": false
+        }
+      },
+      {
+        "text": "Take your people home. I would like a few minutes with {target}.",
+        "conditions": {
+          "support": true
+        }
+      }
     ],
     "introSupport": [
-      "Take your people home. I would like a few minutes with {target}."
+      "Take your people home. I would like a few minutes with {target}.",
+      "To the flight in trouble, turn toward me. I'll pass between you."
     ],
     "break": [
       "Very well. Begin.",
-      "Come up where I can see you."
+      "Here we are.",
+      "Your choice, then."
     ],
     "snap": [
       "There.",
       "Just a moment.",
-      "You were in my sights for a moment. A moment is enough."
+      "You held it a little too long."
     ],
     "parthian": [
-      "You followed me all the way around.",
       "I had a little more turn in reserve.",
-      "Behind me is not a safe place.",
-      "Did you think I could not see you?"
+      "I thought you might follow.",
+      "You were patient. Almost."
     ],
     "evade": [
       "Closer.",
       "Ah. That was well timed.",
       "I felt that one through the seat.",
-      "Too slow.",
-      "A missile is only a question. I know the answer."
+      "Very good.",
+      "Again, please.",
+      {
+        "text": "You are learning precisely how late I can leave it.",
+        "conditions": {
+          "support": false,
+          "missilesEvadedMin": 3
+        },
+        "weight": 3,
+        "cooldown": 40
+      },
+      {
+        "text": "I thought that was the one.",
+        "conditions": {
+          "support": false,
+          "stressMin": 0.55
+        },
+        "weight": 3,
+        "cooldown": 40
+      }
     ],
     "overshoot": [
       "You could have waited.",
       "There. Now I can see the markings.",
-      "You came too fast. Patience, {target}.",
-      "Overshot. You have a lot to learn."
+      "I used to do that myself.",
+      "In a hurry?"
     ],
     "intercept": [
       "A small target, at that speed.",
-      "Not today."
+      "Caught it.",
+      "That was close enough."
     ],
     "dark": [
       "Let's put the instruments aside for a moment.",
-      "Radar off. Let us see if you can find me."
+      "Quiet now. I'll look for you.",
+      "I prefer the sound of the air."
     ],
     "winchester": [
       "Nothing left. I find I resent the weight of the empty racks.",
-      "Nothing left to throw. We will finish this another day, {target}."
+      "Empty. We shall have to leave it there.",
+      "Control, I'm out. Yes, I heard you the first time."
     ],
     "bingo": [
       "They're calling me down. It gets earlier every year.",
-      "My fuel is low. Remember this fight, {target}. I will."
+      "That's my fuel. I let the time get away from me.",
+      "Control, the gauge says it's time. I'm turning in."
     ],
     "splash": [
       "Contact lost. Mark the time for the engineers.",
-      "That's one. Give me a moment."
+      "That's one. Give me a moment.",
+      "Did you see a seat, Control?"
     ],
     "aceKill": [
-      "One of {rival} is down. A fine pilot."
+      "One of {rival} is down. A fine pilot.",
+      "That one understood what I was doing."
     ],
     "duel": [
-      "{rival}. I wonder which one the others watch."
+      "{rival}. I wonder which one the others watch.",
+      "I recognize those markings. Let's see if I remember the pilots.",
+      {
+        "text": "Vesper callsigns. I should like to hear the debrief.",
+        "conditions": {
+          "support": false,
+          "rival": "Umbra Solis"
+        },
+        "weight": 3,
+        "cooldown": 40
+      }
     ],
     "duelSupport": [
-      "Let me have the first pass at {rival}."
+      "Let me have the first pass at {rival}.",
+      "{rival}, leave them be. I am quite alone."
+    ],
+    "rivalWithdraw": [
+      "Wise. I was enjoying that.",
+      "They know when to go home."
+    ],
+    "rivalDefeated": [
+      "I would have liked to speak to their lead.",
+      "Control, keep the other flight's names for me."
+    ],
+    "memberDamaged": [
+      "Yes, Control. I felt it.",
+      "That changed the sound a little.",
+      "Still answering nicely. Both of us.",
+      "The controls still answer. So do I."
+    ],
+    "memberSaved": [
+      "Thank you. I can manage from here."
+    ],
+    "failedAttack": [
+      "I had that quite wrong.",
+      "You waited for me to commit.",
+      "How curious. I was sure of the second one.",
+      "I shall have to come closer.",
+      {
+        "text": "I was aiming where I would have gone.",
+        "conditions": {
+          "support": false,
+          "missedShotsMin": 3
+        },
+        "weight": 3,
+        "cooldown": 40
+      }
+    ],
+    "playerDamaged": [
+      "I felt you hesitate there.",
+      "Do you still have the use of both wings?",
+      "There. Now what will you do?",
+      {
+        "text": "Enough. You have proved you can fly it hurt.",
+        "conditions": {
+          "support": false,
+          "respectMin": 0.55
+        },
+        "weight": 3,
+        "cooldown": 40
+      }
+    ],
+    "playerDisappeared": [
+      "Where did you go?",
+      "I'll give you a moment.",
+      "Very well. I'll listen.",
+      {
+        "text": "Please tell me you got that machine home.",
+        "conditions": {
+          "support": false,
+          "targetDamaged": true
+        },
+        "weight": 3,
+        "cooldown": 40
+      }
+    ],
+    "playerReacquired": [
+      "Ah, there you are.",
+      "I was beginning to think you'd gone.",
+      "Yes. Just there.",
+      {
+        "text": "That is a great deal of flying for a damaged aircraft.",
+        "conditions": {
+          "support": false,
+          "targetDamaged": true
+        },
+        "weight": 3,
+        "cooldown": 40
+      }
+    ],
+    "playerEjected": [
+      "Control, a parachute. Pass the position along.",
+      "There you are. I was afraid you'd stayed with it.",
+      "Take your time coming down. It's quiet up there."
+    ],
+    "extendedFight": [
+      "Is that the time already?",
+      "I had forgotten how good it was to be tired for this reason.",
+      {
+        "text": "Now I understand why my hands remembered you.",
+        "conditions": {
+          "support": false,
+          "met": true
+        },
+        "weight": 3,
+        "cooldown": 40
+      }
+    ],
+    "baseLost": [
+      "We've lost the field? Give me the next one.",
+      "Control, find out if the ground crew got clear."
+    ],
+    "carrierLost": [
+      "I heard the ship go quiet. How many were still aboard?"
+    ],
+    "nuclearDetonation": [
+      "Shut your eyes!",
+      "Control. Who was over there?"
     ],
     "defeated": [
       "AWACS: Sol 1 is down. Keep that patch of sky in sight. Look for a chute.",
       "AWACS: Confirmed. Mister X is off the scope. You can breathe now.",
-      "AWACS: Sol 1 is down! {target} brought him down!",
-      "AWACS: Bandit splashed. That was Mister X... {target}, you got him."
+      "AWACS: Sol 1 is down. ...Would you give me that last turn again?"
     ],
     "defeatedSupport": [
-      "AWACS: We've lost Sol 1. Somebody pick up his track."
+      "AWACS: We've lost Sol 1. Cover the gap.",
+      "AWACS: Sol 1 is down. Rescue has the last position."
     ],
     "withdraw": [
       "I told them one more pass. That was several passes ago.",
       "That's enough for today. I want to remember that turn.",
-      "Enough. I understand you now. We will meet again."
+      "Control, I'm coming in. Leave the steps where they are.",
+      "Good evening, {target}. Thank you for the company.",
+      {
+        "text": "I should have liked to shake your hand.",
+        "conditions": {
+          "support": false,
+          "respectMin": 0.5
+        },
+        "weight": 3,
+        "cooldown": 40
+      }
+    ],
+    "withdrawSupport": [
+      "My time is up. Take care of one another."
     ],
     "chatterIngress": [
       "The crew chief has moved my seat forward again.",
-      "They used to send a young man up with me to take notes.",
-      "It is very quiet when they finish the checks."
+      "It is very quiet when they finish the checks.",
+      "When I was small I thought the shadow was another aircraft.",
+      "I still reach for switches they took out years ago.",
+      "There used to be a railway through here."
     ],
     "chatterFight": [
-      "I wonder how they'll draw this one on the board.",
+      "I should like another look at that.",
       "The stick feels heavier today.",
       "There are still things I haven't tried.",
-      "I should like another look at that."
+      "I wonder how they'll draw this one on the board.",
+      "I can hear my own breathing. How disagreeable.",
+      {
+        "text": "My thumb has gone to sleep. How long have we been up?",
+        "conditions": {
+          "support": false,
+          "elapsedMin": 160
+        },
+        "weight": 3,
+        "cooldown": 40
+      },
+      {
+        "text": "For a moment I thought I knew what you were going to do.",
+        "conditions": {
+          "support": false,
+          "respectMin": 0.45
+        },
+        "weight": 3,
+        "cooldown": 40
+      },
+      {
+        "text": "Steady, Mihaly. You have time.",
+        "conditions": {
+          "support": false,
+          "stressMin": 0.5
+        },
+        "weight": 3,
+        "cooldown": 40
+      }
     ],
     "chatterFightRematch": [
-      "I remember the light was different last time."
+      {
+        "text": "I remember the light was different last time.",
+        "conditions": {
+          "support": false,
+          "aliveMin": 1
+        }
+      },
+      {
+        "text": "I was looking forward to this part.",
+        "conditions": {
+          "support": false,
+          "aliveMin": 1
+        }
+      },
+      {
+        "text": "There was a little shake of the wings before. You've cured it.",
+        "conditions": {
+          "support": false,
+          "aliveMin": 1
+        }
+      },
+      {
+        "text": "My youngest draws two aeroplanes now.",
+        "conditions": {
+          "support": false,
+          "meetingsMin": 2
+        },
+        "weight": 3,
+        "cooldown": 40
+      },
+      {
+        "text": "I still have the little scar from our last meeting.",
+        "conditions": {
+          "support": false,
+          "lastOutcome": "defeated"
+        },
+        "weight": 3,
+        "cooldown": 40
+      },
+      {
+        "text": "Anyone still listening, watch the turn.",
+        "conditions": {
+          "support": true
+        }
+      }
     ],
     "chatterFightSupport": [
-      "Anyone still listening, watch the turn."
-    ],
-    "leadDown": [
-      "So this is how it feels... You fly well, {target}."
+      "Anyone still listening, watch the turn.",
+      "If you can get home now, go."
     ]
+  },
+  "conversations": {
+    "chatterIngress": [
+      {
+        "id": "the_steps",
+        "turns": [
+          {
+            "speaker": "Test Control",
+            "text": "Sol 1, did they bring the taller steps?"
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "They did.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Test Control",
+            "text": "Any better?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "I miss being able to jump.",
+            "delay": 1.0
+          }
+        ],
+        "onCombatStarted": [
+          {
+            "speaker": "Sol 1",
+            "text": "I shall call you back."
+          }
+        ]
+      },
+      {
+        "id": "the_train",
+        "turns": [
+          {
+            "speaker": "Sol 1",
+            "text": "There was a train I used to race through this valley."
+          },
+          {
+            "speaker": "Test Control",
+            "text": "How fast did it go?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "I have no idea. I was on a bicycle.",
+            "delay": 0.8
+          }
+        ],
+        "onCombatStarted": [
+          {
+            "speaker": "Sol 1",
+            "text": "Ah. Company."
+          }
+        ]
+      },
+      {
+        "id": "the_clock",
+        "turns": [
+          {
+            "speaker": "Test Control",
+            "text": "Your watch is running slow again."
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "It belonged to my father.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Test Control",
+            "text": "Do you want us to set it?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "No. He was late for everything.",
+            "delay": 0.45
+          }
+        ]
+      },
+      {
+        "id": "the_small_one",
+        "turns": [
+          {
+            "speaker": "Test Control",
+            "text": "The little one wants to know which aircraft is yours."
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "Tell her to look for the one that waves.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Test Control",
+            "text": "She's been waving at all of them.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "Good.",
+            "delay": 1.2
+          }
+        ],
+        "onCombatStarted": [
+          {
+            "speaker": "Sol 1",
+            "text": "Take her inside now."
+          }
+        ]
+      },
+      {
+        "id": "the_form",
+        "turns": [
+          {
+            "speaker": "Test Control",
+            "text": "They need a nationality on the form."
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "The ink will have dried by the time you find it.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Test Control",
+            "text": "What did you put last time?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "The name of the river.",
+            "delay": 1.0
+          }
+        ]
+      },
+      {
+        "id": "the_drawing",
+        "turns": [
+          {
+            "speaker": "Sol 1",
+            "text": "My granddaughter drew you, {target}."
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "She put you in front.",
+            "delay": 1.1
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "She thought we were going somewhere together.",
+            "delay": 1.6
+          }
+        ],
+        "conditions": {
+          "met": true,
+          "support": false
+        }
+      },
+      {
+        "id": "the_request",
+        "turns": [
+          {
+            "speaker": "Test Control",
+            "text": "We could have found you a gentler flight."
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "I gave you a name.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Test Control",
+            "text": "You gave us a description of a turn.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "And you found the pilot.",
+            "delay": 0.45
+          }
+        ],
+        "conditions": {
+          "met": true,
+          "support": false
+        }
+      },
+      {
+        "id": "friends",
+        "turns": [
+          {
+            "speaker": "Test Control",
+            "text": "The friendly flight wants to know where you want them."
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "Somewhere warm, with a cup of coffee.",
+            "delay": 0.45
+          }
+        ],
+        "conditions": {
+          "support": true
+        }
+      }
+    ],
+    "chatterFight": [
+      {
+        "id": "one_needle",
+        "turns": [
+          {
+            "speaker": "Test Control",
+            "text": "Which instrument are you watching?"
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "The little one that tells me how much time I have left.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Test Control",
+            "text": "Fuel?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "Yes. Fuel.",
+            "delay": 0.9
+          }
+        ],
+        "conditions": {
+          "elapsedMin": 65
+        }
+      },
+      {
+        "id": "pressure",
+        "turns": [
+          {
+            "speaker": "Test Control",
+            "text": "You're squeezing too hard again."
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "I beg your pardon?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Test Control",
+            "text": "Your right hand. Open it.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "Ah. Thank you.",
+            "delay": 1.4
+          }
+        ],
+        "conditions": {
+          "elapsedMin": 45
+        }
+      },
+      {
+        "id": "what_to_keep",
+        "turns": [
+          {
+            "speaker": "Test Control",
+            "text": "The engineers want the last turn marked."
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "Mark the pause before it.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Test Control",
+            "text": "There was no input.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "Precisely.",
+            "delay": 0.45
+          }
+        ],
+        "conditions": {
+          "support": false
+        }
+      },
+      {
+        "id": "the_sight",
+        "turns": [
+          {
+            "speaker": "Sol 1",
+            "text": "For a moment there, I could see into your cockpit."
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "I wonder what you saw in mine.",
+            "delay": 1.4
+          }
+        ],
+        "conditions": {
+          "support": false,
+          "targetFlying": true
+        }
+      },
+      {
+        "id": "old_habit",
+        "turns": [
+          {
+            "speaker": "Test Control",
+            "text": "You keep looking over your left shoulder."
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "There used to be a young man there.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Test Control",
+            "text": "Shall we send someone?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "He would be older than you are now.",
+            "delay": 1.5
+          }
+        ]
+      },
+      {
+        "id": "trade_places",
+        "turns": [
+          {
+            "speaker": "Sol 1",
+            "text": "{target}, let us trade seats tomorrow."
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "I'd like to see what it takes to stay with me.",
+            "delay": 1.2
+          }
+        ],
+        "conditions": {
+          "respectMin": 0.5,
+          "support": false
+        }
+      },
+      {
+        "id": "different_light",
+        "turns": [
+          {
+            "speaker": "Test Control",
+            "text": "Do you want your previous run on the display?"
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "No. Look how much better the pilot is today.",
+            "delay": 0.45
+          }
+        ],
+        "conditions": {
+          "met": true,
+          "support": false
+        }
+      },
+      {
+        "id": "one_more",
+        "turns": [
+          {
+            "speaker": "Test Control",
+            "text": "You said one more turn."
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "I did.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Test Control",
+            "text": "That was three turns ago.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "I was counting theirs.",
+            "delay": 1.0
+          }
+        ],
+        "conditions": {
+          "elapsedMin": 150
+        }
+      }
+    ],
+    "extendedFight": [
+      {
+        "id": "unplanned",
+        "turns": [
+          {
+            "speaker": "Test Control",
+            "text": "Sol 1, the test ended some time ago."
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "Did it go well?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Test Control",
+            "text": "We have everything we came for.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "I haven't.",
+            "delay": 1.6
+          }
+        ],
+        "conditions": {
+          "support": false
+        }
+      }
+    ],
+    "playerDisappeared": [
+      {
+        "id": "quiet",
+        "turns": [
+          {
+            "speaker": "Test Control",
+            "text": "Shall we call you in?"
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "Wait. I know this silence.",
+            "delay": 1.1
+          }
+        ],
+        "conditions": {
+          "met": true,
+          "support": false
+        }
+      }
+    ],
+    "playerEjected": [
+      {
+        "id": "good_news",
+        "turns": [
+          {
+            "speaker": "Test Control",
+            "text": "Sol 1, confirm the pilot got out."
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "Yes. Tell them that part first.",
+            "delay": 0.45
+          }
+        ],
+        "conditions": {
+          "support": false
+        }
+      }
+    ],
+    "withdraw": [
+      {
+        "id": "the_walk",
+        "turns": [
+          {
+            "speaker": "Test Control",
+            "text": "We'll have a car waiting."
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "Send it away. I should like to walk.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Test Control",
+            "text": "It's a long way.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Sol 1",
+            "text": "I have quite a lot to think about.",
+            "delay": 1.25
+          }
+        ],
+        "conditions": {
+          "elapsedMin": 180,
+          "support": false
+        }
+      }
+    ]
+  },
+  "radio": {
+    "fallback": false
   }
 }

@@ -17,7 +17,11 @@
     "Mercator"
   ],
   "liveryStyle": "air-superiority",
-  "generatedLivery": { "leaderMarkings": { "style": "goldFinCap" } },
+  "generatedLivery": {
+    "leaderMarkings": {
+      "style": "goldFinCap"
+    }
+  },
   "members": [
     {
       "callsign": "Leviathan One",
@@ -196,7 +200,94 @@
             }
           }
         }
-      ]
+      ],
+      "personality": "veteran",
+      "lines": {
+        "chatterIngressStrike": [
+          "There's a cup rattling somewhere. I'll find it when we're down.",
+          "I want everyone on this channel. Even the quiet ones."
+        ],
+        "chatterFightGround": [
+          "Keep talking. I can hear you over the engines.",
+          {
+            "text": "Don't follow them out. They'll come back.",
+            "conditions": {
+              "aliveMin": 2
+            }
+          },
+          {
+            "text": "There used to be a voice in each ear.",
+            "conditions": {
+              "lastSurvivor": true
+            },
+            "weight": 3,
+            "cooldown": 40
+          },
+          {
+            "text": "Ilse, your light is the only one I can find.",
+            "conditions": {
+              "alive": 2,
+              "flying": "Siren One"
+            },
+            "weight": 3,
+            "cooldown": 40
+          }
+        ],
+        "memberDamaged": [
+          "I felt that through the floor.",
+          "The wheel kicked. I've got it back.",
+          "She's making a new sound. One moment."
+        ],
+        "memberSaved": [
+          "Thank you. I had my hands full."
+        ],
+        "intercept": [
+          "Took that one myself.",
+          "It's gone. I can see the pieces."
+        ],
+        "evade": [
+          "It missed. Everybody breathe."
+        ],
+        "firstLoss": [
+          "Group, write down the time beside {callsign}.",
+          "I heard that one go. Close up."
+        ],
+        "severalDown": [
+          "Wait. Let me count again."
+        ],
+        "lastTwo": [
+          "Stay where I can see you. Either side will do.",
+          {
+            "text": "Remora, come up by my window.",
+            "conditions": {
+              "alive": 2,
+              "flying": "Remora One"
+            },
+            "weight": 3,
+            "cooldown": 40
+          }
+        ],
+        "lastMan": [
+          "No more calls. Just these four engines.",
+          "Group, if I say something, answer me straight away."
+        ],
+        "vitalLeaving": [
+          "Give me the whole sky for a moment. Coming around."
+        ],
+        "withdrawGround": [
+          "Group, this is Reyne. I'll bring her home."
+        ],
+        "wingmanDown": [
+          {
+            "text": "Siren One? Ilse, call me twice.",
+            "conditions": {
+              "subject": "Siren One"
+            },
+            "weight": 3,
+            "cooldown": 40
+          }
+        ]
+      }
     },
     {
       "callsign": "Remora One",
@@ -208,6 +299,93 @@
       "post": "close",
       "loadout": {
         "fuel": 1.0
+      },
+      "personality": "autonomous",
+      "lines": {
+        "escort": [
+          "L11 / CONTACT IN"
+        ],
+        "rejoin": [
+          "L11 / CLOSE / SET"
+        ],
+        "memberDamaged": [
+          "L11 / HIT / ACTIVE"
+        ],
+        "intercept": [
+          "L11 / CLEAR"
+        ],
+        "splash": [
+          "L11 / CONTACT END"
+        ],
+        "evade": [
+          "L11 / MISS"
+        ],
+        "snap": [
+          "L11 / SHOT"
+        ],
+        "split": [
+          "L11 / OUT"
+        ],
+        "splitThreat": [
+          "L11 / CROSSING"
+        ],
+        "cover": [
+          "L11 / GUARD"
+        ],
+        "memberSaved": [
+          "L11 / CLEAR / RESET"
+        ],
+        "failedAttack": [
+          "L11 / NO EFFECT"
+        ],
+        "firstLoss": [
+          "L11 / LINK LOST"
+        ],
+        "wingmanDown": [
+          "L11 / LINK LOST"
+        ],
+        "vitalDown": [
+          "L11 / REFERENCE LOST"
+        ],
+        "lastTwo": [
+          "L11 / PAIR"
+        ],
+        "severalDown": [
+          "L11 / LINKS LOST"
+        ],
+        "chatterIngressStrike": [
+          "L11 / CLOSE / CHECK"
+        ],
+        "chatterFightGround": [
+          "L11 / CLOSE / ACTIVE"
+        ],
+        "bingo": [
+          "L11 / RETURN / FUEL"
+        ],
+        "winchesterGround": [
+          "L11 / RETURN / EMPTY"
+        ],
+        "aceKill": [
+          "L11 / CONTACT END"
+        ],
+        "overshoot": [
+          "L11 / PASSED"
+        ],
+        "parthian": [
+          "L11 / SHOT AFT"
+        ],
+        "rifle": [
+          "L11 / AWAY"
+        ],
+        "playerDamaged": [
+          "L11 / HIT"
+        ],
+        "playerReacquired": [
+          "L11 / FOUND"
+        ],
+        "playerDisappeared": [
+          "L11 / LOST"
+        ]
       }
     },
     {
@@ -220,6 +398,93 @@
       "post": "close",
       "loadout": {
         "fuel": 1.0
+      },
+      "personality": "autonomous",
+      "lines": {
+        "escort": [
+          "L12 / CONTACT IN"
+        ],
+        "rejoin": [
+          "L12 / CLOSE / SET"
+        ],
+        "memberDamaged": [
+          "L12 / HIT / ACTIVE"
+        ],
+        "intercept": [
+          "L12 / CLEAR"
+        ],
+        "splash": [
+          "L12 / CONTACT END"
+        ],
+        "evade": [
+          "L12 / MISS"
+        ],
+        "snap": [
+          "L12 / SHOT"
+        ],
+        "split": [
+          "L12 / OUT"
+        ],
+        "splitThreat": [
+          "L12 / CROSSING"
+        ],
+        "cover": [
+          "L12 / GUARD"
+        ],
+        "memberSaved": [
+          "L12 / CLEAR / RESET"
+        ],
+        "failedAttack": [
+          "L12 / NO EFFECT"
+        ],
+        "firstLoss": [
+          "L12 / LINK LOST"
+        ],
+        "wingmanDown": [
+          "L12 / LINK LOST"
+        ],
+        "vitalDown": [
+          "L12 / REFERENCE LOST"
+        ],
+        "lastTwo": [
+          "L12 / PAIR"
+        ],
+        "severalDown": [
+          "L12 / LINKS LOST"
+        ],
+        "chatterIngressStrike": [
+          "L12 / CLOSE / CHECK"
+        ],
+        "chatterFightGround": [
+          "L12 / CLOSE / ACTIVE"
+        ],
+        "bingo": [
+          "L12 / RETURN / FUEL"
+        ],
+        "winchesterGround": [
+          "L12 / RETURN / EMPTY"
+        ],
+        "aceKill": [
+          "L12 / CONTACT END"
+        ],
+        "overshoot": [
+          "L12 / PASSED"
+        ],
+        "parthian": [
+          "L12 / SHOT AFT"
+        ],
+        "rifle": [
+          "L12 / AWAY"
+        ],
+        "playerDamaged": [
+          "L12 / HIT"
+        ],
+        "playerReacquired": [
+          "L12 / FOUND"
+        ],
+        "playerDisappeared": [
+          "L12 / LOST"
+        ]
       }
     },
     {
@@ -239,6 +504,62 @@
           "Inner Wing Pylons": "Radar Jamming Pod",
           "Outer Wing Pylons": "ARAD-116 x2"
         }
+      },
+      "personality": "protective",
+      "lines": {
+        "chatterIngressStrike": [
+          "Siren One. I can see both your wingtips, Magda.",
+          "One, your microphone's open. Leave it."
+        ],
+        "chatterFightGround": [
+          "Hold the turn. I'll tell you when you're clear.",
+          "I've got the back of the formation."
+        ],
+        "escort": [
+          "Leave the big one alone.",
+          "Taking the close one. Stay with her."
+        ],
+        "memberDamaged": [
+          "Hit aft. I still have control."
+        ],
+        "memberSaved": [
+          "Thank you. I was running out of ideas."
+        ],
+        "firstLoss": [
+          "{callsign}, Ilse here. Try the other set.",
+          {
+            "text": "Teodor, try the spare. Please.",
+            "conditions": {
+              "subject": "Siren Two"
+            },
+            "weight": 3,
+            "cooldown": 40
+          }
+        ],
+        "vitalDown": [
+          "Magda, it's Ilse. Answer me.",
+          "Group, put me through to the crew. Anyone.",
+          {
+            "text": "I see a seat. Get rescue on this channel.",
+            "conditions": {
+              "ejected": true
+            },
+            "weight": 3,
+            "cooldown": 40
+          }
+        ],
+        "evade": [
+          "Clear. Checking behind."
+        ],
+        "rejoin": [
+          "Siren One back in the mirror."
+        ],
+        "splitThreat": [
+          "Hold steady. Coming through."
+        ],
+        "cover": [
+          "Let them come past you. I'm here."
+        ]
       }
     },
     {
@@ -258,6 +579,43 @@
           "Inner Wing Pylons": "Radar Jamming Pod",
           "Outer Wing Pylons": "ARAD-116 x2"
         }
+      },
+      "personality": "professional",
+      "lines": {
+        "chatterIngressStrike": [
+          "Siren Two. I've got the spare set up.",
+          "There's a whistle on this channel. Anybody else hear it?"
+        ],
+        "chatterFightGround": [
+          "Don't all talk at once. I'm trying to hear something."
+        ],
+        "magnum": [
+          "Siren Two. Away.",
+          "Off clean. Waiting for quiet."
+        ],
+        "radarKill": [
+          "There. Hear the difference?",
+          "Quiet now."
+        ],
+        "hold": [
+          "Still noisy. Give me a moment."
+        ],
+        "memberDamaged": [
+          "I've lost a receiver. Talk into the other ear."
+        ],
+        "evade": [
+          "Passed under me. I heard it."
+        ],
+        "vitalDown": [
+          "Group, I've lost her voice. Check the other set.",
+          "Leviathan One, try me on either side. Colonel?"
+        ],
+        "firstLoss": [
+          "Nothing from {callsign}. Checking the spare."
+        ],
+        "failedAttack": [
+          "Still there. Give me another moment."
+        ]
       }
     },
     {
@@ -270,6 +628,93 @@
       "post": "ahead",
       "loadout": {
         "fuel": 1.0
+      },
+      "personality": "autonomous",
+      "lines": {
+        "escort": [
+          "L13 / CONTACT IN"
+        ],
+        "rejoin": [
+          "L13 / OUTER / SET"
+        ],
+        "memberDamaged": [
+          "L13 / HIT / ACTIVE"
+        ],
+        "intercept": [
+          "L13 / CLEAR"
+        ],
+        "splash": [
+          "L13 / CONTACT END"
+        ],
+        "evade": [
+          "L13 / MISS"
+        ],
+        "snap": [
+          "L13 / SHOT"
+        ],
+        "split": [
+          "L13 / OUT"
+        ],
+        "splitThreat": [
+          "L13 / CROSSING"
+        ],
+        "cover": [
+          "L13 / GUARD"
+        ],
+        "memberSaved": [
+          "L13 / CLEAR / RESET"
+        ],
+        "failedAttack": [
+          "L13 / NO EFFECT"
+        ],
+        "firstLoss": [
+          "L13 / LINK LOST"
+        ],
+        "wingmanDown": [
+          "L13 / LINK LOST"
+        ],
+        "vitalDown": [
+          "L13 / REFERENCE LOST"
+        ],
+        "lastTwo": [
+          "L13 / PAIR"
+        ],
+        "severalDown": [
+          "L13 / LINKS LOST"
+        ],
+        "chatterIngressStrike": [
+          "L13 / OUTER / CHECK"
+        ],
+        "chatterFightGround": [
+          "L13 / OUTER / ACTIVE"
+        ],
+        "bingo": [
+          "L13 / RETURN / FUEL"
+        ],
+        "winchesterGround": [
+          "L13 / RETURN / EMPTY"
+        ],
+        "aceKill": [
+          "L13 / CONTACT END"
+        ],
+        "overshoot": [
+          "L13 / PASSED"
+        ],
+        "parthian": [
+          "L13 / SHOT AFT"
+        ],
+        "rifle": [
+          "L13 / AWAY"
+        ],
+        "playerDamaged": [
+          "L13 / HIT"
+        ],
+        "playerReacquired": [
+          "L13 / FOUND"
+        ],
+        "playerDisappeared": [
+          "L13 / LOST"
+        ]
       }
     },
     {
@@ -282,134 +727,385 @@
       "post": "ahead",
       "loadout": {
         "fuel": 1.0
+      },
+      "personality": "autonomous",
+      "lines": {
+        "escort": [
+          "L14 / CONTACT IN"
+        ],
+        "rejoin": [
+          "L14 / OUTER / SET"
+        ],
+        "memberDamaged": [
+          "L14 / HIT / ACTIVE"
+        ],
+        "intercept": [
+          "L14 / CLEAR"
+        ],
+        "splash": [
+          "L14 / CONTACT END"
+        ],
+        "evade": [
+          "L14 / MISS"
+        ],
+        "snap": [
+          "L14 / SHOT"
+        ],
+        "split": [
+          "L14 / OUT"
+        ],
+        "splitThreat": [
+          "L14 / CROSSING"
+        ],
+        "cover": [
+          "L14 / GUARD"
+        ],
+        "memberSaved": [
+          "L14 / CLEAR / RESET"
+        ],
+        "failedAttack": [
+          "L14 / NO EFFECT"
+        ],
+        "firstLoss": [
+          "L14 / LINK LOST"
+        ],
+        "wingmanDown": [
+          "L14 / LINK LOST"
+        ],
+        "vitalDown": [
+          "L14 / REFERENCE LOST"
+        ],
+        "lastTwo": [
+          "L14 / PAIR"
+        ],
+        "severalDown": [
+          "L14 / LINKS LOST"
+        ],
+        "chatterIngressStrike": [
+          "L14 / OUTER / CHECK"
+        ],
+        "chatterFightGround": [
+          "L14 / OUTER / ACTIVE"
+        ],
+        "bingo": [
+          "L14 / RETURN / FUEL"
+        ],
+        "winchesterGround": [
+          "L14 / RETURN / EMPTY"
+        ],
+        "aceKill": [
+          "L14 / CONTACT END"
+        ],
+        "overshoot": [
+          "L14 / PASSED"
+        ],
+        "parthian": [
+          "L14 / SHOT AFT"
+        ],
+        "rifle": [
+          "L14 / AWAY"
+        ],
+        "playerDamaged": [
+          "L14 / HIT"
+        ],
+        "playerReacquired": [
+          "L14 / FOUND"
+        ],
+        "playerDisappeared": [
+          "L14 / LOST"
+        ]
       }
     }
   ],
   "lines": {
     "awacsStrike": [
       "AWACS: Mercator inbound under escort. Count the escorts later. Stop Leviathan One.",
-      "AWACS: {target}, look for the straight track through the middle. That's Leviathan."
+      "AWACS: Look for the straight track through the middle. That's Leviathan.",
+      "AWACS: Multiple contacts. The one holding steady is the one I need you to stop."
+    ],
+    "awacs": [
+      "AWACS: Leviathan is up. Find the Mercator.",
+      "AWACS: Leviathan One is your priority. Don't get drawn away."
     ],
     "awacsRematch": [
-      "AWACS: Leviathan again. Same escorts, same straight line. Stop Leviathan One."
+      "AWACS: Leviathan again. Same straight line. Stay with the big one.",
+      "AWACS: Remember how far those escorts will take you from the Mercator."
     ],
     "awacsGrudge": [
       "AWACS: They lost {fallen} last time and still came back. The Mercator is your priority."
     ],
     "alliedStrike": [
-      "Group Control: Leviathan has the corridor. Keep all friendly traffic out of her way."
+      "Group Control: Leviathan has the corridor. Keep friendly traffic clear.",
+      "Group Control: Give the Mercator room. Hold all routine calls."
+    ],
+    "allied": [
+      "Group Control: Leviathan is up. Clear the frequency."
+    ],
+    "alliedSupport": [
+      "Group Control: Leviathan on frequency. Give the screen room."
     ],
     "introStrike": [
       "Leviathan One. I have the course. The rest of you have the sky.",
-      "Remora, mind the wings. Siren, mind the noise. I'll take us in."
+      "Remora, mind the wings. Siren, mind the noise. I'll take us in.",
+      "This is Colonel Reyne. If you need my attention, say my name once."
+    ],
+    "intro": [
+      "Leviathan One, steady. Call anything that comes close."
+    ],
+    "introSupport": [
+      "Friendly flights, keep clear of my wings. Good to have you here."
     ],
     "introRematch": [
-      "Same crew chief. Same lecture about bringing her home in one piece."
+      "Same crew chief. Same lecture about bringing her home in one piece.",
+      "I know that voice on the other channel. Mind the gaps."
     ],
     "introGrudge": [
-      "I left {fallen} on the manifest. I'll fix it when we get back."
+      "I left {fallen} on the board. I'll fix it when we get back.",
+      "We know where the line broke last time. Watch it for {fallen}."
+    ],
+    "duel": [
+      "{rival} is in the corridor. Nobody chases them out of it.",
+      "Let {rival} come to us."
+    ],
+    "duelSupport": [
+      "Give {rival} a wide berth. Keep the formation tight."
+    ],
+    "reinforcementArrival": [
+      "AWACS: More tracks joining. That's Leviathan under escort."
+    ],
+    "rivalWithdraw": [
+      "They're pulling away. Let them go."
+    ],
+    "rivalDefeated": [
+      "Other flight accounted for. Keep looking."
     ],
     "breakGround": [
-      "Take your posts. If you lose sight of me, you're too far out."
+      "Take your posts. If you lose sight of me, you're too far out.",
+      "Open the screen. Hold your places."
+    ],
+    "break": [
+      "Take station. Watch the gaps."
     ],
     "escort": [
-      "Contact inside the ring. {callsign} committing.",
-      "{callsign}, intruder near Leviathan One. Engaging."
+      "Inside the ring. Committing.",
+      "Contact close. Taking it."
     ],
     "hold": [
-      "Leviathan One, holding here. Siren, clear the way.",
-      "Not yet. Siren, tell me when it's quiet."
+      "Holding here. Tell me when it's quiet.",
+      "Not yet. Give it a moment.",
+      "We'll wait. Keep listening."
+    ],
+    "vitalArrived": [
+      "From here on I want to hear every warning.",
+      "Cut the small talk now. I'm listening.",
+      "Steady. One call at a time."
     ],
     "vitalLaunch": [
       "Now. Hold her steady.",
-      "That's the mark. Keep her level."
+      "That's the mark. Keep her level.",
+      "There. Mark the time.",
+      "Good. Easy on the controls."
     ],
     "vitalLeaving": [
-      "Leviathan One coming around. Give me room for the turn."
+      "Leviathan One coming around. Give me room for the turn.",
+      "Coming round. Watch the outside wing.",
+      "One turning home. Check in as you can."
     ],
     "vitalAway": [
-      "AWACS: Leviathan One is out of reach. Deal with what it left behind.",
-      "AWACS: We've lost Leviathan One at the edge of the scope. It got away."
-    ],
-    "vitalArrived": [
-      "Fifteen kilometres. From here on, I want to hear every warning.",
-      "Fifteen out. Siren, keep that door open."
-    ],
-    "groundKill": [
-      "That's done.",
-      "Good. Moving on."
-    ],
-    "intercept": [
-      "Missile burned down.",
-      "Inbound missile gone. Next."
-    ],
-    "radarKill": [
-      "Radar's down. It's quieter already.",
-      "One less pair of eyes. Stay on Leviathan One."
-    ],
-    "rifle": [
-      "Away. Turning off."
-    ],
-    "magnum": [
-      "Siren, magnum. Keep your radars on, I dare you."
-    ],
-    "wingmanDown": [
-      "{callsign} is gone. Close the gap, keep the ring tight.",
-      "We lost {callsign}. Nobody turns. Hold course, all of you."
+      "AWACS: Leviathan One is out of reach. Keep scanning.",
+      "AWACS: Lost the Mercator at the edge of the scope. It got away."
     ],
     "vitalDown": [
-      "Leviathan One, do you copy? Magda, answer me!",
-      "The Mercator's going in. Mark the wreck. Get everyone else clear."
+      "Leviathan One, do you copy?",
+      "Lost the Mercator. Mark the last position.",
+      "Leviathan One off the net. Keep clear."
+    ],
+    "dronesDone": [
+      "AWACS: Last contact gone. Check the picture again.",
+      "AWACS: Scope clear. Stand by."
+    ],
+    "objectiveLost": [
+      "Group Control, mark the time.",
+      "Copy the change. Keep the channel open."
+    ],
+    "groundKill": [
+      "Confirmed. Moving on.",
+      "Good. Back on frequency."
+    ],
+    "intercept": [
+      "Inbound gone. Next.",
+      "Intercept confirmed.",
+      "Clear."
+    ],
+    "radarKill": [
+      "It's quieter already.",
+      "One less voice on the set."
+    ],
+    "rifle": [
+      "Away.",
+      "Off clean."
+    ],
+    "magnum": [
+      "Away. Listening.",
+      "Quiet on my side."
+    ],
+    "shipKill": [
+      "Contact gone. Keep looking."
+    ],
+    "lowIngress": [
+      "Coming down. Watch the separation."
+    ],
+    "wingmanDown": [
+      "{callsign} is gone. Close the gap.",
+      "Lost {callsign}. Hold the line."
+    ],
+    "firstLoss": [
+      "Lost {callsign}. Close the gap.",
+      "One off the net. Take up the slack."
+    ],
+    "severalDown": [
+      "Several missing. Sound off.",
+      "Multiple losses. Check the spacing."
+    ],
+    "halfStrength": [
+      "Short screen. Draw in."
+    ],
+    "lastTwo": [
+      "Two left. Keep the channel open.",
+      "Just the pair now. Stay close."
+    ],
+    "lastMan": [
+      "One voice on the net. Still here.",
+      "Group, I have the frequency to myself."
+    ],
+    "leadDown": [
+      "Lead off the net. Group, take the watch."
+    ],
+    "newLead": [
+      "{self} has the net."
     ],
     "defeatedGround": [
-      "AWACS: Leviathan One is down. Watch the escorts. Some of them are still armed.",
-      "AWACS: The Mercator is down. That was the one that mattered."
+      "AWACS: Leviathan One is down. Watch the escorts.",
+      "AWACS: The Mercator is down. Keep an eye on the rest."
+    ],
+    "defeated": [
+      "AWACS: Leviathan One is down. Confirmed."
+    ],
+    "defeatedSupport": [
+      "AWACS: We've lost Leviathan One. Watch for survivors."
     ],
     "winchesterGround": [
-      "{callsign}, my part is done. Turning for home.",
-      "{callsign}, finished here. Heading back."
+      "{self}, finished here. Heading back.",
+      "{self}, empty. Leaving the net."
+    ],
+    "winchester": [
+      "{self}, empty. Breaking away."
     ],
     "bingo": [
-      "{callsign}, low on fuel. I can't stay with you."
+      "{self}, low on fuel. I can't stay.",
+      "{self}, bingo. Turning home."
     ],
     "splash": [
-      "One threat down. Check the other side.",
-      "Contact gone. Back to station."
+      "Contact gone. Back to station.",
+      "One clear. Check the other side."
     ],
     "withdrawGround": [
-      "Leviathan One, that's all. Escort, form on me. We're going home.",
-      "Leviathan One, turning for home. Well flown, everyone."
+      "Group, we're turning home. Keep the line open.",
+      "Coming home now. Well flown."
+    ],
+    "withdraw": [
+      "Group Control, heading back."
+    ],
+    "withdrawCalled": [
+      "AWACS: Leviathan is turning away."
     ],
     "chatterIngressStrike": [
-      "Preflight signed. Someone owes the crew chief a pencil.",
-      "Keep the channel open for the big ship.",
-      "There's a lot of empty air under us today."
+      {
+        "text": "Preflight signed. Someone owes the crew chief a pencil.",
+        "conditions": {
+          "personality": "!autonomous"
+        }
+      },
+      {
+        "text": "Keep the channel open for One.",
+        "conditions": {
+          "personality": "!autonomous"
+        }
+      },
+      {
+        "text": "There's a lot of empty air under us today.",
+        "conditions": {
+          "personality": "!autonomous"
+        }
+      }
     ],
     "chatterFightGround": [
-      "Don't chase! Stay with Leviathan One!",
-      "Watch the blind side of the transport.",
-      "Leave room for the turn. She takes a lot of sky."
+      {
+        "text": "Watch the blind side.",
+        "conditions": {
+          "personality": "!autonomous"
+        }
+      },
+      {
+        "text": "Leave room for the turn. She takes a lot of sky.",
+        "conditions": {
+          "personality": "!autonomous",
+          "aliveMin": 2
+        }
+      },
+      {
+        "text": "Mind the gap.",
+        "conditions": {
+          "personality": "!autonomous",
+          "aliveMin": 2
+        }
+      }
+    ],
+    "chatterFightGrudge": [
+      {
+        "text": "Watch the gap where we lost {fallen}.",
+        "conditions": {
+          "personality": "!autonomous"
+        }
+      }
+    ],
+    "chatterFightRematch": [
+      {
+        "text": "Same voices on the other side.",
+        "conditions": {
+          "personality": "!autonomous"
+        }
+      }
+    ],
+    "chatterFight": [
+      {
+        "text": "Still listening.",
+        "conditions": {
+          "personality": "!autonomous"
+        }
+      }
     ],
     "evade": [
-      "Clear of that one. Check the corridor."
+      "Clear of that one.",
+      "Missile passed."
     ],
     "cover": [
-      "Bring them back toward the screen."
+      "Bring them back toward the screen.",
+      "I can take them. Keep going."
     ],
     "snap": [
-      "Short window. Firing."
+      "Firing.",
+      "Short window."
     ],
     "overshoot": [
-      "They ran right past. Turning back."
+      "They ran right past.",
+      "Clear behind."
     ],
     "parthian": [
       "Took the shot on the way around."
     ],
     "dark": [
-      "Emissions down. Stay on the route."
-    ],
-    "duel": [
-      "{rival} is in the corridor. Nobody chases them out of it."
+      "Emissions down. Stay together."
     ],
     "aceKill": [
       "One of {rival} down. Mind the gap."
@@ -418,16 +1114,705 @@
       "Leaving station to check a contact."
     ],
     "splitThreat": [
-      "I'm coming across your tail. Stay steady."
+      "Crossing your tail. Stay steady."
     ],
     "rejoin": [
-      "Returning to the screen."
+      "Returning to the screen.",
+      "Back in place."
     ],
-    "shipKill": [
-      "Ship's gone. Check for launches."
+    "pincer": [
+      "Both sides. Keep it close."
     ],
-    "chatterFightGrudge": [
-      "Watch the gap where we lost {fallen}."
+    "salvo": [
+      "Together. Now."
+    ],
+    "memberDamaged": [
+      "Hit. Still on the net.",
+      "Damaged. Holding."
+    ],
+    "memberSaved": [
+      "Clear again. Thank you."
+    ],
+    "failedAttack": [
+      "No effect. Leave it."
+    ],
+    "playerDamaged": [
+      "A hit. Still moving."
+    ],
+    "playerDisappeared": [
+      "Contact lost. Don't chase."
+    ],
+    "playerReacquired": [
+      "Back in sight. Watch the gap."
+    ],
+    "playerEjected": [
+      "Pilot clear. Give them room."
+    ],
+    "playerMultiKill": [
+      "Two in quick succession. Close up."
+    ],
+    "playerGunsKill": [
+      "Guns inside the screen!"
+    ],
+    "extendedFight": [
+      "Group, check the time. We've been up a while."
+    ],
+    "baseLost": [
+      "Group, acknowledge the last call."
+    ],
+    "carrierLost": [
+      "Group, say again. You're breaking up."
+    ],
+    "nuclearDetonation": [
+      "Flash! Eyes down!",
+      "Group, do you still read?"
     ]
+  },
+  "conversations": {
+    "chatterIngress": [
+      {
+        "id": "the_pencil",
+        "turns": [
+          {
+            "speaker": "Siren One",
+            "text": "Who signed for my pencil?"
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "I did.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Siren One",
+            "text": "It was chained to the desk.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "I know. It's a very short chain.",
+            "delay": 0.9
+          }
+        ],
+        "onCombatStarted": [
+          {
+            "speaker": "Leviathan One",
+            "text": "Later, Ilse. Watch my tail."
+          }
+        ]
+      },
+      {
+        "id": "four_notes",
+        "turns": [
+          {
+            "speaker": "Siren Two",
+            "text": "One, I can hear four different notes when you talk."
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "That's good.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Siren Two",
+            "text": "Why?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "There are four engines.",
+            "delay": 0.45
+          }
+        ],
+        "onCombatStarted": [
+          {
+            "speaker": "Siren Two",
+            "text": "Clear on my side."
+          }
+        ],
+        "onLeadLost": [
+          {
+            "speaker": "Group Control",
+            "text": "Leviathan One, radio check."
+          }
+        ]
+      },
+      {
+        "id": "roll_call",
+        "turns": [
+          {
+            "speaker": "Leviathan One",
+            "text": "Remora. One word each."
+          },
+          {
+            "speaker": "Remora One",
+            "text": "CLOSE",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Remora Two",
+            "text": "CLOSE",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Remora Three",
+            "text": "OUTER",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Remora Four",
+            "text": "OUTER",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "Thank you. Sirens?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Siren One",
+            "text": "Beautiful, Colonel.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Siren Two",
+            "text": "Very moving.",
+            "delay": 0.45
+          }
+        ],
+        "conditions": {
+          "alive": 7
+        },
+        "onCombatStarted": [
+          {
+            "speaker": "Leviathan One",
+            "text": "Enough. Take station."
+          }
+        ],
+        "onSpeakerLost": [
+          {
+            "speaker": "Group Control",
+            "text": "A voice missing. Check the net."
+          }
+        ],
+        "onLeadLost": [
+          {
+            "speaker": "Group Control",
+            "text": "Leviathan One, acknowledge."
+          }
+        ]
+      },
+      {
+        "id": "dial_tone",
+        "turns": [
+          {
+            "speaker": "Siren One",
+            "text": "Eleven, try the short reply."
+          },
+          {
+            "speaker": "Remora One",
+            "text": "L11 / SHORT REPLY",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Siren One",
+            "text": "We'll work on it.",
+            "delay": 0.8
+          }
+        ]
+      },
+      {
+        "id": "the_watch",
+        "turns": [
+          {
+            "speaker": "Siren One",
+            "text": "Magda, you still wear that watch on the inside?"
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "I used to scratch the glass getting through the hatch.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Siren One",
+            "text": "I remember. You scratched mine.",
+            "delay": 0.45
+          }
+        ]
+      },
+      {
+        "id": "sisters",
+        "turns": [
+          {
+            "speaker": "Siren Two",
+            "text": "Siren One, do you know what they call us downstairs?"
+          },
+          {
+            "speaker": "Siren One",
+            "text": "Yes.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Siren Two",
+            "text": "Well?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Siren One",
+            "text": "They can say it to my face.",
+            "delay": 0.45
+          }
+        ]
+      },
+      {
+        "id": "familiar",
+        "turns": [
+          {
+            "speaker": "Leviathan One",
+            "text": "I recognize the one on the other end."
+          },
+          {
+            "speaker": "Siren One",
+            "text": "From the voice?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "From how quickly you stopped talking.",
+            "delay": 0.45
+          }
+        ],
+        "conditions": {
+          "met": true
+        }
+      },
+      {
+        "id": "missing_page",
+        "turns": [
+          {
+            "speaker": "Siren Two",
+            "text": "You kept the old sheet."
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "Yes.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Siren Two",
+            "text": "Should I copy {fallen} across?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "Leave the name where it is.",
+            "delay": 1.1
+          }
+        ],
+        "conditions": {
+          "grudge": true
+        }
+      }
+    ],
+    "chatterFight": [
+      {
+        "id": "the_rattle",
+        "turns": [
+          {
+            "speaker": "Leviathan One",
+            "text": "Ilse, listen to this."
+          },
+          {
+            "speaker": "Siren One",
+            "text": "I hear it. Take the spoon out of the cup.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "...Thank you.",
+            "delay": 1.3
+          }
+        ],
+        "conditions": {
+          "losses": 0
+        }
+      },
+      {
+        "id": "reflection",
+        "turns": [
+          {
+            "speaker": "Siren One",
+            "text": "You know I can see myself in your window?"
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "I can see you too. Back up a little.",
+            "delay": 0.45
+          }
+        ],
+        "conditions": {
+          "losses": 0
+        }
+      },
+      {
+        "id": "quiet",
+        "turns": [
+          {
+            "speaker": "Siren Two",
+            "text": "Quiet now."
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "Quiet enough?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Siren Two",
+            "text": "I can hear you breathing.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "That's the set. I'm holding my breath.",
+            "delay": 0.45
+          }
+        ]
+      },
+      {
+        "id": "eleven",
+        "turns": [
+          {
+            "speaker": "Leviathan One",
+            "text": "Eleven, where are you?"
+          },
+          {
+            "speaker": "Remora One",
+            "text": "L11 / CLOSE",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "I have a window full of you. A little less close.",
+            "delay": 0.45
+          }
+        ]
+      },
+      {
+        "id": "two_rings",
+        "turns": [
+          {
+            "speaker": "Remora Three",
+            "text": "L13 / CONTACT OUT"
+          },
+          {
+            "speaker": "Siren One",
+            "text": "Leave it. Come back.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Remora Three",
+            "text": "L13 / RETURN",
+            "delay": 0.45
+          }
+        ]
+      },
+      {
+        "id": "lost_voice",
+        "turns": [
+          {
+            "speaker": "Siren One",
+            "text": "I keep listening for the little click before he speaks."
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "I know. So do I.",
+            "delay": 0.45
+          }
+        ],
+        "conditions": {
+          "lost": "Siren Two"
+        }
+      },
+      {
+        "id": "count_again",
+        "turns": [
+          {
+            "speaker": "Siren Two",
+            "text": "Colonel, do you want me to take the watch?"
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "You have it.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Siren Two",
+            "text": "Magda. That was ten minutes ago.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "Yes. Sorry.",
+            "delay": 1.1
+          }
+        ],
+        "conditions": {
+          "elapsedMin": 610,
+          "lossesMin": 1
+        }
+      },
+      {
+        "id": "copy_the_noise",
+        "turns": [
+          {
+            "speaker": "Leviathan One",
+            "text": "Group, there used to be a whistle on this set."
+          },
+          {
+            "speaker": "Group Control",
+            "text": "We can filter it out.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "Could you put it back?",
+            "delay": 1.2
+          }
+        ],
+        "conditions": {
+          "lost": "Siren Two"
+        }
+      },
+      {
+        "id": "two_people",
+        "turns": [
+          {
+            "speaker": "Siren One",
+            "text": "Magda, on the way home I'm buying you a drink."
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "You still owe me a drink from last time.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Siren One",
+            "text": "Then you had better make it home for both.",
+            "delay": 0.9
+          }
+        ],
+        "conditions": {
+          "alive": 2
+        },
+        "onSpeakerLost": [
+          {
+            "speaker": "Leviathan One",
+            "text": "Ilse? Group, I've lost her."
+          }
+        ],
+        "onLeadLost": [
+          {
+            "speaker": "Siren One",
+            "text": "Group, One's gone. I was talking to her."
+          }
+        ]
+      },
+      {
+        "id": "one_light",
+        "turns": [
+          {
+            "speaker": "Leviathan One",
+            "text": "Group, my panel's gone very dark."
+          },
+          {
+            "speaker": "Group Control",
+            "text": "What can you still see?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "My face.",
+            "delay": 1.1
+          }
+        ],
+        "conditions": {
+          "alive": 1,
+          "flying": "Leviathan One"
+        }
+      }
+    ],
+    "extendedFight": [
+      {
+        "id": "chair",
+        "turns": [
+          {
+            "speaker": "Group Control",
+            "text": "Colonel, how are you holding up?"
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "My left foot's asleep.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Group Control",
+            "text": "Anything else?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "The rest of me is very much awake.",
+            "delay": 1.0
+          }
+        ],
+        "conditions": {
+          "flying": "Leviathan One"
+        }
+      }
+    ],
+    "lastTwo": [
+      {
+        "id": "short_reply",
+        "turns": [
+          {
+            "speaker": "Leviathan One",
+            "text": "Eleven. Are you still with me?"
+          },
+          {
+            "speaker": "Remora One",
+            "text": "YES",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "Good. That's very good.",
+            "delay": 1.3
+          }
+        ],
+        "conditions": {
+          "alive": 2
+        },
+        "onSpeakerLost": [
+          {
+            "speaker": "Leviathan One",
+            "text": "Group, the last light's gone."
+          }
+        ],
+        "onLeadLost": [
+          {
+            "speaker": "Group Control",
+            "text": "Leviathan One, come in."
+          }
+        ]
+      },
+      {
+        "id": "spare_set",
+        "turns": [
+          {
+            "speaker": "Siren Two",
+            "text": "Colonel, I have both channels."
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "Put me on both.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Siren Two",
+            "text": "You're on.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "That's better.",
+            "delay": 0.9
+          }
+        ],
+        "conditions": {
+          "alive": 2
+        },
+        "onSpeakerLost": [
+          {
+            "speaker": "Leviathan One",
+            "text": "Teodor? Please try the other one."
+          }
+        ],
+        "onLeadLost": [
+          {
+            "speaker": "Siren Two",
+            "text": "Group, I can't hear her on either."
+          }
+        ]
+      }
+    ],
+    "lastMan": [
+      {
+        "id": "the_fifth_note",
+        "turns": [
+          {
+            "speaker": "Leviathan One",
+            "text": "Group, count with me."
+          },
+          {
+            "speaker": "Group Control",
+            "text": "One. Two. Three. Four.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Leviathan One",
+            "text": "Again, please. I can hear you over them.",
+            "delay": 1.4
+          }
+        ],
+        "conditions": {
+          "alive": 1,
+          "flying": "Leviathan One"
+        }
+      }
+    ],
+    "vitalDown": [
+      {
+        "id": "open_line",
+        "turns": [
+          {
+            "speaker": "Siren One",
+            "text": "Group, put me on her frequency."
+          },
+          {
+            "speaker": "Group Control",
+            "text": "You're already on it.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Siren One",
+            "text": "Magda?",
+            "delay": 1.4
+          }
+        ],
+        "conditions": {
+          "flying": "Siren One"
+        }
+      },
+      {
+        "id": "no_tone",
+        "turns": [
+          {
+            "speaker": "Siren Two",
+            "text": "I have an open channel. No sound."
+          },
+          {
+            "speaker": "Group Control",
+            "text": "Keep listening, Siren Two.",
+            "delay": 0.45
+          }
+        ],
+        "conditions": {
+          "flying": "Siren Two",
+          "lost": "Siren One"
+        }
+      }
+    ]
+  },
+  "radio": {
+    "fallback": false
   }
 }

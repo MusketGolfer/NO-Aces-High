@@ -911,7 +911,7 @@ internal static class RecordMode
             Aircraft = new List<string> { AirframeChecklist.Key(airframe) }, Color = "#C9B26B", EmblemShape = "shield",
             Members = new List<MemberDef>
             {
-                new() { Callsign = "Vesper 22", Name = "Arkady Ilyin", Lead = true }, new() { Callsign = "Vesper 99" },
+                new() { Callsign = "Vesper 22", Name = "Vera Ilyina", Lead = true }, new() { Callsign = "Vesper 99" },
                 new() { Callsign = "Vesper 358" }, new() { Callsign = "Vesper 7" },
             },
         };
