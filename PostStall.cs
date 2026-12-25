@@ -186,6 +186,7 @@ internal static class PostStall
     {
         Aircraft a = __instance;
         if (FlightTest.Override(a)) return;
+        if (Airlift.Flying(a)) return;
         if (Helos.Is(a)) return; // helicopters fly their own AI: no jet manoeuvres, formation flying or pull-ups
         if (FormationFlying.Deconflict(a)) { Breakups.Trail(a, "avoid"); return; } // never fly into a squadmate, whatever else is going on
         // (Close to the ground and heading for it: the pull-up below comes before any formation or show.)

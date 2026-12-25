@@ -295,14 +295,14 @@ internal static class AceTactics
         if (a == null || a.disabled) return;
         float fuel = 1f;
         try { fuel = a.GetFuelLevel(); } catch { /* no tanks */ }
-        if (fuel > 0f && fuel < Plugin.RetreatFuel.Value)
+        if (fuel > 0f && fuel < (Airlift.Is(a) ? 0.02f : Plugin.RetreatFuel.Value)) // (a transport comes light on purpose)
         {
             Encounters.RetreatMember(a, "bingo", $"fuel at {fuel:P0}");
             return;
         }
         // An attacker is done when its ground weapons are (its one self-defence missile does not keep it there).
         var role = Roles.Of(a);
-        if (Carrier.Is(a)) return; // leaves when its drones are done
+        if (Carrier.Is(a) || Airlift.Is(a)) return; // leaves when its drones or its cargo are out
         // Out of missiles in a convoy, a jet with jamming pods or a laser is still of use to the aircraft it came with.
         if (Convoy.VitalAircraft(Encounters.EncounterOf(a)) is { } vital && vital != a && Convoy.Escorts(Encounters.EncounterOf(a), a) && a.weaponStations != null &&
             a.weaponStations.Any(s => s?.WeaponInfo != null && (s.WeaponInfo.jammer || s.WeaponInfo.energy))) return;

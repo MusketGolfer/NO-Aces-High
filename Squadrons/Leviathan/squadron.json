@@ -61,6 +61,139 @@
               "Dorsal Mount": "AESA Radar"
             }
           }
+        },
+        {
+          "name": "Airhead",
+          "delivery": "parachute",
+          "near": 7,
+          "far": 14,
+          "loadout": {
+            "fuel": 0.25,
+            "cargo": [
+              "6x6_1_APC",
+              "6x6_1_APC",
+              "6x6_1_AT",
+              "6x6_1_AA",
+              "UGV1_SAM",
+              "UGV1_SAM",
+              "UGV1_SAM",
+              "UGV1_SAM",
+              "UGV1_grenade",
+              "UGV1_grenade",
+              "UGV1_grenade",
+              "UGV1_grenade"
+            ],
+            "stations": {
+              "Forward Drop Bays": "empty",
+              "Rear Drop Bays": "empty",
+              "Front Rocket Mount": "JAL Rockets",
+              "Rear Rocket Mount": "JATO Rockets",
+              "Nose Mount": "1.1MW High Energy Laser",
+              "Dorsal Mount": "AESA Radar"
+            }
+          }
+        },
+        {
+          "name": "Battery",
+          "delivery": "landing",
+          "near": 21,
+          "far": 80,
+          "hold": true,
+          "loadout": {
+            "fuel": 0.16,
+            "cargo": [
+              "Truck2-TBM",
+              "Truck2-TBM",
+              "Truck2-R",
+              "Truck2-RSAM",
+              "Fuel Container 1500L",
+              "Fuel Container 1500L"
+            ],
+            "stations": {
+              "Forward Drop Bays": "empty",
+              "Rear Drop Bays": "empty",
+              "Front Rocket Mount": "JAL Rockets",
+              "Rear Rocket Mount": "JATO Rockets",
+              "Nose Mount": "1.1MW High Energy Laser",
+              "Dorsal Mount": "AESA Radar"
+            }
+          }
+        },
+        {
+          "name": "Umbrella",
+          "delivery": "landing",
+          "near": 8,
+          "far": 45,
+          "hold": true,
+          "loadout": {
+            "fuel": 0.16,
+            "cargo": [
+              "Truck2-RSAM",
+              "Truck2-RSAM",
+              "Truck2-R",
+              "RadarSAM1",
+              "Small Munitions Pallet",
+              "Small Munitions Pallet"
+            ],
+            "stations": {
+              "Forward Drop Bays": "empty",
+              "Rear Drop Bays": "empty",
+              "Front Rocket Mount": "JAL Rockets",
+              "Rear Rocket Mount": "JATO Rockets",
+              "Nose Mount": "1.1MW High Energy Laser",
+              "Dorsal Mount": "AESA Radar"
+            }
+          }
+        },
+        {
+          "name": "Armour",
+          "delivery": "landing",
+          "near": 6,
+          "far": 32,
+          "loadout": {
+            "fuel": 0.16,
+            "cargo": [
+              "MBT",
+              "MBT",
+              "LightTruck1_AA",
+              "LightTruck1_AT",
+              "Small Munitions Pallet"
+            ],
+            "stations": {
+              "Forward Drop Bays": "empty",
+              "Rear Drop Bays": "empty",
+              "Front Rocket Mount": "JAL Rockets",
+              "Rear Rocket Mount": "JATO Rockets",
+              "Nose Mount": "1.1MW High Energy Laser",
+              "Dorsal Mount": "AESA Radar"
+            }
+          }
+        },
+        {
+          "name": "Siege",
+          "delivery": "landing",
+          "near": 8,
+          "far": 36,
+          "hold": true,
+          "loadout": {
+            "fuel": 0.16,
+            "cargo": [
+              "HLT-MART",
+              "HLT-MART",
+              "Truck2-MLRS",
+              "Truck2-M",
+              "Fuel Container 1500L",
+              "Fuel Container 1500L"
+            ],
+            "stations": {
+              "Forward Drop Bays": "empty",
+              "Rear Drop Bays": "empty",
+              "Front Rocket Mount": "JAL Rockets",
+              "Rear Rocket Mount": "JATO Rockets",
+              "Nose Mount": "1.1MW High Energy Laser",
+              "Dorsal Mount": "AESA Radar"
+            }
+          }
         }
       ]
     },

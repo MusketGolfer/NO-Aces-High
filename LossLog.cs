@@ -14,8 +14,10 @@ internal static class LossLog
 {
     private sealed class Watch
     {
-        public readonly List<string> Events = new();
+        public readonly List<string> Events = new(), First = new(); // the last hits, and the first ones
         public float Start;
+        public float LastHit = -100f; // a weapon's, or a fire's
+        public string Fire;         // when and how its fuel caught fire
         public bool OverG;          // a part came off undamaged: the joints broke
         public bool Outside;        // something else damaged it
         public bool Impact;         // impact damage (the ground, the sea, another aircraft)
@@ -43,15 +45,39 @@ internal static class LossLog
                 float dmg = e.pierceDamage + e.blastDamage + e.fireDamage + e.impactDamage;
                 if (dmg < 0.5f && !e.detached) return;
                 if (e.detached && dmg < 0.5f) w.OverG = true;
-                if (e.pierceDamage + e.blastDamage + e.fireDamage >= 0.5f) w.Outside = true;
+                if (e.pierceDamage + e.blastDamage + e.fireDamage >= 0.5f) { w.Outside = true; w.LastHit = Time.time; }
                 if (e.impactDamage >= 0.5f) w.Impact = true;
                 if (e.impactDamage >= 0.5f && a != null && a.radarAlt > 50f) w.ImpactHigh = true;
                 string what = e.detached && dmg < 0.5f ? "came off (joint broke)"
                     : $"{Kinds(e)}{(e.detached ? ", came off" : "")}, hp {e.hitPoints:0}";
-                w.Events.Add($"t+{Time.time - w.Start:0.0}s {p.name} {what} ({(a != null ? a.gForce : 0f):0.0} g, {(a != null ? a.speed * 3.6f : 0f):0} km/h)");
+                string line = $"t+{Time.time - w.Start:0.0}s {p.name} {what} ({(a != null ? a.gForce : 0f):0.0} g, {(a != null ? a.speed * 3.6f : 0f):0} km/h)";
+                if (w.First.Count < 4) w.First.Add(line);
+                w.Events.Add(line);
                 if (w.Events.Count > 8) w.Events.RemoveAt(0);
             };
         }
+    }
+
+    internal static void Apply(Harmony harmony) =>
+        Patches.Patch(harmony, "fuel fires of aces", AccessTools.Method(typeof(FuelTank), nameof(FuelTank.UpdateStatus)), prefix: nameof(FuelPrefix), owner: typeof(LossLog));
+
+    /// <summary>
+    /// The game bursts or lights a tank at random when it is jolted while touching the ground. On a transport's own landing
+    /// on open ground that would be the end of a sound aircraft, so there only damage does it.
+    /// </summary>
+    private static bool FuelPrefix(FuelTank __instance, bool ruptured, bool onFire, Aircraft ___aircraft, float ___lastCollision, float ___leakRate)
+    {
+        if (!onFire && !ruptured || ___aircraft == null || !Watched.TryGetValue(___aircraft, out var w) || w.Fire != null) return true;
+        float touched = Time.timeSinceLevelLoad - ___lastCollision;
+        if (touched < 0.3f && Time.time - w.LastHit > 5f && Airlift.OnField(___aircraft))
+        {
+            Plugin.Log.LogInfo($"{___aircraft.unitName}: jolt on the ground let its tanks be ({__instance.name}, {___aircraft.speed:0} m/s).");
+            return false;
+        }
+        w.Fire = $"fuel {(onFire ? "caught fire" : "tank burst")} in {__instance.name} at t+{Time.time - w.Start:0.0}s, {___aircraft.radarAlt:0} m up, {___aircraft.speed:0} m/s, leak {___leakRate:0.0}, " +
+                 $"{(touched < 0.3f ? "after touching the ground or a building" : "no contact")}, last hit {(w.Events.Count == 0 ? "none" : w.Events[w.Events.Count - 1])}";
+        Plugin.Log.LogInfo($"{___aircraft.unitName}: {w.Fire}.");
+        return true;
     }
 
     private static string Kinds(UnitPart.OnApplyDamage e)
@@ -101,7 +127,8 @@ internal static class LossLog
 
             string state = a == null ? "" : $"; {a.speed * 3.6f:0} km/h, {a.radarAlt:0} m above ground, {a.gForce:0.0} g, flying {PostStall.Describe(a)}";
             Plugin.Log.LogInfo($"Loss: {member?.Callsign} {verdict}; pilot {pilot}; damage credit {credit}{state}; " +
-                               $"last events: {(w == null || w.Events.Count == 0 ? "none" : string.Join(" | ", w.Events))}");
+                               $"last events: {(w == null || w.Events.Count == 0 ? "none" : string.Join(" | ", w.Events))}{(w == null || w.Fire == null ? "" : "; " + w.Fire)}" +
+                               $"{(w == null || w.Events.Count < 8 ? "" : "; first: " + string.Join(" | ", w.First))}");
             if (a != null) Watched.Remove(a);
         }
         catch (Exception ex)

@@ -100,6 +100,8 @@ internal sealed class MemberDef
     [JsonProperty("post")] public string Post;
     /// <summary>Several loads to come with: one that fits the map is picked per flight and used as the "loadout" (see Packages).</summary>
     [JsonProperty("packages")] public List<PackageDef> Packages;
+    /// <summary>The one it flies with this time.</summary>
+    [JsonIgnore] public PackageDef Package;
     /// <summary>Names for the drones this one drops, in order (see Carrier).</summary>
     [JsonProperty("drones")] public List<string> Drones;
     /// <summary>This pilot's own airframe, as a priority list like the squadron's (the first installed is flown); unset = the squadron's.</summary>

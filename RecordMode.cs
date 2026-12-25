@@ -595,10 +595,13 @@ internal static class RecordMode
         Log(outDir, $"objective {goal?.name}; units there: " + string.Join(", ", UnitRegistry.allUnits.Where(u => u != null && !u.disabled && u.NetworkHQ == bdf && (u.GlobalPosition().AsVector3() - at).magnitude < 12000f)
             .GroupBy(u => $"{u.definition?.unitName} (armour {u.definition?.armorTier:0.#})").Select(g => $"{g.Count()}x {g.Key}")));
         Packages.Forced = Arg("-noahPackage", null);
+        for (float w = Time.realtimeSinceStartup; !Strips.Ready && Time.realtimeSinceStartup - w < 120f;) yield return null;
+        Log(outDir, $"open ground: {(Strips.Ready ? Strips.Found.Count + " places" : "not finished")} at {Time.realtimeSinceStartup:0} s; within 8-40 km of the objective: {Strips.Found.Count(s => new Vector2(s.Start.x - at.x, s.Start.z - at.z).magnitude is > 8000f and < 40000f)}");
         Vector3 from = at.x > 0f ? Vector3.left : Vector3.right; // over the longer side of the map
         float km = float.TryParse(Arg("-noahDistance", "45"), out var dkm) ? dkm : 45f;
         AceSpawner.Placement = (from, false);
         AceSpawner.TestAnchor = new GlobalPosition(at.x, me.GlobalPosition().y, at.z);
+        if (float.TryParse(Arg("-noahHeight", ""), out var height)) AceSpawner.TestAltitude = height;
         var a = Encounters.LaunchTest(me, bdf, def, km * 1000f, !Environment.GetCommandLineArgs().Contains("-noahIntro"), false);
         yield return new WaitForSecondsRealtime(2f);
         AceSpawner.TestAnchor = null;
@@ -653,7 +656,7 @@ internal static class RecordMode
         var laserTarget = HarmonyLib.AccessTools.Field(typeof(Weapon), "currentTarget");
         int bombs0 = one.weaponStations.Where(s => s?.WeaponInfo != null && s.WeaponInfo.bomb).Sum(s => s.Ammo), lost0 = Standing();
         int Standing() => UnitRegistry.allUnits.Count(u => u != null && !u.disabled && u.NetworkHQ == bdf && u is not Aircraft && u is not Missile && (u.GlobalPosition().AsVector3() - at).magnitude < 12000f);
-        while (Time.time - t0 < 420f)
+        while (Time.time - t0 < (float.TryParse(Arg("-noahSeconds", "420"), out var most) ? most : 420f))
         {
             float t = Time.time - t0;
             if (kill > 0f && t > kill && one != null && !one.disabled) { kill = -1f; Log(outDir, $"t={t:0}s: destroying {one.unitName}"); one.DisableUnit(); }
@@ -675,7 +678,8 @@ internal static class RecordMode
                 try { mode = HarmonyLib.AccessTools.Field(typeof(AIPilotCombatModes), "attackMode")?.GetValue(one.pilots[0].currentState as AIPilotCombatModes)?.ToString() ?? one.pilots[0].currentState?.GetType().Name; } catch { /* gone */ }
                 Log(outDir, $"t={t:0}s: One {(one == null || one.disabled ? "DOWN" : $"{(one.GlobalPosition() - a.MissionPoint).magnitude / 1000f:0.0} km out, {one.GlobalPosition().y:0} m, {one.speed * 3.6f:0} km/h, {mode}, bombs {one.weaponStations.Where(s => s?.WeaponInfo != null && s.WeaponInfo.bomb).Sum(s => s.Ammo)}, charge {one.GetPowerSupply().GetChargeKJ():0} kJ")}; " +
                               $"escorts at {string.Join("/", a.Members.Where(m => !m.Vital).Select(m => m.Aircraft == null || m.Aircraft.disabled ? "down" : one == null ? "-" : $"{Vector3.Distance(m.Aircraft.transform.position, one.transform.position) / 1000f:0.0}{(Convoy.ThreatFor(a, m.Aircraft) != null ? "*" : "")}"))} km; " +
-                              $"raiders {raiders.Count(r => r != null && !r.disabled)}/{raid}; objective units {Standing()}/{lost0}{LaserState()}{(a.Ended ? "; ENDED" : "")}");
+                              $"raiders {raiders.Count(r => r != null && !r.disabled)}/{raid}; objective units {Standing()}/{lost0}{LaserState()}{Airlift.Describe(a)}{(a.Ended ? "; ENDED" : "")}");
+                if (Airlift.Delivered(a).Any()) Log(outDir, "    delivered: " + string.Join("; ", Airlift.Delivered(a).Select(u => u == null ? "gone" : $"{u.definition?.unitName}{(u.disabled ? " LOST" : "")} {(u.GlobalPosition() - a.MissionPoint).magnitude / 1000f:0.0} km, {u.radarAlt:0} m up, {u.speed:0} m/s, tilt {Vector3.Angle(u.transform.up, Vector3.up):0}{(u is GroundVehicle gv && gv.GetHoldPosition() ? ", holding" : "")}, ammo {u.GetAmmoLevel():P0}")));
             }
             foreach (var m in a.Members.Where(m => m.Launched && m.Aircraft != null && !m.Aircraft.disabled))
                 if (t >= next - 10f + Time.deltaTime * 0f && Mathf.Abs(next - 10f - t) < Time.deltaTime * 1.01f)

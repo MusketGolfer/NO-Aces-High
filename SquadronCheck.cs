@@ -65,6 +65,7 @@ internal static class SquadronCheck
                 {
                     if (k == null) continue;
                     if (!Packages.KnownNeed(k.Needs)) p.Add($"Member {m.Callsign ?? "?"}, package {k.Name ?? "?"}: \"needs\": \"{k.Needs}\" is not known; use \"airbase\" or leave it out.");
+                    if (!PackageDef.KnownDelivery(k.Delivery)) p.Add($"Member {m.Callsign ?? "?"}, package {k.Name ?? "?"}: \"delivery\": \"{k.Delivery}\" is not known; use \"parachute\" or \"landing\".");
                     CheckLoadout(p, m.Aircraft is { Count: > 0 } ? m.Aircraft : def.Aircraft, k.Loadout, $"Member {m.Callsign ?? "?"}, package {k.Name ?? "?"}: the loadout");
                 }
             if (def.Members.Count(m => m is { Vital: true }) > 1) p.Add("More than one member has \"vital\": true; only the first of them decides the fight.");

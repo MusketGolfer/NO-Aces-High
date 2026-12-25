@@ -19,6 +19,8 @@ internal sealed class AceMember
     /// <summary>The squadron is there for this aircraft: lose it and the squadron is beaten (Convoy).</summary>
     public bool Vital;
     public ConvoyPost Post;
+    /// <summary>The load it came with, out of several (Packages).</summary>
+    public PackageDef Package;
     /// <summary>A drone its carrier dropped (Carrier): it fights on its own, not as an escort.</summary>
     public bool Launched;
     public bool Alive = true;
@@ -302,7 +304,7 @@ internal static class Encounters
     }
 
     /// <summary>Half the map's size on X and Z; the map is centred on the global origin.</summary>
-    private static bool TryGetMapHalfExtents(out Vector2 half)
+    internal static bool TryGetMapHalfExtents(out Vector2 half)
     {
         half = default;
         try
@@ -478,6 +480,7 @@ internal static class Encounters
         Roles.Reset();
         GroundWar.Reset();
         Convoy.Reset();
+        Strips.Reset();
         IntroDirector.Reset();
         Music.Reset();
         AceAircraft.Clear();
@@ -1357,7 +1360,7 @@ internal static class Encounters
         if (aircraft == null || aircraft.disabled || aircraft.radarAlt < 20f) return false;
         bool ours = AceAircraft.Contains(aircraft) || Egressing.ContainsKey(aircraft) || Retreated.Contains(aircraft) || TestAces.ContainsKey(aircraft);
         if (!ours) return false;
-        if (Egressing.ContainsKey(aircraft)) return true;
+        if (Egressing.ContainsKey(aircraft) || Airlift.Is(aircraft)) return true;
         bool lowFuel = false;
         try { lowFuel = aircraft.GetFuelLevel() < 0.25f; } catch { /* unknown */ }
         // On a ground mission, nothing to shoot at yet is no reason to go home: an attacker with weapons left that

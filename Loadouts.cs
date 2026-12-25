@@ -22,6 +22,8 @@ internal sealed class LoadoutSpec
     [JsonProperty("fuel")] public float? Fuel;
     /// <summary>Station (hardpoint group name, or its number from 1) -> weapon (its name, or "empty").</summary>
     [JsonProperty("stations")] public Dictionary<string, string> Stations = new();
+    /// <summary>What goes in the hold of a transport, in this order: units by name or key (see Airlift).</summary>
+    [JsonProperty("cargo", DefaultValueHandling = DefaultValueHandling.Ignore)] public List<string> Cargo;
     /// <summary>Saved presets only: random aces flying this jet pick among the presets marked for them.</summary>
     [JsonProperty("aces", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool Aces;
 }
@@ -143,6 +145,23 @@ internal static class Loadouts
             var w = FindWeapon(sets[i], pair.Value, out _);
             if (w == null) { problems?.Add($"station \"{StationName(sets, i)}\" of the {a.unitName} cannot carry \"{pair.Value}\" (it can carry {string.Join(", ", sets[i].weaponOptions.Where(x => x != null).Select(WeaponName))})"); continue; }
             loadout.mounts[i] = Loadout.Mount.FromWeaponMountSafe(w);
+        }
+        if (spec.Cargo is { Count: > 0 })
+        {
+            int bay = Array.FindIndex(sets, x => x.weaponOptions.Any(w => w != null && w.Cargo));
+            if (bay < 0) problems?.Add($"the {a.unitName} has no hold for \"cargo\"");
+            else
+            {
+                var keys = new List<string>();
+                foreach (string name in spec.Cargo)
+                {
+                    var unit = Encyclopedia.Lookup == null || string.IsNullOrWhiteSpace(name) ? null : Encyclopedia.Lookup.TryGetValue(name.Trim(), out var k) ? k
+                        : Encyclopedia.Lookup.Values.FirstOrDefault(u => u != null && string.Equals(u.unitName, name.Trim(), StringComparison.OrdinalIgnoreCase));
+                    if (unit == null) problems?.Add($"\"cargo\": there is no unit \"{name}\"");
+                    else keys.Add(unit.jsonKey);
+                }
+                loadout.mounts[bay] = new Loadout.Mount(sets[bay].weaponOptions.First(w => w != null && w.Cargo), new CargoLoad(keys));
+            }
         }
         if (spec.Fuel.HasValue) fuel = Mathf.Clamp01(spec.Fuel.Value);
         // Clear stations the chosen mounts block (a centreline tank over two inner pylons, say).

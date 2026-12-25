@@ -189,10 +189,10 @@ internal static class Carrier
             prefix: nameof(AssessPrefix), owner: typeof(Carrier));
     }
 
-    /// <summary>The game would take a jet with drones aboard for a transport, and fly it to its own nearest base.</summary>
+    /// <summary>The game would take a jet with drones or cargo aboard for a transport, and fly it to its own nearest base.</summary>
     private static bool AssessPrefix(AIPilotCombatModes __instance)
     {
-        try { return !Is(Patches.StateAircraft(__instance)); }
+        try { var a = Patches.StateAircraft(__instance); return !Is(a) && !Airlift.Is(a); }
         catch { return true; }
     }
 

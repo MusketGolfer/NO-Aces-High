@@ -46,6 +46,7 @@ internal static class Convoy
         States.Clear();
         Threats.Clear();
         Carrier.Reset();
+        Airlift.Reset();
     }
 
     private static State StateOf(ActiveEncounter enc) => States.TryGetValue(enc, out var s) ? s : States[enc] = new State();
@@ -97,6 +98,7 @@ internal static class Convoy
             GroundWar.BriefTargets(enc);
         }
         Carrier.Tick(enc, a);
+        Airlift.Tick(enc, a);
         s.Lasers ??= a.GetComponentsInChildren<Turret>(true).Where(t => t.GetComponentInChildren<Laser>(true) != null).ToArray();
         bool inbound = a.GetMissileWarningSystem()?.IsWarning() == true;
         foreach (var t in s.Lasers)
@@ -139,6 +141,7 @@ internal static class Convoy
         var a = VitalAircraft(enc);
         if (a == null || enc.FormationHeld) return false;
         if (Carrier.Is(a)) return false; // goes home by itself once empty
+        if (Airlift.Is(a)) return Airlift.Done(enc);
         var s = StateOf(enc);
         Vector3 to = enc.MissionPoint - a.GlobalPosition();
         to.y = 0f;
@@ -168,6 +171,7 @@ internal static class Convoy
         to.y = 0f;
         bool leaving = Carrier.TryGetExit(enc, out var exit);
         if (leaving) to = exit;
+        if (Airlift.TryGetCourse(enc, a, out var way, out bool home)) { to = way; leaving = home; }
         if (to.magnitude < 500f && mode != "BreakOffAttack") to = ahead;
         if (to.sqrMagnitude < 0.0001f) to = Vector3.forward;
         destination = new Vector3(a.transform.position.x, CruiseY(enc, a), a.transform.position.z).ToGlobalPosition() + to.normalized * 8000f;
@@ -227,6 +231,23 @@ internal static class Convoy
         return m.Post != ConvoyPost.None ? m.Post : m.Role == AceRole.Sead ? ConvoyPost.Behind : ConvoyPost.Close;
     }
 
+    /// <summary>The vital aircraft is slow or on the ground: its escort goes round over it, spread out, each at its own height.</summary>
+    private static bool Circle(ActiveEncounter enc, Aircraft a, Aircraft vital, out GlobalPosition destination, out float throttle)
+    {
+        const float Radius = 5000f;
+        int nth = Mathf.Max(0, enc.Members.FindIndex(m => m.Aircraft == a));
+        Vector3 out_ = a.GlobalPosition() - vital.GlobalPosition();
+        out_.y = 0f;
+        out_ = out_.sqrMagnitude > 1f ? out_.normalized : Vector3.forward;
+        Vector3 at = Quaternion.Euler(0f, 35f, 0f) * out_ * Radius;
+        GlobalPosition p = vital.GlobalPosition() + at;
+        float ground = Strips.Ground(p), under = Strips.Ground(a.GlobalPosition());
+        float floor = Mathf.Max(float.IsNaN(ground) ? 0f : ground, float.IsNaN(under) ? 0f : under);
+        destination = new GlobalPosition(p.x, Mathf.Max(floor + 1000f, vital.GlobalPosition().y + 1500f) + nth * 180f, p.z);
+        throttle = Mathf.Clamp(0.6f + (190f - a.speed) * 0.02f, 0.35f, 1f);
+        return true;
+    }
+
     /// <summary>Where an escort with nothing to engage flies: its post, alternating sides with others of the same post.</summary>
     internal static bool TryGetPost(Aircraft a, out GlobalPosition destination, out float throttle)
     {
@@ -236,6 +257,7 @@ internal static class Convoy
         if (enc == null || enc.Ended) return false;
         var vital = VitalAircraft(enc);
         if (vital == null || vital == a) return false;
+        if (Airlift.Slow(vital)) return Circle(enc, a, vital, out destination, out throttle);
         var post = PostOf(enc, a);
         Vector3 fwd = vital.rb != null && vital.rb.velocity.sqrMagnitude > 100f ? vital.rb.velocity : vital.transform.forward;
         fwd.y = 0f;

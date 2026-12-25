@@ -403,6 +403,7 @@ public class Plugin : BaseUnityPlugin
             Encounters.Tick();
             AcePilotStart.Tick();
             global::NOAcesHigh.TerrainTactics.Tick();
+            Strips.Tick();
         }
         catch (Exception ex)
         {

@@ -332,7 +332,7 @@ covers the spawn, so they stay lit; in missions without AWACS or radar coverage 
 - The player is not to know Leviathan's target or load (the user's wish): no line of its own, and nothing in the player
   docs, may name either. Its file covers every key whose built-in line has `{objective}`, bombs or a "package".
 - Packages.cs (`"packages"` on a member: `name`, `needs` ("airbase" or nothing), `loadout`): picked in `BuildMembers`, not
-  the same twice running. `-noahPackage NAME` forces one. Leviathan has Demolition and Drones.
+  the same twice running. `-noahPackage NAME` forces one. Leviathan has Demolition, Drones, Airhead, Battery, Umbrella, Armour and Siege.
 - Carrier.cs: a vital aircraft with drones in its bays (weapons of type `MountedUnit`). Drops them one at a time within 30 km
   of the objective (the air-to-air ones earlier if a hostile aircraft is within 30 km), then turns for the nearest edge
   with its escort: a drone cannot be taken back aboard (the user's wish). Down before that = beaten. 5 km from the edge
@@ -342,5 +342,21 @@ covers the spawn, so they stay lit; in missions without AWACS or radar coverage 
   player docs on purpose. The game's own handling that had to go: a jet with drones aboard counts as a transport
   (`AssessPrefix`); in missile mode the destination is never refreshed, so a jet passes a crossing target without a shot,
   and radar warnings lower a jet to the treetops (`Carrier.Steer`, drones only).
+- Airlift.cs / Strips.cs: a vital aircraft with vehicles in its hold. On the package: `delivery` ("parachute" or "landing"),
+  `near`/`far` (km from the objective), `hold` (launchers, guns and radars stay where they are put; the rest are driven at
+  the enemy by the game's own orders). In a loadout: `cargo`, a list of unit keys or names, loaded in that order. The hold
+  takes 130 t and 7 x 20.5 x 4.5 m; a unit that does not fit is left out by the game with only "[Cargo]" in Player.log.
+  Cargo and the drop bays cannot be used together. All of this is left out of the player docs on purpose.
+- `AirliftPilot` (a `PilotBaseState`) has the controls from the way down until it is climbing out; `Airlift.Flying` keeps every
+  other hook off it (`PostStall.FlyOver`). The stock AI only lands on runways and ejects anywhere else. Way down: straight to a
+  3 km circle that touches the line 8.5 km out (5 km for a drop), round it, down it as a spiral if still high. Landing: the
+  game's glideslope, correction and flare. JAL rockets on touchdown, JATO 2.5 s into the take-off run. Unloading at 3 m/s so each
+  vehicle has the ground behind the ramp to itself. Three tries, then it goes home. Escorts circle over it while it is
+  under 140 m/s (`Convoy.Circle`). The encounter ends 5 km from the edge of the map, or beaten if it is shot down before.
+- `Strips`: one survey of the map after loading, 1.2 ms a frame, only if a squadron that lands is installed: 1,500 m of open
+  ground, 48 m wide, no sharper bend than 0.5 m over 25 m points, nothing standing on it, 5 km from any airbase, open air at both
+  ends. A landing package is only picked once it has found one at the right distance (`Strips.AnyFor`). On the test map:
+  47 places. A Mercator at 375 t touches down at 87 m/s and stops in about 470 m.
+- `-noahSeconds S` and `-noahHeight M` shorten or lengthen the convoy test; `_runs/port035/one.sh`, `phases.sh`.
 - `-noahConvoy [-noahRaid N] [-noahKill S] [-noahDistance KM] [-noahBase NAME]`: a convoy against an airbase.
 - Tests: `-noahLowEntry`, `-noahLowShots`, `-noahRolls`, `-noahStealth`; `_runs/port035/multi2.sh alone|mods TEST...`.

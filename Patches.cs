@@ -44,6 +44,8 @@ internal static class Patches
             AccessTools.Method(typeof(WeaponStation), nameof(WeaponStation.CalcOpportunityThreat)),
             postfix: nameof(Convoy.OpportunityPostfix), owner: typeof(Convoy));
         Carrier.Apply(harmony);
+        Airlift.Apply(harmony);
+        LossLog.Apply(harmony);
         AceFlight.Apply(harmony);
         Helos.Apply(harmony);
         NetSync.Apply(harmony);
