@@ -21,6 +21,10 @@ its own music, and pilots who fly like they mean it.
 - **Teamwork.** Wingmen hold formation on the way in, break when you engage, bracket and cover each other, and
   call it a day when they run out of missiles or fuel.
 - **Health bars.** A bar per ace along the bottom of the screen, in your HUD's danger colour.
+- **A radio worth listening to.** Every ace has a personality. They talk to each other, notice how the fight is going, and take
+  turns. The Aces menu has a page to hear any squadron.
+- **Paint of their own.** Squadrons get a scheme in their colour, their emblem, numbers and a mark for the leader, on any
+  aircraft, modded ones too. Rivals keep theirs when they come back. Try them on the Aces menu's Liveries page.
 - **Your own squadrons.** A folder, a `squadron.json` and optionally an emblem, music and recorded voice lines.
   Up to 16 pilots, mixed aircraft with backups, loadouts built station by station, `random` styles. See the
   [squadron guide](Squadrons/README.md).
@@ -75,7 +79,7 @@ The sections below it:
 | 1. Encounters | How often aces come, how many squadrons per side (in a mission and at once), how far out and how high they appear, the size cap, multiplayer and PvP. |
 | 2. Difficulty | Tiers, skill, post-stall manoeuvres, the hunt, flares. |
 | 3. Tactics | Holding fire through the intro, missile defence, jamming, going dark, retreating. |
-| 4. Squadrons | Your installed squadrons (spawn, take out of rotation) and the styles for random ones. |
+| 4. Squadrons | Your installed squadrons (spawn, take out of rotation), the styles for random ones, and generated liveries. |
 | 5. Airframes | Which jets random aces may fly and which weapons they may carry, plus the **loadout editor**: every jet's standard loadouts, and your own presets built station by station. Tick "Random aces use this" on a preset and random aces flying that jet carry it. Squadron files can name a preset. |
 | 6. Intro | The cinematic and title card. |
 | 7. HUD | Threat gauge, health bars, subtitles. To move, resize or turn the gauge and bars, use UI Plus's **Customize HUD Layout**. |

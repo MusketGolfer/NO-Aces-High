@@ -16,7 +16,7 @@ public class Plugin : BaseUnityPlugin
 {
     public const string Guid = "NOAcesHigh";
     public const string Name = "NO Aces High";
-    public const string Version = "1.6.0";
+    public const string Version = "1.7.0";
 
     internal static ManualLogSource Log;
     internal static Plugin Instance;
@@ -359,10 +359,10 @@ public class Plugin : BaseUnityPlugin
             "Formation random squadrons spawn, fly in and egress in. Random picks one for the flight size.", null, Attr(30)));
         HoldFormation = Config.Bind(variants, "HoldFormation", true, Order(20,
             "Wingmen hold formation on the lead on the way in, and break to engage."));
-        GeneratedLiveries = Config.Bind(exp, "GeneratedLiveries", false, Order(5,
+        GeneratedLiveries = Config.Bind(variants, "GeneratedLiveries", true, Order(5,
             "Squadrons without a livery of their own are painted in game: a scheme in their colour, their emblem on the fins, numbers on the noses and gold fin tips for the leader. Works on aircraft from other mods too. " +
             "Squadrons with a livery keep it, and nobody else's aircraft is touched. See what they look like, and move marks, on the Liveries page of the Aces menu. For squadron makers: \"liveryStyle\" and \"generatedLivery\" in squadron.json."));
-        LiveryMix = Config.Bind(exp, "LiveryMix", "", Order(4,
+        LiveryMix = Config.Bind(variants, "LiveryMix", "", Order(4,
             "How often each family of generated liveries turns up, for squadrons that do not name a style. Empty: " + string.Join(", ", LiveryOptions.Families.Select(f => f.Name + " " + f.Share)) + ". " +
             "Name only what you want changed, for example \"camouflage 40, exceptional 0\". Squadrons you have met keep what they wore."));
         FormationSpacing = Config.Bind(variants, "FormationSpacing", 70f, new ConfigDescription(

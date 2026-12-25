@@ -150,6 +150,8 @@ internal static class SettingsMenu
             {
                 var old = orphans.Keys.FirstOrDefault(k => k.Key == pair.Key.Key && k.Section != pair.Key.Section);
                 if (old == null) continue;
+                // Generated liveries were off by default while they were experimental: that "off" was nobody's choice.
+                if (pair.Key.Key == "GeneratedLiveries" && old.Section == Experimental && orphans[old].Trim().Equals("false", StringComparison.OrdinalIgnoreCase)) { orphans.Remove(old); moved++; continue; }
                 try { pair.Value.SetSerializedValue(orphans[old]); moved++; } catch { /* old value no longer valid */ }
                 orphans.Remove(old);
             }

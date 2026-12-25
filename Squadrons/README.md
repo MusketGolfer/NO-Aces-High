@@ -610,7 +610,7 @@ play:
 
 ## Generated liveries
 
-With **5. Variants → GeneratedLiveries** on, a squadron without a `livery` of its own is painted in game: a scheme in its
+With **4. Squadrons → GeneratedLiveries** on (it is, unless you turn it off), a squadron without a `livery` of its own is painted in game: a scheme in its
 `color`, its emblem where it is seen best (the fins, on most aircraft), a number on each nose, and something that sets the leader apart. It works on any aircraft, those
 from other mods included. The mod looks at the shape of the aircraft and picks smooth, visible skin for each mark; where
 there is none, it leaves the mark out. Every player sees the same paint.

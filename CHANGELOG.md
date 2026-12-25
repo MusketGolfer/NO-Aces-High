@@ -1,47 +1,34 @@
 # Changelog
 
-## Unreleased: Colors of War
+## 1.7.0
 
-- **Generated liveries, done over.** A squadron without a livery of its own now gets a proper one: a scheme in its colour,
-  its emblem, a number for every pilot and something that sets the leader apart. The emblem is sharp, the right way up and in its
-  own proportions, on both sides. It used to be stamped where the aircraft's texture happened to have room.
-- **On any aircraft, those from other mods included.** The mod studies the shape of the aircraft and finds the places itself.
-  Where there is no good place, it leaves the mark out.
-- **25 schemes instead of nine**, in eight families: plain service paint, five kinds of camouflage, low visibility, aggressors,
-  squadron colours, patched-up field paint, parade white and a few you will remember. *LiveryMix* sets how often each turns up.
-- **Leaders look different** in more ways than one: a cap, a band, a painted rudder, a spine, wingtips, or the number the other way round.
-- **Crests put together from parts:** 56 figures, from wolves to lighthouses, on five fields, made to be read small. Your own emblems are untouched.
-- **Emblems can face the nose.** Say which way your picture looks and it is turned round on the other side, so that the wolf always
-  runs forward. The Grey Wolves do, and so does every crest the mod makes.
+Needs Nuclear Option 0.35. Your squadron files, settings and record are kept.
+
+### The radio, done over
+
+- **One radio.** Pilots take turns, important calls cut into small talk, late lines are dropped, and nobody talks after being
+  shot down.
+- **Personalities.** Every ace has one of eleven. It decides how much they talk and how the fight gets to them, not how they fly.
+- **Conversations.** Aces talk to each other on the way in and in the fight, and break off when something happens.
+- **They notice more:** losses, a new lead, missiles that keep missing, a long fight, your guns, a lost base, a nuclear detonation.
+- **A Radio page in the Aces menu** to hear how any squadron talks. New settings in *8. Sound*.
+- **For squadron makers:** conditions, weights and waiting times for lines, lines and a voice for each pilot, and conversations.
+
+### Procedural liveries
+
+- **No longer experimental, and on by default.** A squadron without a livery of its own gets a scheme in its colour, its emblem, a
+  number for every pilot and a mark for its leader. This update switches it on once if it was off; to turn it off again: *4. Squadrons, GeneratedLiveries*.
+- **On any aircraft, those from other mods included.** The mod studies the shape and finds the places itself. Both sides match.
+- **25 schemes and 56 crest figures.** *LiveryMix* sets how often each family of schemes turns up.
 - **Rivals keep their paint.** A squadron that comes back has the same colours, crest and numbers, whatever it flies.
-- **A Liveries page in the Aces menu:** any squadron on any aircraft, alone or as a whole flight. Lock what you like and roll the
-  rest again, save a look for a squadron, see why each mark is where it is, move it and keep it there. With undo.
-- **For squadron makers:** a `generatedLivery` block for colours, emblem, numbers, callsigns and more. Files you already have work
-  unchanged, and a `livery` you chose is never painted over. See the squadron guide.
-- **For aircraft makers:** a mod can bring the best places for marks on its aircraft in a folder called `AcesLiveryProfiles`.
-- Still off by default: *5. Variants, GeneratedLiveries*.
+- **Emblems can face the nose**, as the Grey Wolves' now do.
+- **A Liveries page in the Aces menu:** try any squadron on any aircraft, lock what you like, roll the rest, move marks, save it.
+- **For squadron and aircraft makers:** a `generatedLivery` block in `squadron.json`, and the best places for marks on your own
+  aircraft in a folder called `AcesLiveryProfiles`. A `livery` you chose is never painted over.
 
-## Unreleased: Open Frequency
+### Also
 
-- **One radio.** Every line now goes through one place that decides who speaks, when, and whether it is still worth
-  saying. Lines take turns, important calls go first and can cut into small talk, late ones are dropped, and nobody
-  talks after being shot down. Three aces lost at once get one call, not three.
-- **Pilots with a personality.** Every ace has one of eleven, the same each time the squadron returns. It decides how much
-  they talk, what they speak up about and how the fight gets to them. It does not change how they fly.
-- **Conversations.** Aces talk to each other, on the way in and in the fight, and break off when something happens to one
-  of them. Cathedral and Grey Wolves have their own.
-- **They notice more:** the first loss, half the flight gone, the last two, the last one, a new lead taking over, being hit, being
-  saved, missiles that keep missing, a long fight, losing sight of you, your guns, two kills in quick succession,
-  a lost airbase or carrier, a nuclear detonation.
-- **For squadron makers:** lines with conditions, weights, waiting times and names, lines and a voice for each pilot,
-  personalities, conversations, and a switch that keeps the mod's own words out. Squadron files you already have work
-  unchanged. See the squadron guide.
-- **A Radio page in the Aces menu**, on the main menu: pick a squadron and hear how it talks. Set things off, hold its
-  conversations, shoot its pilots down on paper. For squadron makers it also shows how each line was chosen.
-- New settings in *8. Sound*: `RadioConversations`, `ConversationChance`, `RadioSpacing`, `RadioSpeakerCooldown`,
-  `RadioQuietAfterLoss`, `RadioPriorities`.
-- **UI Plus 0.5.0:** the aces' radio is back in its subtitles (it had fallen back to the message feed), and each line now stays up
-  for as long as the radio gives it. Our items in its HUD layout editor take the selection properly again.
+- **UI Plus 0.5.0:** the aces' radio is back in its subtitles, and our items in its HUD layout editor can be selected properly again.
 - Fixes for Leviathan.
 
 ## 1.6.0
