@@ -10,7 +10,7 @@ Needs Nuclear Option 0.35. Your squadron files, settings and record are kept.
   shot down.
 - **Personalities.** Every ace has one of eleven. It decides how much they talk and how the fight gets to them, not how they fly.
 - **Conversations.** Aces talk to each other on the way in and in the fight, and break off when something happens.
-- **New scripts** for Umbra Solis, Mister X and Leviathan, with a voice for every pilot. Vesper 22 is now Vera Ilyina.
+- **New scripts** for Cathedral, Vermilion Team, Umbra Solis, Mister X and Leviathan. Vesper 22 is now Vera Ilyina.
 - **They notice more:** losses, a new lead, missiles that keep missing, a long fight, your guns, a lost base, a nuclear detonation.
 - **A Radio page in the Aces menu** to hear how any squadron talks. New settings in *8. Sound*.
 - **For squadron makers:** conditions, weights and waiting times for lines, lines and a voice for each pilot, and conversations.

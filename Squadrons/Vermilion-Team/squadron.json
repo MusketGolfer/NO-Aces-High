@@ -24,138 +24,2274 @@
     {
       "callsign": "Vermilion I",
       "name": "Konrad Varga",
-      "lead": true
+      "lead": true,
+      "personality": "cocky",
+      "lines": {
+        "chatterIngress": [
+          "My old school used to let the kids out to watch us pass.",
+          "They've got a new stand at the field. Mind the noise on the way home."
+        ],
+        "break": [
+          "Vermilion, take the whole sky.",
+          {
+            "text": "Open it up. Let them see all four.",
+            "conditions": {
+              "alive": 4
+            },
+            "weight": 2,
+            "cooldown": 35
+          }
+        ],
+        "snap": [
+          "Watch this.",
+          "Just enough room."
+        ],
+        "evade": [
+          "That's the one you wanted on film.",
+          {
+            "text": "You had me there. I'll give you that.",
+            "conditions": {
+              "respectMin": 0.45
+            },
+            "weight": 2,
+            "cooldown": 35
+          }
+        ],
+        "overshoot": [
+          "You came all this way to fly past me?"
+        ],
+        "parthian": [
+          "I know that seat. Watch the nose."
+        ],
+        "failedAttack": [
+          "No. Give me the same shot again.",
+          {
+            "text": "Quit telling me how many I've fired.",
+            "conditions": {
+              "missedShotsMin": 3
+            },
+            "weight": 5,
+            "cooldown": 35
+          }
+        ],
+        "memberDamaged": [
+          "I'm flying. Leave the camera on.",
+          {
+            "text": "Mila, if you ask me again I'll turn the radio off.",
+            "conditions": {
+              "flying": "Vermilion II",
+              "lossesMin": 1
+            },
+            "weight": 2,
+            "cooldown": 35
+          }
+        ],
+        "memberSaved": [
+          "Good catch. I'll remember that."
+        ],
+        "playerDamaged": [
+          "There. They can bleed.",
+          {
+            "text": "Stay up, {target}. I want you to see who did it.",
+            "conditions": {
+              "support": false,
+              "lossesMin": 1
+            },
+            "weight": 2,
+            "cooldown": 35
+          }
+        ],
+        "playerMultiKill": [
+          "I told them that pass was safe."
+        ],
+        "playerGunsKill": [
+          "You got that close to one of mine?"
+        ],
+        "playerEjected": [
+          "Mark the chute. I want to meet this pilot."
+        ],
+        "firstLoss": [
+          {
+            "text": "Mila? Two, that's a direct order. Answer me.",
+            "conditions": {
+              "subject": "Vermilion II",
+              "ejected": false
+            },
+            "weight": 2,
+            "cooldown": 35
+          },
+          {
+            "text": "I see the chute. Tell the desk they're out.",
+            "conditions": {
+              "ejected": true
+            },
+            "weight": 2,
+            "cooldown": 35
+          }
+        ],
+        "lastTwo": [
+          "Command, get the families out of the viewing room."
+        ],
+        "lastMan": [
+          "Vermilion, dress on me. ...Oh.",
+          "I can still bring them a win."
+        ],
+        "extendedFight": [
+          "How much of that did they put on the air?"
+        ],
+        "chatterFight": [
+          {
+            "text": "I can see my street from here.",
+            "conditions": {
+              "losses": 0
+            },
+            "weight": 2,
+            "cooldown": 35
+          },
+          {
+            "text": "I want a clean shot. Everybody else stay out.",
+            "conditions": {
+              "aliveMin": 2,
+              "angerMin": 0.45
+            },
+            "weight": 2,
+            "cooldown": 35
+          },
+          {
+            "text": "You keep making me choose who to cover.",
+            "conditions": {
+              "aliveMin": 2,
+              "lossesMin": 1,
+              "support": false
+            },
+            "weight": 2,
+            "cooldown": 35
+          },
+          {
+            "text": "Come on. Give me something I can take home.",
+            "conditions": {
+              "lastSurvivor": true
+            },
+            "weight": 2,
+            "cooldown": 35
+          }
+        ],
+        "chatterFightGrudge": [
+          {
+            "text": "I've had to say {fallen}'s name into a microphone every day since.",
+            "conditions": {
+              "support": false
+            },
+            "weight": 2,
+            "cooldown": 35
+          }
+        ],
+        "withdraw": [
+          {
+            "text": "Command, you want us home? Then put that on the record.",
+            "conditions": {
+              "aliveMin": 2
+            },
+            "weight": 2,
+            "cooldown": 35
+          },
+          {
+            "text": "I'll come in. Get those people off the fence first.",
+            "conditions": {
+              "lastSurvivor": true
+            },
+            "weight": 2,
+            "cooldown": 35
+          }
+        ]
+      }
     },
     {
       "callsign": "Vermilion II",
-      "name": "Mila Dvorak"
+      "name": "Mila Dvorak",
+      "personality": "protective",
+      "lines": {
+        "chatterIngress": [
+          "Anybody need a minute before we go in?",
+          "I've got the rescue channel in my left ear. Speak up."
+        ],
+        "cover": [
+          "Fly straight through me. I'll take the one behind you.",
+          "I have you. Keep turning."
+        ],
+        "splitThreat": [
+          "I've got the trailer. Go."
+        ],
+        "memberSaved": [
+          "Clear. Thank you. Your turn."
+        ],
+        "memberDamaged": [
+          "I'm hit. Still good to cover.",
+          {
+            "text": "Ease up, Konrad. I can't follow that.",
+            "conditions": {
+              "flying": "Vermilion I"
+            },
+            "weight": 2,
+            "cooldown": 35
+          }
+        ],
+        "evade": [
+          "Clear. Who else has one?"
+        ],
+        "failedAttack": [
+          "Let it go. Make the next one count."
+        ],
+        "playerEjected": [
+          "Chute. Everybody give it room."
+        ],
+        "leadDown": [
+          {
+            "text": "One's out. Get a boat or a truck to him, whatever it takes.",
+            "conditions": {
+              "lost": "Vermilion I",
+              "ejected": true
+            },
+            "weight": 2,
+            "cooldown": 35
+          },
+          {
+            "text": "Konrad. Try your hand mic. Konrad?",
+            "conditions": {
+              "lost": "Vermilion I",
+              "ejected": false
+            },
+            "weight": 2,
+            "cooldown": 35
+          }
+        ],
+        "newLead": [
+          "Two has the lead. Call in by number.",
+          {
+            "text": "This is Two. I'll bring what's left in.",
+            "conditions": {
+              "lastSurvivor": true
+            },
+            "weight": 2,
+            "cooldown": 35
+          }
+        ],
+        "firstLoss": [
+          {
+            "text": "Mark the chute. Keep a set of eyes on it.",
+            "conditions": {
+              "ejected": true
+            },
+            "weight": 2,
+            "cooldown": 35
+          },
+          {
+            "text": "Say the last place you saw {callsign}.",
+            "conditions": {
+              "ejected": false
+            },
+            "weight": 2,
+            "cooldown": 35
+          }
+        ],
+        "lastTwo": [
+          "Stay where I can count you."
+        ],
+        "lastMan": [
+          "Rescue, read me the positions. I'll start with the nearest."
+        ],
+        "chatterFight": [
+          {
+            "text": "Three, if you're hurt I need to know now.",
+            "conditions": {
+              "flying": "Vermilion III",
+              "lossesMin": 1
+            },
+            "weight": 2,
+            "cooldown": 35
+          },
+          {
+            "text": "I can see you, Four. You're doing fine.",
+            "conditions": {
+              "flying": "Vermilion IV"
+            },
+            "weight": 2,
+            "cooldown": 35
+          },
+          {
+            "text": "I keep checking the other side.",
+            "conditions": {
+              "lastSurvivor": true
+            },
+            "weight": 2,
+            "cooldown": 35
+          }
+        ],
+        "withdraw": [
+          {
+            "text": "On my wing. We go home together.",
+            "conditions": {
+              "aliveMin": 2
+            },
+            "weight": 2,
+            "cooldown": 35
+          },
+          {
+            "text": "Two coming home alone. Send rescue past me.",
+            "conditions": {
+              "lastSurvivor": true
+            },
+            "weight": 2,
+            "cooldown": 35
+          }
+        ]
+      }
     },
     {
       "callsign": "Vermilion III",
-      "name": "Oskar Lindqvist"
+      "name": "Oskar Lindqvist",
+      "personality": "sardonic",
+      "lines": {
+        "chatterIngress": [
+          "My mother says the posters make me look short.",
+          "Anybody else sign a bread wrapper this morning?"
+        ],
+        "evade": [
+          "Well, that's me awake.",
+          "Missed. I could read the writing."
+        ],
+        "snap": [
+          "Hold that pose."
+        ],
+        "overshoot": [
+          "Oh, hello."
+        ],
+        "memberSaved": [
+          "I owe you supper. Somewhere expensive."
+        ],
+        "memberDamaged": [
+          "There goes the paint allowance.",
+          {
+            "text": "Something's loose under my feet. Still flying.",
+            "conditions": {
+              "lossesMin": 1
+            },
+            "weight": 4,
+            "cooldown": 35
+          }
+        ],
+        "failedAttack": [
+          "I think they've seen the routine."
+        ],
+        "intercept": [
+          "One less thing to worry about."
+        ],
+        "splash": [
+          "Put that one down to Three."
+        ],
+        "playerGunsKill": [
+          "Guns. I heard it through the radio."
+        ],
+        "firstLoss": [
+          {
+            "text": "That's a chute. Oh, thank God.",
+            "conditions": {
+              "ejected": true
+            },
+            "weight": 2,
+            "cooldown": 35
+          },
+          {
+            "text": "Hang on. We were just talking.",
+            "conditions": {
+              "ejected": false
+            },
+            "weight": 2,
+            "cooldown": 35
+          }
+        ],
+        "leadDown": [
+          {
+            "text": "One's gone. Somebody tell me he got out.",
+            "conditions": {
+              "lost": "Vermilion I",
+              "ejected": false
+            },
+            "weight": 2,
+            "cooldown": 35
+          }
+        ],
+        "newLead": [
+          {
+            "text": "Three has the lead. I know the way back.",
+            "conditions": {
+              "aliveMin": 2
+            },
+            "weight": 2,
+            "cooldown": 35
+          },
+          {
+            "text": "Three here. Just send me the heading.",
+            "conditions": {
+              "lastSurvivor": true
+            },
+            "weight": 2,
+            "cooldown": 35
+          }
+        ],
+        "lastTwo": [
+          "You and me, then. Right."
+        ],
+        "lastMan": [
+          "Mum, if this is going out, turn it off."
+        ],
+        "chatterFight": [
+          {
+            "text": "Do we get paid for the second show?",
+            "conditions": {
+              "losses": 0
+            },
+            "weight": 2,
+            "cooldown": 35
+          },
+          {
+            "text": "I had something funny a minute ago.",
+            "conditions": {
+              "lossesMin": 1
+            },
+            "weight": 2,
+            "cooldown": 35
+          },
+          {
+            "text": "Just keep talking, Oskar.",
+            "conditions": {
+              "lastSurvivor": true
+            },
+            "weight": 2,
+            "cooldown": 35
+          }
+        ],
+        "withdraw": [
+          "Three's heading in. I'll do the paperwork."
+        ]
+      }
     },
     {
       "callsign": "Vermilion IV",
-      "name": "Irina Haas"
+      "name": "Irina Haas",
+      "personality": "professional",
+      "lines": {
+        "chatterIngress": [
+          "Four, checking the time against the tower.",
+          "I've got the long lens on. Say when."
+        ],
+        "snap": [
+          "Crossing. Taking it."
+        ],
+        "cover": [
+          "Keep the turn. Four's in."
+        ],
+        "evade": [
+          "Missile passed. Back on.",
+          "Four clear."
+        ],
+        "playerDisappeared": [
+          "Last contact marked. Starting there."
+        ],
+        "playerReacquired": [
+          "Contact again. Updating."
+        ],
+        "failedAttack": [
+          "Same escape twice. Change the angle."
+        ],
+        "memberSaved": [
+          "That's clear. I have the tape."
+        ],
+        "memberDamaged": [
+          "Hit. Checking controls. ...Good."
+        ],
+        "firstLoss": [
+          {
+            "text": "Chute confirmed. Sending a fix.",
+            "conditions": {
+              "ejected": true
+            },
+            "weight": 2,
+            "cooldown": 35
+          },
+          {
+            "text": "No chute in frame. Check the other side.",
+            "conditions": {
+              "ejected": false
+            },
+            "weight": 2,
+            "cooldown": 35
+          }
+        ],
+        "leadDown": [
+          {
+            "text": "One's down. I've marked his last position.",
+            "conditions": {
+              "lost": "Vermilion I"
+            },
+            "weight": 2,
+            "cooldown": 35
+          }
+        ],
+        "newLead": [
+          {
+            "text": "Four assuming command. Confirm you hear me.",
+            "conditions": {
+              "aliveMin": 2
+            },
+            "weight": 2,
+            "cooldown": 35
+          },
+          {
+            "text": "Four is command. Four is the flight.",
+            "conditions": {
+              "lastSurvivor": true
+            },
+            "weight": 2,
+            "cooldown": 35
+          }
+        ],
+        "lastTwo": [
+          "Two tracks friendly. Counting myself."
+        ],
+        "lastMan": [
+          "Control, I need you to talk me through the next minute."
+        ],
+        "chatterFight": [
+          {
+            "text": "Still rolling. Both channels.",
+            "conditions": {
+              "losses": 0
+            },
+            "weight": 2,
+            "cooldown": 35
+          },
+          {
+            "text": "I saved the last thirty seconds.",
+            "conditions": {
+              "lossesMin": 1
+            },
+            "weight": 2,
+            "cooldown": 35
+          },
+          {
+            "text": "Four. Still here.",
+            "conditions": {
+              "lastSurvivor": true
+            },
+            "weight": 2,
+            "cooldown": 35
+          }
+        ],
+        "withdraw": [
+          "Four outbound. Have someone meet me at the aircraft."
+        ]
+      }
     }
   ],
   "lines": {
     "awacs": [
-      "AWACS: Vermilion Team inbound. Front Command just ordered every other flight out of their way.",
-      "AWACS: {target}, that's the Vanguard. You've seen their faces on the posters."
+      "AWACS: {target}, that's the Vanguard. You've seen their faces on the posters.",
+      "AWACS: Four Revokers. Front Command just cleared a whole sector for them.",
+      "AWACS: Vermilion Team. They put the intercept on public radio back home."
     ],
     "awacsRematch": [
-      "AWACS: Vermilion again. They're broadcasting this intercept in the clear."
+      {
+        "text": "AWACS: Vermilion again. They're broadcasting in the clear.",
+        "conditions": {
+          "support": false
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "AWACS: They know your callsign now, {target}. Listen.",
+        "conditions": {
+          "support": false
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
     ],
     "awacsGrudge": [
-      "AWACS: They held a state funeral for {fallen}. Now the rest of Vermilion are coming up."
+      {
+        "text": "AWACS: Vermilion's back. They read out {fallen}'s name before takeoff.",
+        "conditions": {
+          "support": false
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
     ],
     "allied": [
-      "Front Command: All stations, Vermilion has the intercept. Clear the sky for the Vanguard."
+      "Front Command: All stations, the Vanguard is up. Give them room.",
+      "Front Command: Vermilion has the intercept. Resume local patrols."
     ],
     "alliedSupport": [
-      "Front Command: Hold your positions. Vermilion will deal with {target}."
+      "Front Command: Hold your positions. Vermilion will deal with {target}.",
+      "Front Command: Friendly flights, help is coming. Look for the red tails."
+    ],
+    "reinforcementArrival": [
+      "AWACS: Another flight coming in. PALA's sent the Vanguard.",
+      "AWACS: More contacts. Vermilion's joined the fight."
     ],
     "intro": [
       "All stations, this is Vermilion I. You're relieved. We'll take it from here.",
-      "{target}, look down. Pick any road. I can tell you where it goes."
+      "{target}, look down. Pick any road. I can tell you where it goes.",
+      "{target}, you can still turn round. I'll even tell them I chased you off."
     ],
     "introRematch": [
-      "They asked me how long you'd last this time. I told them to keep the cameras rolling."
+      {
+        "text": "They asked me how long you'd last this time. I told them to keep the cameras rolling.",
+        "conditions": {
+          "support": false
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "My little nephew knows your number, {target}. He's six.",
+        "conditions": {
+          "support": false
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "You got away once, {target}. The papers called it a warning.",
+        "conditions": {
+          "lastOutcome": "escaped",
+          "support": false
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "Last time I took my people home. You made a career out of it.",
+        "conditions": {
+          "lastOutcome": "withdraw",
+          "support": false
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "Friendly flights, we know this lot. Send them our way.",
+        "conditions": {
+          "support": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
     ],
     "introGrudge": [
-      "They gave me {fallen}'s medal to carry home. Where do you suppose I put it?"
+      {
+        "text": "They gave me {fallen}'s medal to carry home. Where do you suppose I put it?",
+        "conditions": {
+          "support": false
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "{target}. I know the way to {fallen}'s house by heart now.",
+        "conditions": {
+          "support": false
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "They keep asking me what {fallen} said at the end. I was talking over them.",
+        "conditions": {
+          "support": false
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "Friendly flights, we know this lot. Send them our way.",
+        "conditions": {
+          "support": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
     ],
     "introSupport": [
-      "To the flight calling for help, you're clear to turn back. We're here."
+      "To the flight calling for help, you're clear to turn back. We're here.",
+      "Friendly aircraft, come through us. We'll take the chase."
+    ],
+    "duel": [
+      "{rival}. They sent a whole squadron to tell us to leave our own sky.",
+      "Command, put {rival} on my frequency."
+    ],
+    "duelSupport": [
+      "{rival}, your business here is with Vermilion.",
+      "Friendly flights, stay clear of {rival}. We've got them."
+    ],
+    "rivalWithdraw": [
+      "They're turning away. Let them.",
+      "Command, the other flight's leaving."
+    ],
+    "rivalDefeated": [
+      "That's the last of their aces.",
+      "Front Command, that flight is accounted for."
+    ],
+    "defeated": [
+      "AWACS: Vermilion Team is down. Front Command is still calling for them.",
+      "AWACS: No Vermilion aircraft left. The broadcast just went to music."
+    ],
+    "defeatedSupport": [
+      "AWACS: We've lost the Vanguard. All flights, cover the gap.",
+      "AWACS: Vermilion is down. Watch your own tails."
+    ],
+    "withdraw": [
+      "Command, breaking off. I'll sign the order myself.",
+      "Front Command, close the sector behind me."
+    ],
+    "withdrawSupport": [
+      "Friendly aircraft, we're pulling out. You're on your own."
     ],
     "break": [
-      "Vermilion, take the whole sky.",
-      "On my mark. Break!"
+      "Break now!",
+      "Vermilion, open out."
     ],
-    "snap": [
-      "There. Watch the shot.",
-      "Firing."
+    "split": [
+      "Leaving formation. Taking the other contact.",
+      "I'll take the stray."
     ],
-    "parthian": [
-      "You wanted a better view?"
+    "splitThreat": [
+      "One on your tail. I'm coming across.",
+      "I see the chase. Leave it to me."
     ],
-    "evade": [
-      "Still here.",
-      "Missile clear. Close it up."
-    ],
-    "overshoot": [
-      "You came all this way to fly past me?"
+    "rejoin": [
+      "Coming back to you.",
+      "Closing up. Leave a space."
     ],
     "cover": [
+      "Keep the turn. I'm coming in.",
       "Hold the line. I'll clear you."
     ],
     "pincer": [
-      "Close both sides. Leave them the ground."
+      "Close both sides. Leave them the ground.",
+      "Take the far side. I'll meet you there."
     ],
     "salvo": [
       "Vermilion, on one count. Fire!",
       "One target. All stations, release."
     ],
-    "intercept": [
-      "Missile destroyed. Stay together."
-    ],
     "dark": [
-      "No emissions. Let them come looking."
+      "Radars off. Listen.",
+      "Go quiet. Let them come looking."
     ],
-    "winchester": [
-      "{callsign}, weapons gone. Relieve me."
+    "newLead": [
+      "{self} has command. Front, acknowledge."
     ],
-    "bingo": [
-      "{callsign}, bingo. I need a handover."
+    "evade": [
+      "Missile clear.",
+      "It went wide.",
+      "Clear. Coming back round."
+    ],
+    "snap": [
+      "Taking the shot.",
+      "Firing."
+    ],
+    "parthian": [
+      "One for the chase.",
+      "Shot back down the line."
+    ],
+    "overshoot": [
+      "There you go. Out in front.",
+      "Got past me."
+    ],
+    "intercept": [
+      "Missile destroyed.",
+      "Took it out."
     ],
     "splash": [
-      "One down. Keep the airspace closed."
+      "One down. Keep the airspace closed.",
+      "Confirmed down.",
+      "Scratch one."
     ],
     "aceKill": [
-      "One of {rival} down. Tell Command who did it."
+      "One of {rival} down. Tell Command who did it.",
+      "That's one of their best."
     ],
-    "duel": [
-      "{rival}. They sent a whole squadron to tell us to leave our own sky."
+    "memberDamaged": [
+      "Hit. Still in it.",
+      "Took a piece off me."
     ],
-    "duelSupport": [
-      "{rival}, your business here is with Vermilion."
+    "memberSaved": [
+      "Clear again. Thanks.",
+      "They're off me."
     ],
-    "wingmanDown": [
-      "{callsign} is hit! Somebody get eyes on the chute!",
-      "We lost {callsign}. Command, are you getting this?"
+    "failedAttack": [
+      "No joy. Changing my approach.",
+      "All wide. Save the rest."
+    ],
+    "playerDamaged": [
+      "A hit. Still airborne.",
+      "That one connected."
+    ],
+    "playerMultiKill": [
+      "That fast? Check the count again.",
+      "How many of us did they just get?"
+    ],
+    "playerGunsKill": [
+      "That was cannon fire. Right up close.",
+      "Watch the guns!"
+    ],
+    "playerDisappeared": [
+      "Lost contact. Checking the gaps.",
+      "Off the scope. Check the gaps."
+    ],
+    "playerReacquired": [
+      "There. Got you again.",
+      "Back in contact."
+    ],
+    "playerEjected": [
+      "Pilot's out. Mark the position.",
+      "There's the seat. Leave it."
+    ],
+    "extendedFight": [
+      "Five minutes. They're still here.",
+      "Command, we're going to miss that flypast."
+    ],
+    "baseLost": [
+      "We lost the field. Give me an alternate.",
+      "That runway was full when we left."
+    ],
+    "carrierLost": [
+      "The ship's gone. Get rescue out there.",
+      "Command, how many got off the deck?"
+    ],
+    "nuclearDetonation": [
+      "Flash! Eyes inside!",
+      "Front, come in. Anybody still on the ground?"
     ],
     "leadDown": [
-      "Varga's down. Get him on guard. Get him on any frequency!"
+      "Lead's down. Check guard.",
+      "We've lost the lead. Mark the position."
     ],
-    "defeated": [
-      "AWACS: Vermilion Team is down. Front Command is still calling for them."
+    "lastMan": [
+      "Command, one aircraft remaining.",
+      "I'm the only one answering."
     ],
-    "defeatedSupport": [
-      "AWACS: We've lost the Vanguard. All flights, cover the gap."
+    "lastTwo": [
+      "Still got you. Stay with me.",
+      "Two left. Close it up."
     ],
-    "withdraw": [
-      "Vermilion, disengage. I'll sign the order myself.",
-      "Command, you want us home? Then put that on the record."
+    "severalDown": [
+      "Multiple aircraft down. Give rescue this channel.",
+      "Wait. Say those names again."
+    ],
+    "halfStrength": [
+      "Half the flight gone. Front, do you copy?"
+    ],
+    "firstLoss": [
+      {
+        "text": "First aircraft down. Contact rescue.",
+        "conditions": {
+          "ejected": false
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "Seat away. Send rescue for {callsign}.",
+        "conditions": {
+          "ejected": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "No seat seen. Keep trying {callsign}.",
+        "conditions": {
+          "ejected": false
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
+    ],
+    "wingmanDown": [
+      {
+        "text": "Lost {callsign}. Give me a last position.",
+        "conditions": {
+          "ejected": false
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      "Lost {callsign}. Keep this channel clear.",
+      {
+        "text": "Seat away. Send rescue for {callsign}.",
+        "conditions": {
+          "ejected": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "No seat seen. Keep trying {callsign}.",
+        "conditions": {
+          "ejected": false
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
+    ],
+    "winchester": [
+      "{self}, weapons gone. Relieve me.",
+      "Out of weapons. Heading in."
+    ],
+    "bingo": [
+      "{self}, bingo. I need a handover.",
+      "Bingo fuel. Going home."
     ],
     "chatterIngress": [
-      "My old school used to let the kids out to watch us pass.",
-      "We used to have to ask permission to fly this route.",
-      "Keep the paint side out. Somebody down there is taking pictures."
+      "Keep the paint side out. Somebody down there is taking pictures.",
+      "Tower says they're up on the roofs again."
     ],
     "chatterFight": [
       "Stay on the frequency. They can hear us.",
-      "Don't let them split us up.",
-      "We've held this line before."
+      "Watch the second turn.",
+      {
+        "text": "Front, keep an ear on me.",
+        "conditions": {
+          "lastSurvivor": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
     ],
     "chatterFightRematch": [
-      "They're going to ask us about this one, too."
+      {
+        "text": "They're going to ask us about this one, too.",
+        "conditions": {
+          "support": false
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "Remember the last time. Leave room.",
+        "conditions": {
+          "support": false
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "Friendly aircraft, call if you need a way out.",
+        "conditions": {
+          "support": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
     ],
     "chatterFightGrudge": [
-      "I can still hear {fallen} on this frequency."
+      {
+        "text": "I can still hear {fallen} on this frequency.",
+        "conditions": {
+          "support": false
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "Friendly aircraft, call if you need a way out.",
+        "conditions": {
+          "support": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
     ],
     "chatterFightSupport": [
-      "All friendly aircraft, stay clear of our firing line."
+      "All friendly aircraft, stay clear of our firing line.",
+      "We'll keep them busy. Get clear."
     ]
+  },
+  "conversations": {
+    "chatterIngress": [
+      {
+        "id": "the_short_bell",
+        "conditions": {
+          "alive": 4,
+          "grudge": false,
+          "support": false
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion III",
+            "text": "My old school used to ring the fire bell when we came over."
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "They evacuated for you?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion III",
+            "text": "Two short rings. Everybody out to the yard.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "Long one meant go back in. I used to take us round twice.",
+            "delay": 0.85
+          }
+        ],
+        "onCombatStarted": [
+          {
+            "speaker": "Vermilion I",
+            "text": "Eyes up. Here we go."
+          }
+        ],
+        "onSpeakerLost": [
+          {
+            "speaker": "Front Command",
+            "text": "Vermilion, count off."
+          }
+        ],
+        "onLeadLost": [
+          {
+            "speaker": "Front Command",
+            "text": "One's off the net. Who has the flight?"
+          }
+        ]
+      },
+      {
+        "id": "the_good_side",
+        "conditions": {
+          "alive": 4,
+          "grudge": false,
+          "support": false
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion IV",
+            "text": "Oskar, could you roll a little toward me?"
+          },
+          {
+            "speaker": "Vermilion III",
+            "text": "Getting my good side?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion IV",
+            "text": "Checking the latch on your gear door.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion III",
+            "text": "Oh. How do I look?",
+            "delay": 0.9
+          },
+          {
+            "speaker": "Vermilion IV",
+            "text": "Expensive.",
+            "delay": 0.45
+          }
+        ],
+        "onCombatStarted": [
+          {
+            "speaker": "Vermilion IV",
+            "text": "I'll check it later."
+          }
+        ]
+      },
+      {
+        "id": "bread",
+        "conditions": {
+          "alive": 4,
+          "grudge": false,
+          "support": false
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion III",
+            "text": "My face is on a loaf of rye in the mess."
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "I saw. You were half off.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion III",
+            "text": "That was yesterday's. I'm fresh this morning.",
+            "delay": 0.45
+          }
+        ],
+        "onCombatStarted": [
+          {
+            "speaker": "Vermilion II",
+            "text": "Save it, Three."
+          }
+        ]
+      },
+      {
+        "id": "the_home_leg",
+        "conditions": {
+          "alive": 4,
+          "grudge": false,
+          "support": false
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion I",
+            "text": "Two, what are we doing after this?"
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "You're taking your father to the clinic.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "Oh, hell. What time?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "Three. He's been calling the tower.",
+            "delay": 0.45
+          }
+        ],
+        "onCombatStarted": [
+          {
+            "speaker": "Vermilion II",
+            "text": "I'll ring him. Fly."
+          }
+        ]
+      },
+      {
+        "id": "clean_copy",
+        "conditions": {
+          "alive": 4,
+          "grudge": false,
+          "support": false
+        },
+        "turns": [
+          {
+            "speaker": "Front Command",
+            "text": "Vanguard, we'd like a clean opening for the evening bulletin."
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "To everyone listening back home, this is...",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion III",
+            "text": "He's doing the voice.",
+            "delay": 0.15
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "Oskar, I swear to God.",
+            "delay": 0.8
+          }
+        ],
+        "onCombatStarted": [
+          {
+            "speaker": "Vermilion I",
+            "text": "Forget the opening. Break!"
+          }
+        ]
+      },
+      {
+        "id": "the_cut",
+        "conditions": {
+          "met": true,
+          "grudge": false,
+          "support": false
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion IV",
+            "text": "You watched the repeat?"
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "Twice. You cut the part where I lost them.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion IV",
+            "text": "I sent the whole reel.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "I'll talk to the desk.",
+            "delay": 1.1
+          }
+        ]
+      },
+      {
+        "id": "schoolbook",
+        "conditions": {
+          "meetingsMin": 2,
+          "support": false
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion III",
+            "text": "They put {target} in the recognition test."
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "How'd you do?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion III",
+            "text": "I got that one.",
+            "delay": 0.8
+          }
+        ]
+      },
+      {
+        "id": "black_ribbon",
+        "conditions": {
+          "grudge": true,
+          "support": false
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion IV",
+            "text": "They asked what colour ribbon to tie on {fallen}'s seat."
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "Who asked?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion IV",
+            "text": "The ground crew.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "Tell them take it off before we start.",
+            "delay": 1.1
+          }
+        ],
+        "onCombatStarted": [
+          {
+            "speaker": "Vermilion II",
+            "text": "Four, stay close."
+          }
+        ]
+      },
+      {
+        "id": "medal_case",
+        "conditions": {
+          "grudge": true,
+          "support": false
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion I",
+            "text": "They sent me round with a little velvet box."
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "I know. I drove you.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "I can't remember a word I said in there.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "You fixed their kitchen window. It wouldn't shut.",
+            "delay": 1.2
+          }
+        ]
+      },
+      {
+        "id": "relief",
+        "conditions": {
+          "support": true
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion II",
+            "text": "Command, have the friendlies give us their fuel states."
+          },
+          {
+            "speaker": "Front Command",
+            "text": "Vanguard, you have priority.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "I know. Give it to the one who's lowest.",
+            "delay": 0.45
+          }
+        ]
+      }
+    ],
+    "chatterFight": [
+      {
+        "id": "count_beats",
+        "conditions": {
+          "alive": 4,
+          "losses": 0
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion I",
+            "text": "Three, you're early on the turn."
+          },
+          {
+            "speaker": "Vermilion III",
+            "text": "I'm on the beat.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion IV",
+            "text": "He is, One. You're rushing it.",
+            "delay": 0.45
+          }
+        ],
+        "onSpeakerLost": [
+          {
+            "speaker": "Front Command",
+            "text": "I've lost an aircraft. Give me a fix."
+          }
+        ],
+        "onLeadLost": [
+          {
+            "speaker": "Front Command",
+            "text": "Lead's gone. Who's taking it?"
+          }
+        ]
+      },
+      {
+        "id": "signature",
+        "conditions": {
+          "alive": 4,
+          "support": false,
+          "elapsedMin": 40
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion IV",
+            "text": "They start the turn before you roll."
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "They're watching my wing.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion IV",
+            "text": "I think they've seen the film.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "Let's give them a new ending.",
+            "delay": 1.1
+          }
+        ]
+      },
+      {
+        "id": "the_interview",
+        "conditions": {
+          "alive": 4,
+          "met": true,
+          "support": false
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion III",
+            "text": "If they ask me again, I'm saying {target}'s good."
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "You think I don't know that?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion III",
+            "text": "I think you ought to say it on the air.",
+            "delay": 0.45
+          }
+        ]
+      },
+      {
+        "id": "wrong_channel",
+        "conditions": {
+          "lossesMin": 1,
+          "support": false
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion I",
+            "text": "{target}. Tell me which one of us you want."
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "Konrad, you're on guard.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "Yes, Mila.",
+            "delay": 0.8
+          }
+        ]
+      },
+      {
+        "id": "life_jacket",
+        "conditions": {
+          "lossesMin": 1
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion III",
+            "text": "Mila, can you hear the rescue net?"
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "I've got it.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion III",
+            "text": "Don't turn it down. I can hear it through yours.",
+            "delay": 0.45
+          }
+        ]
+      },
+      {
+        "id": "still_running",
+        "conditions": {
+          "lossesMin": 1,
+          "support": false
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion IV",
+            "text": "You asked me to stop recording after the first loss."
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "I asked you to stop sending it.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion IV",
+            "text": "The switch does both.",
+            "delay": 0.7
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "Then leave it.",
+            "delay": 1.1
+          }
+        ]
+      },
+      {
+        "id": "other_chair",
+        "conditions": {
+          "leadLost": true,
+          "aliveMin": 2
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion III",
+            "text": "I can do the voice, if it helps."
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "I could use Oskar just now.",
+            "delay": 1.1
+          },
+          {
+            "speaker": "Vermilion III",
+            "text": "Right. I'm here.",
+            "delay": 0.9
+          }
+        ]
+      },
+      {
+        "id": "two_names",
+        "conditions": {
+          "leadLost": true,
+          "alive": 2
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion IV",
+            "text": "They keep calling for One."
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "Tell them who they've got.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion IV",
+            "text": "Front, Dvorak and Haas. Write it down.",
+            "delay": 0.45
+          }
+        ],
+        "onSpeakerLost": [
+          {
+            "speaker": "Front Command",
+            "text": "Vermilion, one return. Keep talking to me."
+          }
+        ]
+      },
+      {
+        "id": "two_witnesses",
+        "conditions": {
+          "alive": 2,
+          "support": false
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion I",
+            "text": "Give me one clean pass. Then we'll go."
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "You said that on the ground.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "Mila, they'll remember this.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "I know. I was there.",
+            "delay": 0.85
+          }
+        ],
+        "onSpeakerLost": [
+          {
+            "speaker": "Front Command",
+            "text": "Vermilion, one return. Keep talking to me."
+          }
+        ]
+      },
+      {
+        "id": "unlisted",
+        "conditions": {
+          "alive": 2
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion III",
+            "text": "You still have the names on the picture?"
+          },
+          {
+            "speaker": "Vermilion IV",
+            "text": "All four.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion III",
+            "text": "Leave them on.",
+            "delay": 0.45
+          }
+        ],
+        "onSpeakerLost": [
+          {
+            "speaker": "Front Command",
+            "text": "Vermilion, one return. Keep talking to me."
+          }
+        ]
+      },
+      {
+        "id": "no_comment",
+        "conditions": {
+          "alive": 2,
+          "support": false
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion I",
+            "text": "Three, I need you to say something."
+          },
+          {
+            "speaker": "Vermilion III",
+            "text": "Anything?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "Anything.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion III",
+            "text": "I want to go home, Konrad.",
+            "delay": 1.25
+          }
+        ],
+        "onSpeakerLost": [
+          {
+            "speaker": "Front Command",
+            "text": "Vermilion, one return. Keep talking to me."
+          }
+        ]
+      },
+      {
+        "id": "ground_frequency",
+        "conditions": {
+          "alive": 2,
+          "support": true
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion II",
+            "text": "Rescue, are you getting through to our people?"
+          },
+          {
+            "speaker": "Front Command",
+            "text": "We've got them. Can you keep this open?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "For as long as I can.",
+            "delay": 0.45
+          }
+        ]
+      },
+      {
+        "id": "line_open",
+        "conditions": {
+          "alive": 1,
+          "flying": "Vermilion I",
+          "support": false,
+          "elapsedMin": 95
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion I",
+            "text": "{target}, do you have anybody listening at home?"
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "I hope you do.",
+            "delay": 2.5
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "Somebody ought to know what you did today.",
+            "delay": 1.5
+          }
+        ]
+      },
+      {
+        "id": "recovery",
+        "conditions": {
+          "alive": 1,
+          "flying": "Vermilion II"
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion II",
+            "text": "Front, patch me through to the search crews."
+          },
+          {
+            "speaker": "Front Command",
+            "text": "What shall I tell them?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "I know where to start.",
+            "delay": 0.45
+          }
+        ]
+      },
+      {
+        "id": "signoff",
+        "conditions": {
+          "alive": 1,
+          "flying": "Vermilion IV"
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion IV",
+            "text": "This is Irina Haas. I'm giving my own account."
+          },
+          {
+            "speaker": "Vermilion IV",
+            "text": "We had four aircraft when we came in.",
+            "delay": 1.4
+          }
+        ]
+      },
+      {
+        "id": "whole_loaf",
+        "conditions": {
+          "alive": 1,
+          "flying": "Vermilion III"
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion III",
+            "text": "Mum, if you can hear me, put the kettle on."
+          },
+          {
+            "speaker": "Vermilion III",
+            "text": "I'll do my best.",
+            "delay": 2.1
+          }
+        ]
+      },
+      {
+        "id": "the_red_line",
+        "conditions": {
+          "alive": 2,
+          "grudge": true,
+          "support": false
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion II",
+            "text": "Konrad, what did you tell the board about {fallen}?"
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "That I gave the order to go after {target}.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "You told them you'd do it again.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "I thought they'd ground me.",
+            "delay": 1.3
+          }
+        ],
+        "onSpeakerLost": [
+          {
+            "speaker": "Front Command",
+            "text": "Vermilion, one return. Keep talking to me."
+          }
+        ]
+      },
+      {
+        "id": "an_honest_answer",
+        "conditions": {
+          "alive": 3,
+          "support": false,
+          "elapsedMin": 100
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion III",
+            "text": "One, you want me to get them off you?"
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "No, I've got this.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion III",
+            "text": "I wasn't asking for the radio.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "Yes. Please.",
+            "delay": 1.25
+          }
+        ]
+      },
+      {
+        "id": "the_address",
+        "conditions": {
+          "alive": 3,
+          "support": false,
+          "grudge": true
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion IV",
+            "text": "One, you want me to cut the sound?"
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "Leave it.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "{target}, my father still thinks I won the last one.",
+            "delay": 0.8
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "I let him.",
+            "delay": 1.2
+          }
+        ]
+      }
+    ],
+    "extendedFight": [
+      {
+        "id": "the_delay",
+        "conditions": {
+          "support": false,
+          "aliveMin": 2
+        },
+        "turns": [
+          {
+            "speaker": "Front Command",
+            "text": "Vermilion, we've gone back to the studio."
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "What are they showing?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Front Command",
+            "text": "The flypast from last summer.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "It was spring. You can see the trees.",
+            "delay": 1.4
+          }
+        ]
+      },
+      {
+        "id": "one_more_minute",
+        "conditions": {
+          "leadLost": true,
+          "aliveMin": 2
+        },
+        "turns": [
+          {
+            "speaker": "Front Command",
+            "text": "Vanguard, give us an estimate."
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "I've got people down. Give me yours.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Front Command",
+            "text": "Rescue's still en route.",
+            "delay": 1.1
+          }
+        ]
+      }
+    ],
+    "failedAttack": [
+      {
+        "id": "leave_the_angle",
+        "conditions": {
+          "speaker": "Vermilion I",
+          "missedShotsMin": 3,
+          "support": false
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion II",
+            "text": "Let me try it from this side."
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "Negative.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "You've had three.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "I know how many I've had.",
+            "delay": 0.15
+          }
+        ]
+      }
+    ],
+    "playerEjected": [
+      {
+        "id": "proof_of_life",
+        "conditions": {
+          "support": false,
+          "aliveMin": 2
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion IV",
+            "text": "Seat away. Do you want a close-up?"
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "No. Give rescue the coordinates.",
+            "delay": 0.9
+          }
+        ]
+      }
+    ],
+    "playerReacquired": [
+      {
+        "id": "the_tell",
+        "conditions": {
+          "support": false,
+          "met": true,
+          "aliveMin": 2
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion IV",
+            "text": "Got them again."
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "See the little lift of the nose?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion IV",
+            "text": "Yes.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "That's how I knew.",
+            "delay": 0.45
+          }
+        ]
+      }
+    ],
+    "firstLoss": [
+      {
+        "id": "seat",
+        "conditions": {
+          "ejected": true,
+          "subject": "Vermilion III"
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion II",
+            "text": "Three's out. Oskar, do you read?"
+          },
+          {
+            "speaker": "Vermilion IV",
+            "text": "I have his chute.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "Good. Keep him in frame.",
+            "delay": 0.8
+          }
+        ]
+      },
+      {
+        "id": "empty_mic",
+        "conditions": {
+          "ejected": false,
+          "subject": "Vermilion III"
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion I",
+            "text": "Three, you're late on the turn."
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "Konrad.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "I know.",
+            "delay": 1.45
+          }
+        ]
+      }
+    ],
+    "leadDown": [
+      {
+        "id": "the_handover",
+        "conditions": {
+          "lost": "Vermilion I",
+          "alive": 3,
+          "ejected": false
+        },
+        "turns": [
+          {
+            "speaker": "Front Command",
+            "text": "Vermilion One, confirm your status."
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "Front, One is down.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Front Command",
+            "text": "We need confirmation from the flight leader.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "You're speaking to her.",
+            "delay": 0.85
+          }
+        ],
+        "onSpeakerLost": [
+          {
+            "speaker": "Front Command",
+            "text": "Another one gone. Rescue, take the channel."
+          }
+        ]
+      },
+      {
+        "id": "seat_one",
+        "conditions": {
+          "lost": "Vermilion I",
+          "alive": 3,
+          "ejected": true
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion IV",
+            "text": "I have One's seat. Marking now."
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "Send it to rescue. Nobody else gets that picture.",
+            "delay": 0.45
+          }
+        ],
+        "onSpeakerLost": [
+          {
+            "speaker": "Front Command",
+            "text": "Another one gone. Rescue, take the channel."
+          }
+        ]
+      }
+    ],
+    "lastTwo": [
+      {
+        "id": "one_good_copy",
+        "conditions": {
+          "alive": 2
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion IV",
+            "text": "The desk wants to know which two."
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "Tell them Varga and Haas.",
+            "delay": 1.1
+          },
+          {
+            "speaker": "Vermilion IV",
+            "text": "They wanted the other two.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "Let the families hear it first.",
+            "delay": 1.4
+          }
+        ],
+        "onSpeakerLost": [
+          {
+            "speaker": "Front Command",
+            "text": "One return. Vermilion, can you hear me?"
+          }
+        ]
+      },
+      {
+        "id": "quiet_pair",
+        "conditions": {
+          "alive": 2
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion III",
+            "text": "Irina?"
+          },
+          {
+            "speaker": "Vermilion IV",
+            "text": "Here.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion III",
+            "text": "Good. Just checking.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion IV",
+            "text": "Oskar?",
+            "delay": 1.2
+          },
+          {
+            "speaker": "Vermilion III",
+            "text": "Here.",
+            "delay": 0.7
+          }
+        ],
+        "onSpeakerLost": [
+          {
+            "speaker": "Front Command",
+            "text": "One return. Vermilion, can you hear me?"
+          }
+        ]
+      }
+    ],
+    "lastMan": [
+      {
+        "id": "the_long_bell",
+        "conditions": {
+          "alive": 1,
+          "flying": "Vermilion I",
+          "support": false
+        },
+        "turns": [
+          {
+            "speaker": "Front Command",
+            "text": "One, the school wants to know if you're coming round again."
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "No. Ring the long bell.",
+            "delay": 1.6
+          },
+          {
+            "speaker": "Front Command",
+            "text": "Say again?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion I",
+            "text": "Tell the children to go back inside.",
+            "delay": 1.4
+          }
+        ]
+      },
+      {
+        "id": "manifest",
+        "conditions": {
+          "alive": 1,
+          "flying": "Vermilion II"
+        },
+        "turns": [
+          {
+            "speaker": "Front Command",
+            "text": "Two, how many are you bringing back?"
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "One aircraft.",
+            "delay": 1.3
+          },
+          {
+            "speaker": "Front Command",
+            "text": "Copy one.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion II",
+            "text": "I said one aircraft. Keep looking.",
+            "delay": 0.45
+          }
+        ]
+      },
+      {
+        "id": "the_voice",
+        "conditions": {
+          "alive": 1,
+          "flying": "Vermilion III"
+        },
+        "turns": [
+          {
+            "speaker": "Vermilion III",
+            "text": "To everyone listening back home, this is Vermilion..."
+          },
+          {
+            "speaker": "Vermilion III",
+            "text": "I can't do it.",
+            "delay": 2.2
+          },
+          {
+            "speaker": "Front Command",
+            "text": "Oskar, it's just us now.",
+            "delay": 0.9
+          },
+          {
+            "speaker": "Vermilion III",
+            "text": "Good.",
+            "delay": 1.2
+          }
+        ]
+      },
+      {
+        "id": "negative",
+        "conditions": {
+          "alive": 1,
+          "flying": "Vermilion IV"
+        },
+        "turns": [
+          {
+            "speaker": "Front Command",
+            "text": "Four, transmit the last minute of your recording."
+          },
+          {
+            "speaker": "Vermilion IV",
+            "text": "Negative.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Front Command",
+            "text": "Four, that is an order.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Vermilion IV",
+            "text": "You'll have to come and get it out of the aircraft.",
+            "delay": 1.2
+          }
+        ]
+      }
+    ]
+  },
+  "radio": {
+    "fallback": false
   }
 }

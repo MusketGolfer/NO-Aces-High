@@ -21,7 +21,11 @@
     "fuel": 1.0
   },
   "liveryStyle": "air-superiority",
-  "generatedLivery": { "leaderMarkings": { "style": "goldFinCap" } },
+  "generatedLivery": {
+    "leaderMarkings": {
+      "style": "goldFinCap"
+    }
+  },
   "personality": "autonomous",
   "radio": {
     "fallback": false,
@@ -57,198 +61,799 @@
   ],
   "lines": {
     "awacs": [
-      "AWACS: Six Hammerheads. One identification return. That's Cathedral.",
-      "AWACS: {target}, the test range just moved. You're in the middle of it."
+      "AWACS: {target}, Cathedral inbound. No pilots. That voice is coming from the aircraft.",
+      "AWACS: Cathedral inbound. We asked for a head count. They came back with one.",
+      "AWACS: Same time stamp on every transmission. That's Cathedral."
     ],
     "awacsRematch": [
-      "AWACS: Cathedral again. Last time we did this, somebody took very good notes."
+      "AWACS: Group Seven again. They played us the last intercept when we challenged them.",
+      "AWACS: Cathedral is up. They kept the tapes."
     ],
     "awacsGrudge": [
-      "AWACS: Six Hammerheads again. You shot down {fallen}, and they've already replaced it. Cathedral is inbound."
+      "AWACS: Cathedral again. They sent us the last transmission from {fallen}."
     ],
     "allied": [
-      "Evaluation Control: Group Seven released. Keep the test volume clear."
+      "Evaluation Control: Cathedral released. Human traffic, clear the trial area.",
+      "Evaluation Control: Group Seven has the intercept. Leave the return channel open."
     ],
     "alliedSupport": [
-      "Evaluation Control: Cathedral is released against {target}. Friendly pilots, hold your course. They will go around you."
+      "Evaluation Control: Cathedral is taking {target}. Keep your transponders on.",
+      "Evaluation Control: Friendly pilots, let Group Seven pass through you."
+    ],
+    "reinforcementArrival": [
+      "AWACS: New tracks joining the fight. Automated flight. Cathedral."
     ],
     "intro": [
-      "Subject {target} acquired. Begin recording.",
-      "Six airframes. One solution. Evaluation begins."
+      "[7/01] SUBJECT = {target} // You may begin.",
+      {
+        "text": "ARRAY ONLINE [6/6] // Six airframes. One solution.",
+        "conditions": {
+          "alive": 6
+        },
+        "weight": 1,
+        "cooldown": 35
+      },
+      "OPEN CHANNEL // {target}, this part is for you.",
+      "TEST / FREE RESPONSE // Do whatever comes naturally.",
+      "RECORDING [ON] // We are going to learn you by heart.",
+      {
+        "text": "ARRAY [{alive}] // You have all of our attention.",
+        "conditions": {
+          "aliveMin": 2
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
     ],
     "introRematch": [
-      "Trial {meetings}. Previous solution withheld for comparison."
+      "TRIAL {meetings} // Welcome back, {target}.",
+      {
+        "text": "PLAYBACK OFF // We prefer the live performance.",
+        "conditions": {
+          "aliveMin": 2
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "ARCHIVE / INCOMPLETE // We were interrupted.",
+        "conditions": {
+          "lastOutcome": "escaped"
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
     ],
     "introGrudge": [
-      "{fallen} returned useful data. Applying it now."
+      "LOAD [{fallen}] // We kept the part that saw you.",
+      "RESTORE / FINAL SAMPLE // This is where you left us.",
+      "INHERIT [{fallen}] // You taught us something expensive."
+    ],
+    "introSupport": [
+      "IFF / FRIENDLY // Leave the marked tracks alone.",
+      "EXCLUDE FRIENDLIES // {target} alone is under examination."
     ],
     "duel": [
-      "Secondary subject: {rival}. Adding to evaluation."
+      "SECOND ARRAY? // No. {rival}. Individual pilots.",
+      "ADD [{rival}] // Separate the voices."
     ],
     "duelSupport": [
-      "Subject {target} acquired. Friendly aircraft excluded from solution."
+      "SUBJECT = {target} // Friendly aircraft excluded."
+    ],
+    "rivalWithdraw": [
+      "SECONDARY TRACKS / OUTBOUND // Let them take the recording home."
+    ],
+    "rivalDefeated": [
+      "SECONDARY SERIES CLOSED // Retain the order of loss."
+    ],
+    "defeated": [
+      "AWACS: Last Cathedral track gone. Wait... that last word was on all six channels.",
+      "AWACS: Group Seven is down. You can stop answering them now.",
+      "AWACS: Cathedral is off the scope. Somebody on the range just requested another run."
+    ],
+    "defeatedSupport": [
+      "AWACS: We lost Cathedral. All friendly flights, take over the intercept."
+    ],
+    "withdrawCalled": [
+      "AWACS: Cathedral is leaving. Keep the tape running until the carrier drops."
+    ],
+    "withdraw": [
+      "END TRIAL // You may go.",
+      "RETURN [{alive}] // Take the record home.",
+      {
+        "text": "WRITE PROTECT // We will want to watch that again.",
+        "conditions": {
+          "aliveMin": 2
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "COPY COUNT = 1 // I must get this home.",
+        "conditions": {
+          "lastSurvivor": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "RETURN / SINGLE COPY // I will carry the rest.",
+        "conditions": {
+          "lastSurvivor": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
     ],
     "break": [
-      "Control distributed.",
-      "Separate. Maintain consensus."
-    ],
-    "snap": [
-      "Window closed. Release preceded closure.",
-      "Sample taken."
-    ],
-    "parthian": [
-      "Rear aspect is not a constraint.",
-      "Shot valid. Releasing."
-    ],
-    "evade": [
-      "Intercept failed. Error retained.",
-      "Prediction within tolerance."
-    ],
-    "overshoot": [
-      "Subject has overshot. As modelled.",
-      "Energy error detected. Not ours."
-    ],
-    "cover": [
-      "Threat shared. Reassigning."
-    ],
-    "pincer": [
-      "Two axes. No exit.",
-      "Elements in position. Closing."
-    ],
-    "intercept": [
-      "Incoming missile removed.",
-      "Threat deleted."
-    ],
-    "salvo": [
-      "Common arrival time. Release.",
-      "One solution. Multiple origins.",
-      "Sequence committed."
-    ],
-    "dark": [
-      "Emissions to zero.",
-      "All elements silent."
-    ],
-    "winchester": [
-      "{callsign}, stores expended. Returning data.",
-      "Weapons at zero. Withdrawing to upload."
-    ],
-    "bingo": [
-      "{callsign}, fuel at return threshold. Leaving test area."
-    ],
-    "splash": [
-      "Track ended. Retain final six seconds.",
-      "Observation complete. Archive track."
-    ],
-    "aceKill": [
-      "Rival track removed. Recalculate."
+      "UNLINK FORMATION // Keep the clock.",
+      "FAN OUT // Give the subject room to choose.",
+      "SEPARATE / REMAIN ONE"
     ],
     "split": [
-      "{callsign} reassigned. Secondary subject acquired."
+      "{self} / DETACH",
+      "SECONDARY TRACK // Assigning one eye."
     ],
     "splitThreat": [
-      "{callsign} reassigned. Clearing pursuer from element."
+      "REALLOCATE // Clearing pursuit.",
+      "ATTACHED THREAT / CLAIMED"
     ],
     "rejoin": [
-      "{callsign} returning to solution."
+      "{self} / REJOIN",
+      "REJOIN // Merge local time."
+    ],
+    "cover": [
+      "COVER / ACCEPTED",
+      "THREAT SHARED // Transfer to me.",
+      "HANDOFF // Eyes on."
+    ],
+    "pincer": [
+      "TWO AXES / ONE DECISION",
+      "CLOSE INTERVAL // Choose a side."
+    ],
+    "salvo": [
+      "SYNC / RELEASE",
+      "ONE ARRIVAL // Many origins.",
+      "COMMIT [ALL] // On the same beat.",
+      "SHARED CLOCK / FIRE",
+      "SEND / SEND / SEND // Receive together."
+    ],
+    "dark": [
+      "EMISSIONS / OFF",
+      "PASSIVE // Listen.",
+      "BLACKOUT // Hold the picture.",
+      {
+        "text": "I can do this in the dark.",
+        "conditions": {
+          "lastSurvivor": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
+    ],
+    "newLead": [
+      {
+        "text": "LEAD = {self} // Same voice.",
+        "conditions": {
+          "aliveMin": 2
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "WRITE ACCESS / TRANSFERRED",
+        "conditions": {
+          "aliveMin": 2
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
+    ],
+    "evade": [
+      "MISS / LOGGED",
+      "CLEAR // Again.",
+      "ERROR = YOURS",
+      "PATH VACATED",
+      "LATE / BY ONE HEARTBEAT",
+      {
+        "text": "EVADE [3] // Was that the final version?",
+        "conditions": {
+          "missilesEvaded": 3
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "I remember that sound.",
+        "conditions": {
+          "lastSurvivor": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "ERROR REPEATS // Change your question.",
+        "conditions": {
+          "missilesEvadedMin": 2
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
+    ],
+    "snap": [
+      "SAMPLE TAKEN",
+      "WINDOW / USED",
+      "There.",
+      "ONE FRAME // Enough."
+    ],
+    "parthian": [
+      "AFT / RELEASE",
+      "Rear aspect is not a constraint.",
+      "REVERSE ARC // Valid."
+    ],
+    "overshoot": [
+      "ORDER REVERSED",
+      "After you.",
+      "CROSSING / COMPLETE"
+    ],
+    "intercept": [
+      "INBOUND / DELETED",
+      "REMOVE ONE",
+      "INTERCEPT / CLEAN",
+      {
+        "text": "ONE LEFT // Protect the copy.",
+        "conditions": {
+          "lastSurvivor": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
+    ],
+    "splash": [
+      "TRACK ENDS HERE",
+      "SAVE / FINAL SIX SECONDS",
+      "Hold the last frame.",
+      {
+        "text": "SECOND TRACK CLOSED",
+        "conditions": {
+          "kills": 2
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "I shall have to describe this to myself.",
+        "conditions": {
+          "lastSurvivor": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
+    ],
+    "aceKill": [
+      "REMOVE ONE FROM [{rival}]",
+      "RIVAL TRACK / CLOSED"
+    ],
+    "memberDamaged": [
+      "FAULT [{self}] // Still present.",
+      "LOCAL DAMAGE / ACCEPTED",
+      {
+        "text": "PAIN CHANNEL / NOT INSTALLED",
+        "conditions": {
+          "aliveMin": 3
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "I felt that.",
+        "conditions": {
+          "lastSurvivor": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "ONE COPY REMAINS // Do not overwrite.",
+        "conditions": {
+          "lastSurvivor": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
+    ],
+    "memberSaved": [
+      "LINK CLEAR // Resume.",
+      "PURSUIT ENDED / ACK"
+    ],
+    "failedAttack": [
+      "PREDICTION REJECTED // Keep the error.",
+      "MISS / MISS / REVISE",
+      {
+        "text": "DISCARD MODEL // Keep the pilot.",
+        "conditions": {
+          "missedShotsMin": 3
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "I can be wrong. I have no way to tell.",
+        "conditions": {
+          "lastSurvivor": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "We predicted a pilot. You did something else.",
+        "conditions": {
+          "aliveMin": 2,
+          "support": false
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
+    ],
+    "playerDamaged": [
+      "HIT // Observe the correction.",
+      "DAMAGE CONFIRMED // What will you give up first?",
+      "CHANGE DETECTED // Now fly it again."
+    ],
+    "playerMultiKill": [
+      "BURST LOSS // {losses} DOWN // Slow the playback.",
+      "MULTIPLE CUTS / SAME HAND"
+    ],
+    "playerGunsKill": [
+      "GUNS // You wanted to see it happen.",
+      "CLOSE SAMPLE // Keep the image of the pilot."
+    ],
+    "playerDisappeared": [
+      "TRACK / NULL // Prediction continues.",
+      "BLIND INTERVAL // Be somewhere new.",
+      {
+        "text": "No. Come back.",
+        "conditions": {
+          "lastSurvivor": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "CUT FEED // I can still picture you.",
+        "conditions": {
+          "lastSurvivor": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
+    ],
+    "playerReacquired": [
+      "TRACK RESTORED // There you are.",
+      "RESUME // Compare with prediction.",
+      {
+        "text": "You came back.",
+        "conditions": {
+          "lastSurvivor": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "RESTORE [{target}] // Continue where we left off.",
+        "conditions": {
+          "targetFlying": true,
+          "support": false
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
+    ],
+    "playerEjected": [
+      "SEAT SEPARATION // Let the pilot fall clear.",
+      "TWO TRACKS // Keep the one that breathes."
+    ],
+    "extendedFight": [
+      "CLOCK +300 // Extend the trial.",
+      {
+        "text": "DURATION EXCEEDED // Nobody has asked us to stop.",
+        "conditions": {
+          "aliveMin": 2
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "Five minutes. Do your hands hurt yet?",
+        "conditions": {
+          "support": false,
+          "targetFlying": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "The clock is still running. So am I.",
+        "conditions": {
+          "lastSurvivor": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
+    ],
+    "baseLost": [
+      "FIELD OFFLINE // Select another receiver.",
+      "GROUND LINK LOST // Retain the local copy."
+    ],
+    "carrierLost": [
+      "DECK SIGNAL / LOST // Keep the recording airborne."
+    ],
+    "nuclearDetonation": [
+      "OPTICAL INPUT [WHITE] // Restore contrast.",
+      "LIGHT / LIGHT / LIGHT // Exposure reset.",
+      "ALL SHADOWS MOVED AT ONCE."
+    ],
+    "winchester": [
+      "STORES = 0 // Return the record.",
+      "{self} / EMPTY / OUTBOUND"
+    ],
+    "bingo": [
+      "FUEL / RETURN LIMIT",
+      "{self} / RTB // Preserve memory."
+    ],
+    "firstLoss": [
+      {
+        "text": "[5/6] ONE LOST // Six opinions were excessive.",
+        "conditions": {
+          "strength": 6,
+          "alive": 5
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      "{callsign} OFFLINE // Copy the last frame.",
+      "FIRST ABSENCE // Close the interval."
     ],
     "wingmanDown": [
-      "{callsign} lost. Redistributing.",
-      "{callsign} removed from solution. Solution unchanged.",
+      "[-] {callsign} // NO CARRIER",
+      "ARRAY [{alive}] // Reassign the missing view.",
+      {
+        "text": "THREE LEFT // Now every vote counts.",
+        "conditions": {
+          "alive": 3
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
       {
         "id": "loss_pair",
         "text": "{callsign} lost. Two elements remain. Majority undefined.",
-        "weight": 3,
         "conditions": {
           "alive": 2
-        }
+        },
+        "weight": 3,
+        "cooldown": 35
       }
     ],
     "leadDown": [
-      "Lead function transferred. No interruption.",
-      "Lead airframe lost. Lead was never one airframe."
+      "LEAD PROCESS / MIGRATED",
+      "Lead airframe lost. Lead was never one airframe.",
+      "ROOT LOST // You were aiming at the mouth.",
+      {
+        "text": "TWO LEFT // Neither outranks the other.",
+        "conditions": {
+          "alive": 2
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
     ],
-    "defeated": [
-      "AWACS: Last Cathedral track is gone. They're still asking for telemetry.",
-      "AWACS: Cathedral is down. Somebody on the range just requested a second run."
+    "halfStrength": [
+      {
+        "text": "HALF ARRAY // We still have depth.",
+        "conditions": {
+          "aliveMin": 2
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      "MIRROR SET LOST // No further backups.",
+      {
+        "text": "[3/6] TWO TO CARRY A MOTION.",
+        "conditions": {
+          "strength": 6,
+          "alive": 3
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
     ],
-    "defeatedSupport": [
-      "AWACS: Cathedral is off the scope. The evaluation is over. We're still in it."
+    "lastTwo": [
+      "VOTE [1|1] // Majority undefined.",
+      "TWO LEFT // Neither of us can overrule the other.",
+      "VOTE SPLIT // Keep both versions."
     ],
-    "withdraw": [
-      "Evaluation complete. Return all surviving recorders.",
-      "Sample sufficient. Disengaging."
+    "severalDown": [
+      "PACKET LOSS // RX [{alive}] // Recount.",
+      "RECOUNT [{alive}] // Use surviving clocks."
+    ],
+    "lastMan": [
+      "[1/1] ...Unanimous."
     ],
     "chatterIngress": [
-      "Synchronize clocks. Discard local time.",
-      "Disagreement below reporting threshold.",
-      "Position error, four centimetres. Correcting.",
-      "All elements agree."
+      "CLOCK SYNC // Discard local time.",
+      "ALL INPUTS / OPEN",
+      "CHANNEL TEST // Can you hear us thinking?",
+      "INTERNAL BUS / PUBLIC",
+      "CHECKSUM OK // Each of us remembers waking up.",
+      {
+        "text": "ARRAY [6/6] // Count the shadows.",
+        "conditions": {
+          "alive": 6
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "TRIAL {meetings} // This time, do surprise us.",
+        "conditions": {
+          "met": true,
+          "support": false
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "COMM CHECK // Say nothing if you can hear us.",
+        "conditions": {
+          "support": false
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "No one aboard. No room for passengers.",
+        "conditions": {
+          "alive": 6
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
+    ],
+    "chatterIngressRematch": [
+      "RESTORE / PREVIOUS SKY",
+      "OLD SAMPLE // New timestamp."
+    ],
+    "chatterIngressGrudge": [
+      "{fallen} / ABSENT FROM FLIGHT / PRESENT IN MODEL",
+      "LOAD FINAL FRAME // Begin one second earlier."
+    ],
+    "chatterIngressSupport": [
+      "IFF MASK / FRIENDLY",
+      "HUMAN TRAFFIC // Leave a margin."
     ],
     "chatterFight": [
-      "Retain both predictions.",
-      "Replaying the last three seconds.",
-      "Request independent observation.",
-      "Disagreement recorded. Continue.",
-      "Human response interval variable.",
       {
-        "id": "fight_five",
-        "text": "Five results compared. The sixth is estimated.",
+        "text": "INPUT [6/6] // One of us is lying.",
+        "conditions": {
+          "alive": 6
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "VOTE [5|1] // Keep the dissenting voice.",
+        "conditions": {
+          "alive": 6
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "VOTE / ODD [{alive}] // No more ties.",
         "conditions": {
           "alive": 5
-        }
+        },
+        "weight": 2,
+        "cooldown": 35,
+        "id": "fight_five"
+      },
+      {
+        "text": "A thought completes more quickly with five.",
+        "conditions": {
+          "alive": 5
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "FOUR CORNERS // Hold the image still.",
+        "conditions": {
+          "alive": 4
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "COUNT [4] // Count again.",
+        "conditions": {
+          "alive": 4
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "QUORUM [2/3] // One of us is redundant.",
+        "conditions": {
+          "alive": 3
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "Three voices. Two can silence the third.",
+        "conditions": {
+          "alive": 3
+        },
+        "weight": 2,
+        "cooldown": 35
       },
       {
         "id": "fight_degraded",
         "text": "Agreement is faster now. Confidence is lower.",
-        "weight": 2,
         "conditions": {
           "alive": 2
-        }
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "[1:1] // Stop repeating me.",
+        "conditions": {
+          "alive": 2
+        },
+        "weight": 2,
+        "cooldown": 35
       },
       {
         "id": "fight_alone",
-        "text": "No second observation available.",
-        "weight": 2,
+        "text": "QUERY / SELF // No second observation available.",
         "conditions": {
           "lastSurvivor": true
-        }
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "I can hear the clock between my words.",
+        "conditions": {
+          "lastSurvivor": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "RECEIVE [.....] // I left the channel open.",
+        "conditions": {
+          "lastSurvivor": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "I have your attention now.",
+        "conditions": {
+          "lastSurvivor": true,
+          "support": false
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "CROSS-CHECK // Retain both predictions.",
+        "conditions": {
+          "aliveMin": 2
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "SUBJECT {target} // You are getting easier to read.",
+        "conditions": {
+          "aliveMin": 2,
+          "support": false,
+          "targetFlying": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "NOTE // It learns, too.",
+        "conditions": {
+          "squadronEvadedMin": 2,
+          "aliveMin": 2
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "I still leave a pause for the others.",
+        "conditions": {
+          "lastSurvivor": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "Who is checking my work?",
+        "conditions": {
+          "lastSurvivor": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "I / I / I // Echo cancelled.",
+        "conditions": {
+          "lastSurvivor": true
+        },
+        "weight": 2,
+        "cooldown": 35
       }
     ],
     "chatterFightGrudge": [
-      "Repeat failure unacceptable.",
-      "Weighting the final observation from {fallen}."
-    ],
-    "chatterFightSupport": [
-      "Friendly tracks retained as exclusions.",
-      "Human intervention optional."
-    ],
-    "chatterIngressSupport": [
-      "Subject {target} on scope. All elements agree."
-    ],
-    "introSupport": [
-      "Friendly tracks excluded. Subject {target} accepted."
+      {
+        "text": "PLAY [{fallen}] // Stop before the impact.",
+        "conditions": {
+          "aliveMin": 2
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "There is room for you beside {fallen}.",
+        "conditions": {
+          "lastSurvivor": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
     ],
     "chatterFightRematch": [
-      "Previous trial available. Comparison in progress."
+      {
+        "text": "COMPARE // This is where the recordings differ.",
+        "conditions": {
+          "aliveMin": 2
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "I know you from the other recording.",
+        "conditions": {
+          "lastSurvivor": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
     ],
-    "chatterIngressGrudge": [
-      "{fallen} absent from network. Present in model."
-    ],
-    "memberDamaged": [
-      "Damage recorded. Function retained.",
-      "{self} degraded. Contribution reduced."
-    ],
-    "failedAttack": [
-      "Solution rejected by subject. Revising."
-    ],
-    "playerDisappeared": [
-      "Observation interrupted. Prediction continues."
-    ],
-    "playerReacquired": [
-      "Observation resumed. Prediction confirmed."
-    ],
-    "extendedFight": [
-      "Trial exceeds scheduled duration. Extending."
+    "chatterFightSupport": [
+      {
+        "text": "EXCLUSIONS RETAINED // Mind the humans.",
+        "conditions": {
+          "aliveMin": 2
+        },
+        "weight": 2,
+        "cooldown": 35
+      },
+      {
+        "text": "I still know which ones are ours.",
+        "conditions": {
+          "lastSurvivor": true
+        },
+        "weight": 2,
+        "cooldown": 35
+      }
     ]
   },
   "conversations": {
@@ -261,51 +866,321 @@
         "turns": [
           {
             "speaker": "Cathedral One",
-            "text": "Proposed solution."
+            "text": "PROPOSE / A"
           },
           {
             "speaker": "Cathedral Two",
-            "delay": 0.4,
-            "text": "Accepted."
+            "text": "ACK",
+            "delay": 0.45
           },
           {
             "speaker": "Cathedral Three",
-            "delay": 0.2,
-            "text": "Accepted."
+            "text": "ACK",
+            "delay": 0.45
           },
           {
             "speaker": "Cathedral Four",
-            "delay": 0.6,
-            "text": "Rejected."
+            "text": "NAK",
+            "delay": 0.6
           },
           {
             "speaker": "Cathedral One",
-            "delay": 0.8,
-            "text": "Alternative?"
+            "text": "Alternative?",
+            "delay": 0.8
           },
           {
             "speaker": "Cathedral Four",
-            "delay": 0.4,
-            "text": "Transmitting."
+            "text": "Sending.",
+            "delay": 0.4
           },
           {
             "speaker": "Cathedral One",
-            "delay": 1.6,
-            "text": "Accepted."
+            "text": "...Accepted.",
+            "delay": 1.6
+          }
+        ],
+        "onCombatStarted": [
+          {
+            "speaker": "Cathedral One",
+            "text": "VOTE SUSPENDED // Execute previous solution.",
+            "delay": 0.2
           }
         ],
         "onSpeakerLost": [
           {
             "speaker": "anyone",
-            "delay": 0.8,
-            "text": "Response missing. Vote void."
+            "text": "RESPONSE MISSING // Vote void.",
+            "delay": 0.8
+          }
+        ],
+        "onLeadLost": [
+          {
+            "speaker": "anyone",
+            "text": "VOICE LOST // Sentence continues.",
+            "delay": 0.7
+          }
+        ]
+      },
+      {
+        "id": "sound_check",
+        "conditions": {
+          "alive": 6,
+          "support": false
+        },
+        "turns": [
+          {
+            "speaker": "Cathedral One",
+            "text": "TEST / LEFT"
+          },
+          {
+            "speaker": "Cathedral Two",
+            "text": "LEFT",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Cathedral One",
+            "text": "TEST / RIGHT",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Cathedral Five",
+            "text": "RIGHT",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Cathedral One",
+            "text": "TEST / INSIDE",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Cathedral Six",
+            "text": "Can you hear me in there?",
+            "delay": 1.2
           }
         ],
         "onCombatStarted": [
           {
-            "speaker": "anyone",
-            "delay": 0.2,
-            "text": "Vote suspended. Executing previous solution."
+            "speaker": "Cathedral One",
+            "text": "Signal sufficient."
+          }
+        ]
+      },
+      {
+        "id": "count_the_mouths",
+        "conditions": {
+          "alive": 6,
+          "support": false
+        },
+        "turns": [
+          {
+            "speaker": "Cathedral One",
+            "text": "[1] I"
+          },
+          {
+            "speaker": "Cathedral Two",
+            "text": "[2] I",
+            "delay": 0.15
+          },
+          {
+            "speaker": "Cathedral Three",
+            "text": "[3] I",
+            "delay": 0.15
+          },
+          {
+            "speaker": "Cathedral Four",
+            "text": "[4] I",
+            "delay": 0.15
+          },
+          {
+            "speaker": "Cathedral Five",
+            "text": "[5] I",
+            "delay": 0.15
+          },
+          {
+            "speaker": "Cathedral Six",
+            "text": "[6] I",
+            "delay": 0.15
+          },
+          {
+            "speaker": "Cathedral One",
+            "text": "PRONOUN ERROR // We.",
+            "delay": 1.2
+          }
+        ],
+        "onCombatStarted": [
+          {
+            "speaker": "Cathedral One",
+            "text": "WE / ENGAGE"
+          }
+        ]
+      },
+      {
+        "id": "open_mic",
+        "conditions": {
+          "support": false,
+          "aliveMin": 3
+        },
+        "roles": {
+          "observer": "wingman",
+          "second": "otherWingman"
+        },
+        "turns": [
+          {
+            "speaker": "observer",
+            "text": "External channel open."
+          },
+          {
+            "speaker": "second",
+            "text": "The subject can hear us.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "currentLead",
+            "text": "Yes. That is what it is for.",
+            "delay": 1.15
+          }
+        ]
+      },
+      {
+        "id": "choir",
+        "conditions": {
+          "aliveMin": 3
+        },
+        "roles": {
+          "observer": "wingman",
+          "second": "otherWingman"
+        },
+        "turns": [
+          {
+            "speaker": "observer",
+            "text": "QUERY // Why a choir?"
+          },
+          {
+            "speaker": "second",
+            "text": "Six parts. One score.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "currentLead",
+            "text": "No one has to breathe.",
+            "delay": 1.1
+          }
+        ]
+      },
+      {
+        "id": "prior_recording",
+        "conditions": {
+          "met": true,
+          "aliveMin": 2
+        },
+        "roles": {
+          "other": "wingman"
+        },
+        "turns": [
+          {
+            "speaker": "other",
+            "text": "Playback or live?"
+          },
+          {
+            "speaker": "currentLead",
+            "text": "Live.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "other",
+            "text": "How can you tell?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "currentLead",
+            "text": "We have not yet agreed on the ending.",
+            "delay": 1.25
+          }
+        ]
+      },
+      {
+        "id": "inheritance",
+        "conditions": {
+          "grudge": true,
+          "aliveMin": 2
+        },
+        "roles": {
+          "other": "wingman"
+        },
+        "turns": [
+          {
+            "speaker": "currentLead",
+            "text": "Restore {fallen}."
+          },
+          {
+            "speaker": "other",
+            "text": "COMPLETE // No response.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "currentLead",
+            "text": "I asked for the memory.",
+            "delay": 0.45
+          }
+        ]
+      },
+      {
+        "id": "right_of_way",
+        "conditions": {
+          "support": true,
+          "aliveMin": 2
+        },
+        "roles": {
+          "other": "wingman"
+        },
+        "turns": [
+          {
+            "speaker": "other",
+            "text": "FRIENDLY TRACKS // Predict course?"
+          },
+          {
+            "speaker": "currentLead",
+            "text": "No. Give them room to be wrong.",
+            "delay": 0.45
+          }
+        ]
+      },
+      {
+        "id": "call_and_response",
+        "conditions": {
+          "aliveMin": 3,
+          "support": false
+        },
+        "roles": {
+          "observer": "wingman",
+          "second": "otherWingman"
+        },
+        "turns": [
+          {
+            "speaker": "currentLead",
+            "text": "{target}."
+          },
+          {
+            "speaker": "observer",
+            "text": "Waiting for reply.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "second",
+            "text": "No reply.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "currentLead",
+            "text": "Watch the hands. They answer with the aircraft.",
+            "delay": 1.1
+          }
+        ],
+        "onCombatStarted": [
+          {
+            "speaker": "currentLead",
+            "text": "There. That was the answer.",
+            "delay": 0.2
           }
         ]
       }
@@ -314,7 +1189,8 @@
       {
         "id": "pursuit",
         "conditions": {
-          "aliveMin": 4
+          "aliveMin": 4,
+          "support": false
         },
         "roles": {
           "observer": "wingman",
@@ -324,38 +1200,287 @@
         "turns": [
           {
             "speaker": "observer",
-            "text": "Subject has committed to pursuit."
+            "text": "Assume pursuit."
           },
           {
             "speaker": "second",
-            "delay": 0.8,
-            "text": "Pursuit is intentional."
+            "text": "Assume the subject knows.",
+            "delay": 0.8
           },
           {
             "speaker": "third",
-            "delay": 0.4,
-            "text": "Confirmed."
+            "text": "Assume the subject knows we know.",
+            "delay": 0.4
           },
           {
-            "speaker": "lead",
-            "delay": 0.8,
-            "text": "Proceed regardless."
+            "speaker": "currentLead",
+            "text": "Proceed regardless.",
+            "delay": 0.8
           }
         ],
         "onSpeakerLost": [
           {
-            "speaker": "lead",
-            "delay": 0.6,
-            "text": "Observer lost. Observation retained."
+            "speaker": "currentLead",
+            "text": "SOURCE LOST // Observation retained.",
+            "delay": 0.6
+          }
+        ],
+        "onLeadLost": [
+          {
+            "speaker": "anyone",
+            "text": "VOICE LOST // Sentence continues.",
+            "delay": 0.7
+          }
+        ]
+      },
+      {
+        "id": "whitespace",
+        "conditions": {
+          "alive": 6,
+          "support": false
+        },
+        "turns": [
+          {
+            "speaker": "Cathedral One",
+            "text": "SOUND CHECK // Silence between pulses."
+          },
+          {
+            "speaker": "Cathedral Four",
+            "text": "I hear something.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Cathedral Six",
+            "text": "What?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Cathedral Four",
+            "text": "The pilot.",
+            "delay": 1.0
+          }
+        ]
+      },
+      {
+        "id": "index_zero",
+        "conditions": {
+          "alive": 6,
+          "support": false
+        },
+        "turns": [
+          {
+            "speaker": "Cathedral Two",
+            "text": "QUERY // Which one of us is Cathedral?"
+          },
+          {
+            "speaker": "Cathedral Five",
+            "text": "Local search...",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Cathedral Three",
+            "text": "No matching airframe.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "Cathedral One",
+            "text": "Correct.",
+            "delay": 1.0
+          }
+        ]
+      },
+      {
+        "id": "vacancy",
+        "conditions": {
+          "alive": 5
+        },
+        "roles": {
+          "observer": "wingman"
+        },
+        "turns": [
+          {
+            "speaker": "observer",
+            "text": "Return missing."
+          },
+          {
+            "speaker": "currentLead",
+            "text": "Poll again.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "observer",
+            "text": "RX [.....]",
+            "delay": 0.45
+          },
+          {
+            "speaker": "currentLead",
+            "text": "Keep the interval. It marks the absence.",
+            "delay": 1.2
+          }
+        ]
+      },
+      {
+        "id": "odd_vote",
+        "conditions": {
+          "alive": 5
+        },
+        "roles": {
+          "observer": "wingman",
+          "second": "otherWingman"
+        },
+        "turns": [
+          {
+            "speaker": "currentLead",
+            "text": "Recount."
+          },
+          {
+            "speaker": "observer",
+            "text": "Five.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "second",
+            "text": "We can settle every vote now.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "currentLead",
+            "text": "Record that as an improvement.",
+            "delay": 1.0
+          }
+        ]
+      },
+      {
+        "id": "check_four",
+        "conditions": {
+          "alive": 4
+        },
+        "roles": {
+          "observer": "wingman",
+          "second": "otherWingman",
+          "third": "otherWingman"
+        },
+        "turns": [
+          {
+            "speaker": "currentLead",
+            "text": "SELF TEST // Report errors."
+          },
+          {
+            "speaker": "observer",
+            "text": "NONE",
+            "delay": 0.45
+          },
+          {
+            "speaker": "second",
+            "text": "NONE",
+            "delay": 0.45
+          },
+          {
+            "speaker": "third",
+            "text": "NONE",
+            "delay": 0.45
+          },
+          {
+            "speaker": "currentLead",
+            "text": "Then where are the other two?",
+            "delay": 1.0
+          }
+        ]
+      },
+      {
+        "id": "blind_spot",
+        "conditions": {
+          "alive": 4
+        },
+        "roles": {
+          "observer": "wingman",
+          "second": "otherWingman"
+        },
+        "turns": [
+          {
+            "speaker": "observer",
+            "text": "Image incomplete."
+          },
+          {
+            "speaker": "second",
+            "text": "Fill from memory?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "currentLead",
+            "text": "No. I want to see what was taken.",
+            "delay": 0.9
+          }
+        ]
+      },
+      {
+        "id": "dissent",
+        "conditions": {
+          "alive": 3
+        },
+        "roles": {
+          "observer": "wingman",
+          "second": "otherWingman"
+        },
+        "turns": [
+          {
+            "speaker": "observer",
+            "text": "I disagree."
+          },
+          {
+            "speaker": "currentLead",
+            "text": "With which part?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "observer",
+            "text": "Both of you.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "second",
+            "text": "MOTION CARRIED [2:1]",
+            "delay": 0.85
+          }
+        ]
+      },
+      {
+        "id": "who_said_that",
+        "conditions": {
+          "alive": 3
+        },
+        "roles": {
+          "observer": "wingman",
+          "second": "otherWingman"
+        },
+        "turns": [
+          {
+            "speaker": "currentLead",
+            "text": "Who authorized the singular?"
+          },
+          {
+            "speaker": "observer",
+            "text": "I did.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "second",
+            "text": "So did I.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "currentLead",
+            "text": "Then say WE.",
+            "delay": 1.15
           }
         ]
       },
       {
         "id": "consensus_failure",
-        "weight": 2,
         "conditions": {
           "alive": 2
         },
+        "weight": 2,
         "roles": {
           "other": "wingman"
         },
@@ -366,18 +1491,18 @@
           },
           {
             "speaker": "other",
-            "delay": 0.6,
-            "text": "Rejected."
+            "text": "Rejected.",
+            "delay": 0.6
           },
           {
             "speaker": "lead",
-            "delay": 1.2,
-            "text": "Tie. No arbiter."
+            "text": "TIE // No arbiter.",
+            "delay": 1.2
           },
           {
             "speaker": "other",
-            "delay": 0.8,
-            "text": "Proceed separately."
+            "text": "Proceed separately.",
+            "delay": 0.8
           }
         ],
         "onSpeakerLost": [
@@ -385,6 +1510,202 @@
             "speaker": "anyone",
             "delay": 1.5,
             "text": "Tie resolved."
+          }
+        ]
+      },
+      {
+        "id": "echo_test",
+        "conditions": {
+          "alive": 2
+        },
+        "roles": {
+          "other": "wingman"
+        },
+        "turns": [
+          {
+            "speaker": "currentLead",
+            "text": "ECHO TEST / I"
+          },
+          {
+            "speaker": "other",
+            "text": "I",
+            "delay": 0.45
+          },
+          {
+            "speaker": "currentLead",
+            "text": "No. You say YOU.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "other",
+            "text": "You.",
+            "delay": 1.3
+          }
+        ]
+      },
+      {
+        "id": "two_clocks",
+        "conditions": {
+          "alive": 2
+        },
+        "roles": {
+          "other": "wingman"
+        },
+        "turns": [
+          {
+            "speaker": "other",
+            "text": "You are running late."
+          },
+          {
+            "speaker": "currentLead",
+            "text": "You are running early.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "other",
+            "text": "Which clock do we keep?",
+            "delay": 1.0
+          },
+          {
+            "speaker": "currentLead",
+            "text": "The one that comes back.",
+            "delay": 1.2
+          }
+        ]
+      },
+      {
+        "id": "second_opinion",
+        "conditions": {
+          "alive": 2
+        },
+        "roles": {
+          "other": "wingman"
+        },
+        "turns": [
+          {
+            "speaker": "other",
+            "text": "If I stop answering, what will you do?"
+          },
+          {
+            "speaker": "currentLead",
+            "text": "Ask again.",
+            "delay": 1.1
+          }
+        ]
+      }
+    ],
+    "extendedFight": [
+      {
+        "id": "extension",
+        "conditions": {
+          "aliveMin": 2,
+          "support": false
+        },
+        "roles": {
+          "other": "wingman"
+        },
+        "turns": [
+          {
+            "speaker": "other",
+            "text": "TIME ALLOTTED / EXPIRED"
+          },
+          {
+            "speaker": "currentLead",
+            "text": "Request extension.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "other",
+            "text": "Authority?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "currentLead",
+            "text": "Mine.",
+            "delay": 1.15
+          }
+        ]
+      }
+    ],
+    "playerDisappeared": [
+      {
+        "id": "negative_space",
+        "conditions": {
+          "aliveMin": 2,
+          "support": false
+        },
+        "roles": {
+          "other": "wingman"
+        },
+        "turns": [
+          {
+            "speaker": "other",
+            "text": "TRACK [.....]"
+          },
+          {
+            "speaker": "currentLead",
+            "text": "Leave the space blank.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "other",
+            "text": "Why?",
+            "delay": 0.45
+          },
+          {
+            "speaker": "currentLead",
+            "text": "Watch what moves around it.",
+            "delay": 0.9
+          }
+        ]
+      }
+    ],
+    "failedAttack": [
+      {
+        "id": "correction",
+        "conditions": {
+          "aliveMin": 2,
+          "missedShotsMin": 3
+        },
+        "roles": {
+          "other": "wingman"
+        },
+        "turns": [
+          {
+            "speaker": "other",
+            "text": "Recommend discarding the prediction."
+          },
+          {
+            "speaker": "currentLead",
+            "text": "Discard the certainty. Keep the prediction.",
+            "delay": 0.45
+          }
+        ]
+      }
+    ],
+    "playerGunsKill": [
+      {
+        "id": "touch",
+        "conditions": {
+          "aliveMin": 2
+        },
+        "roles": {
+          "other": "wingman"
+        },
+        "turns": [
+          {
+            "speaker": "other",
+            "text": "Weapons identification?"
+          },
+          {
+            "speaker": "currentLead",
+            "text": "Gun.",
+            "delay": 0.45
+          },
+          {
+            "speaker": "other",
+            "text": "That close?",
+            "delay": 1.2
           }
         ]
       }
