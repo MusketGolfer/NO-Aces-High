@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Reflection;
 using BepInEx.Configuration;
@@ -59,7 +60,9 @@ internal static class HudLayoutBridge
             return;
         }
         _isOpen = AccessTools.Property(t, "IsOpen");
-        _focus = AccessTools.Field(t, "_focus");
+        // Their selected item: a number up to UI Plus 0.4, a list since 0.5.
+        bool list = AccessTools.GetDeclaredFields(t).Any(f => f.Name == "Selection");
+        _focus = AccessTools.Field(t, list ? "Selection" : "_focus");
         _pressed = AccessTools.Field(t, "_pressedButton");
         _window = AccessTools.Field(t, "_window");
         _buttonAt = AccessTools.Method(t, "ButtonAt");
@@ -218,7 +221,7 @@ internal static class HudLayoutBridge
             {
                 if (!Shown(it) || !Hit(it, m)) continue;
                 _selected = it;
-                try { _focus?.SetValue(null, -1); } catch { /* their selection stays */ }
+                try { if (_focus?.GetValue(null) is System.Collections.IList picked) picked.Clear(); else _focus?.SetValue(null, -1); } catch { /* their selection stays */ }
                 StartGrab(Grab.Move, m);
                 return false;
             }

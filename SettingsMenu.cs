@@ -46,6 +46,7 @@ internal static class SettingsMenu
         "SquadronHealthBarsX", "SquadronHealthBarsY", "SquadronHealthBarsWidth", "SquadronHealthBarsScale", "SquadronHealthBarsRotation",
         // 8. Sound
         "Music", "IntroWaitsForMusic", "MaxIntroMusicWait", "VoiceLines", "VoiceVolume", "VoiceRadioFilter", "AmbientChatter", "ChatterMinSeconds", "ChatterMaxSeconds", "ChatterChance",
+        "RadioConversations", "ConversationChance", "RadioSpacing", "RadioSpeakerCooldown", "RadioQuietAfterLoss", "RadioPriorities",
     };
 
     /// <summary>Fine placement numbers, shown only with the settings window's "Advanced settings" ticked.</summary>
@@ -53,6 +54,7 @@ internal static class SettingsMenu
     {
         "ThreatBarX", "ThreatBarY", "ThreatBarScale", "ThreatBarRotation", "SquadronHealthBarsX", "SquadronHealthBarsY",
         "SquadronHealthBarsWidth", "SquadronHealthBarsScale", "SquadronHealthBarsRotation", "Tier3AoALimit", "EnergyFloor",
+        "ConversationChance", "RadioSpacing", "RadioSpeakerCooldown", "RadioQuietAfterLoss", "RadioPriorities",
     };
 
     private static ConfigFile _config;

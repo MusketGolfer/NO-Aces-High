@@ -60,6 +60,7 @@ internal static class Patches
         IntroGate.Apply(harmony);
         HudLayoutBridge.Apply(harmony);
         Chatter.ApplyUiPlusPatch(harmony);
+        RadioEvents.Apply(harmony);
         Patch(harmony, "aces prefer the player",
             AccessTools.Method(typeof(CombatAI), nameof(CombatAI.ChooseHQTarget)),
             postfix: nameof(ChooseHQTargetPostfix));
@@ -191,6 +192,7 @@ internal static class Patches
             // The side that took the base becomes more of a threat to the side that lost it.
             FactionHQ before = __state, after = __instance.CurrentHQ;
             if (before == null || after == null || before == after) return;
+            RadioEvents.BaseLost(before);
             Encounters.AddThreat(after, null, Plugin.BaseLossBonus.Value, $"{Factions.Short(before)} lost airbase {__instance.name}");
         }
         catch (Exception ex)
@@ -260,7 +262,7 @@ internal static class Patches
             }
             if (egress) CurrentTarget(__instance) = null;
             StateDestination(__instance) = destination;
-            AimVelocity(__instance) = false;
+            AimVelocity(__instance) = !egress && Airlift.GoingHome(aircraft);
             FollowTerrain(__instance) = false;
             IgnoreCollision(__instance) = false;
             AimEffort(__instance) = egress ? 0.5f : 0.6f;
@@ -338,6 +340,7 @@ internal static class Patches
                 FollowTerrain(__instance) = false;
                 return;
             }
+            if (Convoy.IsVital(a)) return; // locked, or with nothing to shoot at: it keeps its course
             if (TerrainTactics.TryGetSteer(a, out var cover, out float h))
             {
                 evadeDestination = cover;
@@ -371,7 +374,7 @@ internal static class Patches
         {
             Aircraft aircraft = StateAircraft(__instance);
             // Lock-only evasion is skipped in formation, and for any ace while the intro runs (holding fire).
-            if (!(Encounters.InFormationSlot(aircraft) || Encounters.IsFormationLead(aircraft) || (Encounters.IsAce(aircraft) && IntroGate.HoldingFor(aircraft)) || Convoy.KeepsCourse(aircraft))) return true;
+            if (!(Encounters.InFormationSlot(aircraft) || Encounters.IsFormationLead(aircraft) || (Encounters.IsAce(aircraft) && IntroGate.HoldingFor(aircraft)) || Convoy.KeepsCourse(aircraft) || Convoy.IsVital(aircraft))) return true;
             var alerts = MissileAlerts(__instance);
             if (alerts != null && alerts.Count > 0) return true;
             if (aircraft.countermeasureTrigger && !aircraft.disabled) aircraft.Countermeasures(false, aircraft.countermeasureManager.activeIndex); // the last missile is gone: stop

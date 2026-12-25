@@ -35,7 +35,7 @@
           "name": "Demolition",
           "needs": "airbase",
           "loadout": {
-            "fuel": 0.5,
+            "fuel": 0.07,
             "stations": {
               "Cargo Bay": "empty",
               "Forward Drop Bays": "Demolition Bomb x2",
@@ -50,7 +50,7 @@
         {
           "name": "Drones",
           "loadout": {
-            "fuel": 0.5,
+            "fuel": 0.07,
             "stations": {
               "Cargo Bay": "empty",
               "Forward Drop Bays": "Q-4D (A2A)",
@@ -68,7 +68,7 @@
           "near": 7,
           "far": 14,
           "loadout": {
-            "fuel": 0.25,
+            "fuel": 0.07,
             "cargo": [
               "6x6_1_APC",
               "6x6_1_APC",
@@ -100,7 +100,7 @@
           "far": 80,
           "hold": true,
           "loadout": {
-            "fuel": 0.16,
+            "fuel": 0.07,
             "cargo": [
               "Truck2-TBM",
               "Truck2-TBM",
@@ -126,7 +126,7 @@
           "far": 45,
           "hold": true,
           "loadout": {
-            "fuel": 0.16,
+            "fuel": 0.07,
             "cargo": [
               "Truck2-RSAM",
               "Truck2-RSAM",
@@ -151,7 +151,7 @@
           "near": 6,
           "far": 32,
           "loadout": {
-            "fuel": 0.16,
+            "fuel": 0.07,
             "cargo": [
               "MBT",
               "MBT",
@@ -176,7 +176,7 @@
           "far": 36,
           "hold": true,
           "loadout": {
-            "fuel": 0.16,
+            "fuel": 0.07,
             "cargo": [
               "HLT-MART",
               "HLT-MART",

@@ -21,8 +21,9 @@ internal static class SquadronCheck
     {
         "squadron", "faction", "title", "emblem", "emblemFps", "color", "introStyle", "introShots", "naming", "unit",
         "designation", "emblemShape", "formation", "tier", "aircraft", "livery", "loadout", "members", "lines", "music", "voice", "mission", "liveryStyle", "wingmen", "altitude", "coordinated",
+        "personality", "radio", "conversations",
     };
-    private static readonly string[] MemberKeys = { "callsign", "name", "lead", "skill", "aircraft", "loadout", "livery", "role", "vital", "post", "packages", "drones" };
+    private static readonly string[] MemberKeys = { "callsign", "name", "lead", "skill", "aircraft", "loadout", "livery", "role", "vital", "post", "packages", "drones", "personality", "lines", "voice" };
 
     internal static List<string> Validate(SquadronDef def, JObject raw)
     {
@@ -34,8 +35,8 @@ internal static class SquadronCheck
         if (raw["members"] is JArray members)
             foreach (var m in members.OfType<JObject>())
                 foreach (var prop in m.Properties())
-                    if (!MemberKeys.Contains(prop.Name))
-                        p.Add($"Unknown member field \"{prop.Name}\"{Suggest(prop.Name, MemberKeys)}; it is ignored.");
+                    if (!MemberKeys.Contains(prop.Name) && !RadioPersonalities.Traits.Contains(prop.Name, StringComparer.OrdinalIgnoreCase))
+                        p.Add($"Unknown member field \"{prop.Name}\"{Suggest(prop.Name, MemberKeys.Concat(RadioPersonalities.Traits))}; it is ignored.");
 
         CheckLoadout(p, def.Aircraft, def.Loadout, "\"loadout\"");
         if (def.Members != null)
@@ -119,18 +120,19 @@ internal static class SquadronCheck
             }
         }
 
-        if (def.Voice != null)
+        VoiceLines.Read(def, p);
+        void Keys(IEnumerable<string> keys, string what, string never)
         {
-            VoiceLines.Read(def, p);
-            foreach (var prop in def.Voice.Properties())
-                if (prop.Name != "file" && !RandomNames.KnownLineKey(prop.Name))
-                    p.Add($"Unknown voice key \"{prop.Name}\"{Suggest(prop.Name, RandomNames.DefaultLines.Keys)}; it is never played.");
+            foreach (var key in keys)
+                if (RadioCatalog.EventOf(key) == null) p.Add($"Unknown {what} key \"{key}\"{Suggest(key, RadioCatalog.Events.Keys)}; it is never {never}.");
         }
-
-        if (def.Lines != null)
-            foreach (var key in def.Lines.Keys)
-                if (!RandomNames.KnownLineKey(key))
-                    p.Add($"Unknown line key \"{key}\"{Suggest(key, RandomNames.DefaultLines.Keys)}; it is never said.");
+        if (def.Voice != null) Keys(def.Voice.Properties().Select(x => x.Name).Where(n => n is not ("file" or "byId")), "voice", "played");
+        if (def.Lines != null) Keys(def.Lines.Keys, "line", "said");
+        foreach (var m in def.Members ?? new List<MemberDef>())
+        {
+            if (m?.Voice != null) Keys(m.Voice.Properties().Select(x => x.Name).Where(n => n is not ("file" or "byId")), $"{m.Callsign ?? "member"} voice", "played");
+            if (m?.Lines != null) Keys(m.Lines.Keys, $"{m.Callsign ?? "member"} line", "said");
+        }
 
         CheckLivery(p, def.Livery, "\"livery\"");
         if (def.Members != null)
@@ -194,7 +196,7 @@ internal static class SquadronCheck
     }
 
     /// <summary>" (did you mean "x"?)" for the closest known name, if one is close.</summary>
-    private static string Suggest(string got, IEnumerable<string> known)
+    internal static string Suggest(string got, IEnumerable<string> known)
     {
         string squashed = got.Replace("-", "").Replace("_", "").Replace(" ", "").ToLowerInvariant();
         string best = null;

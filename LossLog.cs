@@ -20,6 +20,7 @@ internal static class LossLog
         public string Fire;         // when and how its fuel caught fire
         public bool OverG;          // a part came off undamaged: the joints broke
         public bool Outside;        // something else damaged it
+        public float Pierce, Blast; // damage by kind
         public bool Impact;         // impact damage (the ground, the sea, another aircraft)
         public bool ImpactHigh;     // impact damage taken well above the ground: a blast's shockwave or a collision
     }
@@ -46,6 +47,8 @@ internal static class LossLog
                 if (dmg < 0.5f && !e.detached) return;
                 if (e.detached && dmg < 0.5f) w.OverG = true;
                 if (e.pierceDamage + e.blastDamage + e.fireDamage >= 0.5f) { w.Outside = true; w.LastHit = Time.time; }
+                w.Pierce += Mathf.Max(0f, e.pierceDamage);
+                w.Blast += Mathf.Max(0f, e.blastDamage);
                 if (e.impactDamage >= 0.5f) w.Impact = true;
                 if (e.impactDamage >= 0.5f && a != null && a.radarAlt > 50f) w.ImpactHigh = true;
                 string what = e.detached && dmg < 0.5f ? "came off (joint broke)"
@@ -79,6 +82,9 @@ internal static class LossLog
         Plugin.Log.LogInfo($"{___aircraft.unitName}: {w.Fire}.");
         return true;
     }
+
+    /// <summary>Shot down with guns: nearly all the damage went through it, and next to none was blast.</summary>
+    internal static bool WasGuns(Aircraft a) => a != null && Watched.TryGetValue(a, out var w) && w.Pierce > 20f && w.Blast < w.Pierce * 0.05f;
 
     private static string Kinds(UnitPart.OnApplyDamage e)
     {

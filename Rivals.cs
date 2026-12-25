@@ -104,6 +104,7 @@ internal static class Rivals
         var r = Find(enc.SquadronName);
         enc.PriorMeetings = r?.Meetings ?? 0;
         enc.PriorFallen = r?.Fallen.LastOrDefault();
+        enc.PriorOutcome = r?.LastOutcome;
     }
 
     /// <summary>A flight's fight is over: remembers it (random squadrons can come back), or forgets it if wiped out.</summary>

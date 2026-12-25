@@ -95,7 +95,9 @@ public class Plugin : BaseUnityPlugin
     internal static ConfigEntry<float> ThreatBarY, ThreatBarScale, ThreatBarRotation;
     internal static ConfigEntry<bool> MusicEnabled, VoiceEnabled, VoiceRadioFilter, RadioSubtitles, ShowSquadronDown;
     internal static ConfigEntry<float> VoiceVolume, ChatterMinSeconds, ChatterMaxSeconds, ChatterChance;
-    internal static ConfigEntry<bool> ChatterEnabled;
+    internal static ConfigEntry<bool> ChatterEnabled, RadioConversations, RadioLog, RadioWindow;
+    internal static ConfigEntry<float> RadioSpacing, RadioSpeakerCooldown, RadioQuietAfterLoss, RadioConversationChance;
+    internal static ConfigEntry<string> RadioPriorities;
     internal static ConfigEntry<bool> MusicGatesIntro;
     internal static ConfigEntry<float> MaxMusicGateSeconds;
 
@@ -113,7 +115,8 @@ public class Plugin : BaseUnityPlugin
         Squadrons.Reload();
         Log.LogInfo($"{Name} {Version} loaded; {Squadrons.Handmade.Count} handmade squadron(s).");
         Music.EnsureFolder();
-        if (RecordMode.Requested) RecordMode.Start(this);
+        if (RadioSelfTest.Requested) RadioSelfTest.Start(this);
+        else if (RecordMode.Requested) RecordMode.Start(this);
     }
 
     private void BindConfig()
@@ -307,6 +310,18 @@ public class Plugin : BaseUnityPlugin
             new ConfigDescription("Longest gap between ambient lines, in seconds (each gap is picked at random between the two).", new AcceptableValueRange<float>(5f, 600f), Attr(63)));
         ChatterChance = Config.Bind(snd, "ChatterChance", 0.7f,
             new ConfigDescription("Chance an ace speaks when a gap ends (so the rhythm is not regular).", new AcceptableValueRange<float>(0f, 1f), Attr(62)));
+        RadioConversations = Config.Bind(snd, "RadioConversations", true, Order(61,
+            "Aces talk to each other in short exchanges, from a squadron's \"conversations\" or a few built-in ones. A fight that starts, or a pilot who is lost, cuts them short."));
+        RadioConversationChance = Config.Bind(snd, "ConversationChance", 0.4f,
+            new ConfigDescription("Chance that an exchange is held where one fits, instead of a single line.", new AcceptableValueRange<float>(0f, 1f), Attr(60)));
+        RadioSpacing = Config.Bind(snd, "RadioSpacing", 1.5f,
+            new ConfigDescription("Quiet between two radio lines on the same side, in seconds. Losses and other important calls wait less, and may cut in.", new AcceptableValueRange<float>(0f, 10f), Attr(59)));
+        RadioSpeakerCooldown = Config.Bind(snd, "RadioSpeakerCooldown", 6f,
+            new ConfigDescription("Seconds before the same pilot makes another ordinary call.", new AcceptableValueRange<float>(0f, 60f), Attr(58)));
+        RadioQuietAfterLoss = Config.Bind(snd, "RadioQuietAfterLoss", 8f,
+            new ConfigDescription("Seconds without small talk after a squadron loses a pilot.", new AcceptableValueRange<float>(0f, 60f), Attr(57)));
+        RadioPriorities = Config.Bind(snd, "RadioPriorities", "", Order(56,
+            "Changes how much each kind of radio line matters, for example \"Ambient=20, Reaction=65\". Empty: Critical=100, Casualty=90, Encounter=80, Tactics=70, Reaction=60, Character=50, Ambient=30, Incidental=10. A line that matters 20 more than the one on the air cuts it off."));
         VoiceEnabled = Config.Bind(snd, "VoiceLines", true, Order(69,
             "Play recorded radio lines from a squadron's \"voice\" entry (see the squadron README)."));
         VoiceVolume = Config.Bind(snd, "VoiceVolume", 0.8f,
@@ -362,6 +377,10 @@ public class Plugin : BaseUnityPlugin
         SimulateMultiplayer = Config.Bind(dbg, "SimulateMultiplayer", false, Order(15,
             "Play single player under the multiplayer rules: title card only unless MultiplayerCinematic (slow motion only with MultiplayerSlowMotion), " +
             "the opening line on the host's fixed delay, and radio lines sent through the same mission-message path the host uses for clients."));
+        RadioWindow = Config.Bind(dbg, "RadioWindow", false, Order(14,
+            "A window that shows the radio at work: what is on the air, what waits, who the pilots are, why a line was chosen or dropped. To try a squadron's lines without a mission, use the Radio page of the Aces menu."));
+        RadioLog = Config.Bind(dbg, "RadioLog", false, Order(13,
+            "Writes every choice the radio makes, and every line it drops, to the BepInEx log."));
         SettingsMenu.Arrange(Config);
     }
 
@@ -449,6 +468,7 @@ public class Plugin : BaseUnityPlugin
             SquadronHealth.OnGUI();
             SquadronDown.OnGUI();
             AcesMenu.OnGUI();
+            RadioDebug.OnGUI();
         }
         catch (Exception ex)
         {
@@ -460,6 +480,8 @@ public class Plugin : BaseUnityPlugin
     private void OnDestroy()
     {
         IntroDirector.Abort();
+        Chatter.Clear();
+        VoiceLines.Reset();
         _harmony?.UnpatchSelf();
     }
 }

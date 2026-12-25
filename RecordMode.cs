@@ -626,6 +626,7 @@ internal static class RecordMode
         int raid = int.TryParse(Arg("-noahRaid", "0"), out var n) ? n : 0;
         for (int i = 0; i < raid; i++)
             raiders.Add(AceSpawner.SpawnPlain(frame, bdf, new GlobalPosition(at.x + from.x * 4000f, 6500f, at.z + (i - raid / 2f) * 900f), Quaternion.LookRotation(from), 260f, $"Raider {i + 1}", 1f));
+        bool lost = false;
         float kill = float.TryParse(Arg("-noahKill", "-1"), out var ks) ? ks : -1f, t0 = Time.time, next = 0f, ended = -1f;
         var laser = one.GetComponentsInChildren<Laser>(true).FirstOrDefault();
         var shots = new Dictionary<Missile, (float seen, float lased, float burn, float km, float near)>();
@@ -676,7 +677,7 @@ internal static class RecordMode
                 next += 10f;
                 string mode = "?";
                 try { mode = HarmonyLib.AccessTools.Field(typeof(AIPilotCombatModes), "attackMode")?.GetValue(one.pilots[0].currentState as AIPilotCombatModes)?.ToString() ?? one.pilots[0].currentState?.GetType().Name; } catch { /* gone */ }
-                Log(outDir, $"t={t:0}s: One {(one == null || one.disabled ? "DOWN" : $"{(one.GlobalPosition() - a.MissionPoint).magnitude / 1000f:0.0} km out, {one.GlobalPosition().y:0} m, {one.speed * 3.6f:0} km/h, {mode}, bombs {one.weaponStations.Where(s => s?.WeaponInfo != null && s.WeaponInfo.bomb).Sum(s => s.Ammo)}, charge {one.GetPowerSupply().GetChargeKJ():0} kJ")}; " +
+                Log(outDir, $"t={t:0}s: One {(one == null || one.disabled ? "DOWN" : $"{(one.GlobalPosition() - a.MissionPoint).magnitude / 1000f:0.0} km out, {one.GlobalPosition().y:0} m, {one.speed * 3.6f:0} km/h, {mode}, bombs {one.weaponStations.Where(s => s?.WeaponInfo != null && s.WeaponInfo.bomb).Sum(s => s.Ammo)}, charge {one.GetPowerSupply().GetChargeKJ():0} kJ, fuel {one.GetFuelLevel():P1}, {one.GetMass() / 1000f:0} t")}; " +
                               $"escorts at {string.Join("/", a.Members.Where(m => !m.Vital).Select(m => m.Aircraft == null || m.Aircraft.disabled ? "down" : one == null ? "-" : $"{Vector3.Distance(m.Aircraft.transform.position, one.transform.position) / 1000f:0.0}{(Convoy.ThreatFor(a, m.Aircraft) != null ? "*" : "")}"))} km; " +
                               $"raiders {raiders.Count(r => r != null && !r.disabled)}/{raid}; objective units {Standing()}/{lost0}{LaserState()}{Airlift.Describe(a)}{(a.Ended ? "; ENDED" : "")}");
                 if (Airlift.Delivered(a).Any()) Log(outDir, "    delivered: " + string.Join("; ", Airlift.Delivered(a).Select(u => u == null ? "gone" : $"{u.definition?.unitName}{(u.disabled ? " LOST" : "")} {(u.GlobalPosition() - a.MissionPoint).magnitude / 1000f:0.0} km, {u.radarAlt:0} m up, {u.speed:0} m/s, tilt {Vector3.Angle(u.transform.up, Vector3.up):0}{(u is GroundVehicle gv && gv.GetHoldPosition() ? ", holding" : "")}, ammo {u.GetAmmoLevel():P0}")));
@@ -686,7 +687,7 @@ internal static class RecordMode
                     Log(outDir, $"    {m.Callsign} [{m.Role}]: {(m.Aircraft.GlobalPosition() - a.MissionPoint).magnitude / 1000f:0.0} km from the objective, {m.Aircraft.radarAlt:0} m up, {m.Aircraft.speed * 3.6f:0} km/h, fuel {m.Aircraft.GetFuelLevel():P0}, {string.Join(" ", m.Aircraft.weaponStations.Where(s => s?.WeaponInfo != null).Select(s => $"{s.Ammo}x{s.WeaponInfo.shortName}"))}; {Busy(m)}{(Encounters.IsEgressing(m.Aircraft) ? "; leaving" : "")}");
             if (a.Ended && ended < 0f) { ended = Time.time; Log(outDir, $"t={t:0}s: encounter over; One {(one == null || one.disabled ? "down" : "flying")}, {a.AliveCount}/{a.Members.Count} left, leaving: {a.Members.Count(m => m.Aircraft != null && Encounters.IsEgressing(m.Aircraft))}"); }
             if (ended > 0f && Time.time - ended > (one != null && !one.disabled ? 55f : 20f)) break; // bombs from 8 km fall for 40 s
-            if (me == null || me.disabled) { Log(outDir, "player lost"); break; }
+            if (!lost && (me == null || me.disabled)) { lost = true; Log(outDir, "player lost"); if (!Airlift.Is(one)) break; } // (a delivery is followed to its end)
             yield return null;
         }
         foreach (var s in shots.Values.Where(s => s.lased >= 0f).Take(12))

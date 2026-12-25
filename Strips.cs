@@ -12,6 +12,7 @@ internal sealed class Strip
     public GlobalPosition Start; // on the ground
     public Vector3 Direction;    // level, unit length: the way it is landed on (and taken off along)
     public float Length, Rise;   // m along it, and how much higher the far end is
+    public float WayOut;         // the climb it takes to clear the ground beyond the far end (a gradient)
     public GlobalPosition At(float along) => Start + Direction * along + Vector3.up * (Rise * along / Length);
 }
 
@@ -33,6 +34,8 @@ internal static class Strips
 
     internal static readonly List<Strip> Found = new();
     internal static bool Ready { get; private set; }
+    /// <summary>Record mode, -noahWorstField: the field with the highest ground behind it, to test the way out.</summary>
+    internal static readonly bool Worst = Environment.GetCommandLineArgs().Contains("-noahWorstField");
     private static IEnumerator _survey;
     private static float _notBefore;
     private static int _looked, _level, _even, _smooth, _clear;
@@ -63,7 +66,7 @@ internal static class Strips
                 _survey = null;
                 Plugin.Log.LogInfo($"Open ground: {Found.Select(s => (Mathf.RoundToInt(s.Start.x / 4000f), Mathf.RoundToInt(s.Start.z / 4000f))).Distinct().Count()} different fields. By airbase, 8-45 km: " + string.Join(", ", FactionRegistry.airbaseLookup.Values.Where(b => b != null && !b.AttachedAirbase)
                     .Select(b => $"{b.name} {Found.Count(s => Flat(s.At(300f) - b.transform.GlobalPosition()).magnitude is > 8000f and < 45000f)}")) + ".");
-                Plugin.Log.LogInfo($"Open ground: {Found.Count} places to land, of {_looked} spots looked at ({_level} lines level, {_even} even, {_smooth} smooth, {_clear} with nothing on them).");
+                Plugin.Log.LogInfo($"Open ground: {Found.Count} places to land, of {_looked} spots looked at ({_level} lines level, {_even} even, {_smooth} smooth, {_clear} with nothing on them); {Found.Count(s => s.WayOut <= 0.06f)} with an open way out.");
                 return;
             }
     }
@@ -111,8 +114,10 @@ internal static class Strips
                     // Either way round, whichever has open air in front of it. (Out over the far end needs less: it leaves light.)
                     var back = new Strip { Start = s.At(Length), Direction = -dir, Length = Length, Rise = -s.Rise };
                     bool from = OpenAir(s, 0.045f), to = OpenAir(back, 0.045f);
-                    if (from && OpenAir(back, 0.14f)) Found.Add(s);
-                    if (to && OpenAir(s, 0.14f)) Found.Add(back);
+                    s.WayOut = Steepest(back);
+                    back.WayOut = Steepest(s);
+                    if (from && s.WayOut <= 0.14f) Found.Add(s);
+                    if (to && back.WayOut <= 0.14f) Found.Add(back);
                     yield return null;
                 }
             }
@@ -158,15 +163,18 @@ internal static class Strips
     }
 
     /// <summary>The way in to its start: no ground above a path of this gradient.</summary>
-    private static bool OpenAir(Strip s, float gradient)
+    private static bool OpenAir(Strip s, float gradient) => Steepest(s) <= gradient;
+
+    private static float Steepest(Strip s)
     {
+        float steep = 0f;
         for (float d = 300f; d <= 7500f; d += 300f)
             foreach (int side in new[] { -1, 1 })
             {
                 float y = Ground(s.Start - s.Direction * d + Vector3.Cross(Vector3.up, s.Direction) * (side * (30f + d * 0.03f)));
-                if (!float.IsNaN(y) && y > s.Start.y + d * gradient - 8f) return false;
+                if (!float.IsNaN(y)) steep = Mathf.Max(steep, (y + 8f - s.Start.y) / d);
             }
-        return true;
+        return steep;
     }
 
     /// <summary>
@@ -182,7 +190,7 @@ internal static class Strips
             GlobalPosition touch = s.At(300f);
             float d = Flat(touch - objective).magnitude;
             if (d < min || d > max) continue;
-            float score = Flat(touch - from).magnitude * 0.4f + d * 0.3f + Airlift.Danger(threats, touch);
+            float score = Flat(touch - from).magnitude * 0.4f + d * 0.3f + Airlift.Danger(threats, touch) + Mathf.Max(0f, s.WayOut - 0.04f) * (Worst ? -200000f : 60000f); // it climbs away slowly
             Vector3 way = Flat(touch - from);
             score = (score + Vector3.Angle(way, s.Direction) * 50f) * UnityEngine.Random.Range(0.8f, 1.2f); // landing the way it comes saves a turn; not the same field every time
             if (score < bestScore && Clear(s)) { bestScore = score; best = s; }

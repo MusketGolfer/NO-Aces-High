@@ -95,6 +95,7 @@ internal static class KillWatch
                 NextGroundCall[e] = now + GroundGap;
             }
             Plugin.Log.LogInfo($"{killer.Callsign} of {e.SquadronName}: {key} ({unit.unitName}).");
+            if (!ground) RadioMoods.Did(e, killer, key, now);
             Chatter.Say(e, key, killer, 0.8f);
             return;
         }

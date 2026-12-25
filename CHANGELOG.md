@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased: Open Frequency
+
+- **One radio.** Every line now goes through one place that decides who speaks, when, and whether it is still worth
+  saying. Lines take turns, important calls go first and can cut into small talk, late ones are dropped, and nobody
+  talks after being shot down. Three aces lost at once get one call, not three.
+- **Pilots with a personality.** Every ace has one of eleven, the same each time the squadron returns. It decides how much
+  they talk, what they speak up about and how the fight gets to them. It does not change how they fly.
+- **Conversations.** Aces talk to each other, on the way in and in the fight, and break off when something happens to one
+  of them. Cathedral and Grey Wolves have their own.
+- **They notice more:** the first loss, half the flight gone, the last two, the last one, a new lead taking over, being hit, being
+  saved, missiles that keep missing, a long fight, losing sight of you, your guns, two kills in quick succession,
+  a lost airbase or carrier, a nuclear detonation.
+- **For squadron makers:** lines with conditions, weights, waiting times and names, lines and a voice for each pilot,
+  personalities, conversations, and a switch that keeps the mod's own words out. Squadron files you already have work
+  unchanged. See the squadron guide.
+- **A Radio page in the Aces menu**, on the main menu: pick a squadron and hear how it talks. Set things off, hold its
+  conversations, shoot its pilots down on paper. For squadron makers it also shows how each line was chosen.
+- New settings in *8. Sound*: `RadioConversations`, `ConversationChance`, `RadioSpacing`, `RadioSpeakerCooldown`,
+  `RadioQuietAfterLoss`, `RadioPriorities`.
+- **UI Plus 0.5.0:** the aces' radio is back in its subtitles (it had fallen back to the message feed), and each line now stays up
+  for as long as the radio gives it. Our items in its HUD layout editor take the selection properly again.
+- Fixes for Leviathan.
+
 ## 1.6.0
 
 Needs Nuclear Option 0.35. 1.5.1 was never released on its own, so its changes, listed below this section, are new too.

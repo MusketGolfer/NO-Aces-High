@@ -295,7 +295,7 @@ internal static class AceTactics
         if (a == null || a.disabled) return;
         float fuel = 1f;
         try { fuel = a.GetFuelLevel(); } catch { /* no tanks */ }
-        if (fuel > 0f && fuel < (Airlift.Is(a) ? 0.02f : Plugin.RetreatFuel.Value)) // (a transport comes light on purpose)
+        if (fuel > 0f && fuel < (Convoy.IsVital(a) ? 0.01f : Plugin.RetreatFuel.Value)) // (a convoy's aircraft comes light on purpose)
         {
             Encounters.RetreatMember(a, "bingo", $"fuel at {fuel:P0}");
             return;

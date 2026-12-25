@@ -264,7 +264,7 @@ internal static class AceSpawner
             if (aircraft == null) return null;
             AceFlight.BoostFlares(aircraft, Plugin.FlareMultiplier.Value);
             tFlares += sw.Elapsed.TotalMilliseconds - t2;
-            var member = new AceMember { Aircraft = aircraft, Callsign = m.Callsign, PilotName = m.Name, Lead = m.Lead, Role = roles[i], Vital = m.Vital, Package = m.Package,
+            var member = new AceMember { Aircraft = aircraft, Def = m, Callsign = m.Callsign, PilotName = m.Name, Lead = m.Lead, Role = roles[i], Vital = m.Vital, Package = m.Package,
                 Post = Variants.TryParse(m.Post, out ConvoyPost post) ? post : ConvoyPost.None };
             enc.Members.Add(member);
             Roles.Set(aircraft, roles[i]);
@@ -447,7 +447,7 @@ internal static class AceSpawner
             foreach (var m in def.Members.OrderByDescending(x => x.Lead).Take(count)) // the lead always flies
             {
                 var package = Packages.Pick(def, m, targetHQ);
-                list.Add(new MemberDef { Callsign = m.Callsign, Name = m.Name, Lead = m.Lead, Skill = m.Skill, Aircraft = m.Aircraft, Loadout = package?.Loadout ?? m.Loadout, Package = package, Livery = m.Livery, Role = m.Role, Vital = m.Vital, Post = m.Post });
+                list.Add(new MemberDef { Callsign = m.Callsign, Name = m.Name, Lead = m.Lead, Skill = m.Skill, Aircraft = m.Aircraft, Loadout = package?.Loadout ?? m.Loadout, Package = package, Livery = m.Livery, Role = m.Role, Vital = m.Vital, Post = m.Post, Personality = m.Personality, Lines = m.Lines, Voice = m.Voice, Traits = m.Traits });
             }
         }
         else

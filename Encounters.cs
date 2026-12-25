@@ -10,6 +10,8 @@ namespace NOAcesHigh;
 internal sealed class AceMember
 {
     public Aircraft Aircraft;
+    /// <summary>The pilot as the squadron's file (or the mod) made them: their own lines and personality.</summary>
+    public MemberDef Def;
     /// <summary>On a client's copy of an encounter: the aircraft's PersistentID, resolved as it arrives.</summary>
     public uint NetId;
     public string Callsign;
@@ -41,7 +43,11 @@ internal sealed class ActiveEncounter
     public string MissionName = "";
     /// <summary>Rivalry: how many times this squadron had fought before this launch, and a pilot it lost then (Rivals).</summary>
     public int PriorMeetings;
-    public string PriorFallen;
+    public string PriorFallen, PriorOutcome;
+    /// <summary>What the radio remembers about this encounter (RadioDirector).</summary>
+    public RadioState Radio;
+    /// <summary>Not a real one: the radio's test bench. No aircraft, and nothing in the game is asked about it.</summary>
+    public bool Sandbox;
     public Unit MissionUnit; // a fleet strike's ship: the mission point follows it
     /// <summary>Debug spawns: particular aircraft to hunt (the player's selected targets), nearest first.</summary>
     public readonly List<Aircraft> TargetUnits = new();
@@ -300,6 +306,7 @@ internal static class Encounters
         enc.BrokeAt = Time.time;
         enc.BreakHeading = lead?.Aircraft != null ? Formations.FlatForward(lead.Aircraft, lead.Aircraft.transform.forward) : Vector3.forward;
         Plugin.Log.LogInfo($"{enc.SquadronName} broke {Formations.Label(enc.Formation)} formation ({reason}).");
+        RadioDirector.Main.CombatStarted(enc);
         if (reason != "lead lost" && enc.Members.Count > 1) Chatter.Say(enc, "break", enc.LeadMember, 0.3f);
     }
 
@@ -490,12 +497,12 @@ internal static class Encounters
         VoiceLines.Reset();
         SquadronDown.Reset();
         AmbientChatter.Reset();
+        RadioEvents.Reset();
         KillWatch.Reset();
         Wingmen.Reset();
         Coordination.Reset();
         Entrances.Reset();
         DebugQueue.Cancel();
-        _nextTaunt = 0f;
         Plugin.Log.LogInfo("Mission loaded; threat meters reset.");
     }
 
@@ -737,6 +744,7 @@ internal static class Encounters
             }
             var target = TargetAircraft(e);
             AceTactics.Tick(e, target);
+            RadioEvents.Tick(e, target);
             AmbientChatter.Tick(e, target);
             TickActive(e, target);
         }
@@ -1008,7 +1016,8 @@ internal static class Encounters
         encounter.Announced = true;
         Rivals.OnLaunch(encounter);
         // The first AWACS line carries the encounter to modded clients on the hunted side, who play the intro themselves.
-        Chatter.Say(encounter, "awacs", null, 0f, announce: true);
+        bool more = Live.Any(e => e != encounter && e.Supporting == null && e.TargetHQ == encounter.TargetHQ) && encounter.Def?.Lines?.ContainsKey("awacs") != true && encounter.Mission == AceMission.Hunt;
+        Chatter.Say(encounter, more ? "reinforcementArrival" : "awacs", null, 0f, announce: true);
         Chatter.Say(encounter, "allied", null, 1f, announce: true); // the aces' own side learns of them too (their looks)
         bool localHunted = Session.LocalHQ != null && Session.LocalHQ == encounter.TargetHQ && Session.LocalAircraft != null;
         if (localHunted) { if (!Music.Busy) Music.Begin(encounter); VoiceLines.Prepare(encounter); }
@@ -1088,6 +1097,7 @@ internal static class Encounters
 
     private static void AnnounceSupport(ActiveEncounter support, ActiveEncounter hostile)
     {
+        if (Session.LocalHQ != null && Session.LocalHQ == support.EnemyHQ) VoiceLines.Prepare(support); // heard by their own side
         Chatter.Say(support, "allied", null, 6f, announce: true);
         // Each lead has a word about the other flight: the friendly one to its own side, the hostile one to the side it hunts.
         Chatter.Say(support, "duel", support.LeadMember, 10f);
@@ -1120,21 +1130,17 @@ internal static class Encounters
     /// <summary>Record mode: a friendly support flight against the active encounter now.</summary>
     internal static ActiveEncounter LaunchSupportForTest(float distance) => LaunchSupport(_active, distance);
 
-    private const float TauntGap = 15f;
-    private static float _nextTaunt;
-
     /// <summary>
     /// An ace mouthing off after a manoeuvre (evade / snap / overshoot lines), spoken by that ace to the side it
-    /// hunts. At most one every 15 s per mission, and only some of the time, so it stays a surprise.
+    /// hunts (Chatter.Taunt decides whether).
     /// </summary>
     internal static void Taunt(Aircraft aircraft, string key)
     {
         var enc = EncounterOf(aircraft);
-        if (enc is not { Ended: false } || aircraft == null || Time.time < _nextTaunt || Random.value > 0.6f) return;
+        if (enc is not { Ended: false } || aircraft == null) return;
         var member = enc.Members.FirstOrDefault(m => m.Aircraft == aircraft && m.Alive);
         if (member == null) return;
-        _nextTaunt = Time.time + TauntGap;
-        Chatter.Say(enc, key, member, 0.4f);
+        Chatter.Taunt(enc, member, key);
     }
 
     /// <summary>The active squadron's aircraft still flying and fighting (teamwork).</summary>
@@ -1287,18 +1293,11 @@ internal static class Encounters
         AceAircraft.Remove(member.Aircraft);
         EncByAce.Remove(member.Aircraft);
         Plugin.Log.LogInfo($"Ace down: {member.Callsign} of {enc.SquadronName}");
+        RadioEvents.AceDown(enc, member);
         LossLog.Report(member);
         Stats.OnAceDown(enc, member.Aircraft, enc.Tier);
 
-        if (enc.AliveCount == 0) return; // the 'defeated' line covers it on the next tick
-        if (member.Launched) return; // nobody mourns a drone
-        var speaker = enc.Members.FirstOrDefault(m => m.Alive && !m.Launched);
-        if (member.Vital)
-            Chatter.Say(enc, "vitalDown", speaker, 0.3f, member.Callsign);
-        else if (member.Lead)
-            Chatter.Say(enc, "leadDown", speaker, 0.5f);
-        else
-            Chatter.Say(enc, "wingmanDown", speaker, 0.5f, member.Callsign);
+        RadioDirector.Main.Casualty(enc, member); // (with nobody left it says nothing: the 'defeated' line covers it on the next tick)
     }
 
     /// <summary>Menu: end every encounter; the survivors egress or despawn per the EndEncounterAction setting.</summary>
@@ -1360,7 +1359,7 @@ internal static class Encounters
         if (aircraft == null || aircraft.disabled || aircraft.radarAlt < 20f) return false;
         bool ours = AceAircraft.Contains(aircraft) || Egressing.ContainsKey(aircraft) || Retreated.Contains(aircraft) || TestAces.ContainsKey(aircraft);
         if (!ours) return false;
-        if (Egressing.ContainsKey(aircraft) || Airlift.Is(aircraft)) return true;
+        if (Egressing.ContainsKey(aircraft) || Airlift.Is(aircraft) || Convoy.IsVital(aircraft)) return true;
         bool lowFuel = false;
         try { lowFuel = aircraft.GetFuelLevel() < 0.25f; } catch { /* unknown */ }
         // On a ground mission, nothing to shoot at yet is no reason to go home: an attacker with weapons left that
@@ -1510,6 +1509,8 @@ internal static class Encounters
         Stats.OnEnd(enc, reason);
         Rivals.OnEnd(enc, reason);
         enc.Ended = true;
+        RadioDirector.Main.Ended(enc);
+        if (reason is "defeated" or "withdraw") RadioEvents.SquadronGone(enc, reason == "defeated");
         if (enc.Supporting == null && enc.TargetHQ != null) CooldownUntil[enc.TargetHQ] = Time.time + Plugin.Cooldown.Value;
         if (announce)
             Chatter.Say(enc, reason == "withdraw" && Carrier.Escaped(enc) ? "dronesDone" : reason, reason == "withdraw" ? enc.Members.FirstOrDefault(m => m.Alive && !m.Launched) : null, 1f, closes: true, beaten: reason == "defeated");

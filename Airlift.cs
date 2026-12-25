@@ -34,7 +34,8 @@ internal static class Airlift
         public Vector3 Exit;
         public bool Leaving, Arrived, Away;
         public int Full;
-        public float NextLook;
+        public float NextLook, NextWay, Steep;
+        public Vector3 Way; // home, round the high ground
     }
 
     private static readonly Dictionary<ActiveEncounter, State> States = new();
@@ -118,6 +119,65 @@ internal static class Airlift
         }
     }
 
+    // ---- high ground ---------------------------------------------------------------------------------------
+
+    private static readonly int[] StraightOn = { 0 };
+    private static readonly int[] WaysOut = { 0, -12, 12, -25, 25, -40, 40, -60, 60, -85, 85 };
+
+    /// <summary>The way it wants where the ground allows it, else round the high ground: the one that asks for the least climb (a gradient).</summary>
+    internal static Vector3 WayRound(Aircraft a, Vector3 ahead, Vector3 want, Vector3 last, bool straight, out float steep)
+    {
+        float best = float.MaxValue;
+        Vector3 way = want;
+        steep = 0f;
+        foreach (int turn in straight ? StraightOn : WaysOut)
+        {
+            Vector3 dir = Quaternion.Euler(0f, turn, 0f) * want;
+            float s = Steepness(a, ahead, dir);
+            float cost = Mathf.Max(s, 0.035f) + Mathf.Abs(turn) * 0.0004f + (last != Vector3.zero ? Vector3.Angle(dir, last) * 0.0002f : 0f); // no swinging to and fro
+            if (cost < best) { best = cost; way = dir; steep = s; }
+            if (turn == 0 && s <= 0.035f) break;
+        }
+        return way;
+    }
+
+    /// <summary>The gradient that clears the ground over the next kilometres, turning from one way to the other as tightly as it can this slowly.</summary>
+    private static float Steepness(Aircraft a, Vector3 from, Vector3 to)
+    {
+        const float step = 150f;
+        float bend = 5f / Mathf.Max(a.speed * a.speed, 3600f) * step; // rad a step, at a bank of 27 degrees
+        GlobalPosition here = a.GlobalPosition(), p = here;
+        Vector3 dir = from;
+        float steep = 0f, reach = Mathf.Max(6000f, a.speed * 60f);
+        for (float d = step; d <= reach; d += step)
+        {
+            dir = Vector3.RotateTowards(dir, to, bend, 0f);
+            p += dir * step;
+            Vector3 side = Vector3.Cross(Vector3.up, dir) * (25f + d * 0.02f);
+            float g = Mathf.Max(High(p), High(p + side), High(p - side));
+            steep = Mathf.Max(steep, (g + Mathf.Min(15f + d * 0.04f, 120f) - here.y) / d);
+        }
+        return steep;
+    }
+
+    internal static float High(GlobalPosition p) => Strips.Ground(p) is var g && float.IsNaN(g) ? 0f : g;
+
+    /// <summary>On its way home, flown by the ordinary AI on our course.</summary>
+    internal static bool GoingHome(Aircraft a) => States.Count > 0 && a != null && Encounters.EncounterOf(a) is { Ended: false } enc && States.TryGetValue(enc, out var s) && s is { Leaving: true } && Convoy.VitalAircraft(enc) == a && !Flying(a);
+
+    /// <summary>The way home: to the edge of the map, climbing as it gathers speed, over or round what is in the way.</summary>
+    internal static GlobalPosition Home(ActiveEncounter enc, Aircraft a, float cruise)
+    {
+        var s = Of(enc);
+        Vector3 ahead = a.rb.velocity;
+        ahead.y = 0f;
+        ahead = ahead.sqrMagnitude > 1f ? ahead.normalized : s.Exit;
+        if (Time.time >= s.NextWay || s.Way == Vector3.zero) { s.NextWay = Time.time + 0.8f; s.Way = WayRound(a, ahead, s.Exit, s.Way, false, out s.Steep); }
+        float fast = Mathf.InverseLerp(100f, 165f, a.speed);
+        float climb = Mathf.Max(Mathf.Lerp(0.025f, 0.1f, fast), Mathf.Min(s.Steep + 0.015f, Mathf.Lerp(0.08f, 0.2f, fast)));
+        return a.GlobalPosition() + s.Way * 8000f + Vector3.up * Mathf.Clamp(cruise - a.transform.position.y, -400f, 8000f * climb);
+    }
+
     /// <summary>Empty, or not able to deliver: the way out.</summary>
     internal static void Leave(ActiveEncounter enc, Aircraft a, State s)
     {
@@ -138,7 +198,7 @@ internal static class Airlift
         }
         else ChooseDrop(enc, a, s, min, max);
         if (s.Line == null) return false;
-        Plugin.Log.LogInfo($"{enc.SquadronName}: {(s.Package.Lands ? "landing" : "dropping")} at {s.Line.Start.AsVector3():0}, heading {Quaternion.LookRotation(s.Line.Direction).eulerAngles.y:0}, " +
+        Plugin.Log.LogInfo($"{enc.SquadronName}: {(s.Package.Lands ? "landing" : "dropping")} at {s.Line.Start.AsVector3():0}, heading {Quaternion.LookRotation(s.Line.Direction).eulerAngles.y:0}{(s.Package.Lands ? $", way out {s.Line.WayOut:P0}" : "")}, " +
                            $"{(s.Line.Start - enc.MissionPoint).magnitude / 1000f:0.0} km from {enc.MissionName}, {(s.Line.Start - a.GlobalPosition()).magnitude / 1000f:0.0} km to go.");
         return true;
     }
@@ -171,7 +231,14 @@ internal static class Airlift
                         last = g;
                     }
                     if (float.IsNaN(low) || steep > 0.3f || high - low > 350f) continue;
-                    float score = d * 0.5f + Mathf.Abs(turn) * 20f + Mathf.Abs(side) * 20f + steep * 20000f + (high - low) * 10f + Danger(threats, mid);
+                    float before = 0f; // hills on the last leg to it, above the height it is flown at
+                    for (float x = 400f; x <= 6000f; x += 400f)
+                    {
+                        float g = Strips.Ground(mid - dir * (DropRun * 0.5f + x));
+                        if (!float.IsNaN(g)) before = Mathf.Max(before, g + 200f - (high + DropHeight));
+                    }
+                    if (before > 500f) continue;
+                    float score = d * 0.5f + before * (Strips.Worst ? -200f : 20f) + Mathf.Abs(turn) * 20f + Mathf.Abs(side) * 20f + steep * 20000f + (high - low) * 10f + Danger(threats, mid);
                     if (score >= best) continue;
                     best = score;
                     GlobalPosition start = mid - dir * (DropRun * 0.5f);
@@ -257,7 +324,7 @@ internal sealed class AirliftPilot : PilotBaseState
     internal bool Flies(Aircraft a) => a == aircraft;
 
     internal string Describe() => $"{_phase} {Time.time - _since:0}s (try {_tries + 1}), {aircraft.radarAlt:0} m up, {aircraft.speed:0} m/s, along {Along():0}, across {Across():0}, gear {aircraft.gearState}, " +
-                                  $"thr {controlInputs.throttle:0.0} axis {controlInputs.customAxis1:0.0} brake {controlInputs.brake:0.0}, lost parts {aircraft.partDamageTracker.GetDetachedRatio():P0}, weakest part {aircraft.partLookup.Where(p => p != null).Min(p => p.hitPoints):0} hp";
+                                  $"thr {controlInputs.throttle:0.0} axis {controlInputs.customAxis1:0.0} brake {controlInputs.brake:0.0}{(_phase == Phase.Climb ? $" ground ahead {_steep:P0}" : "")}, lost parts {aircraft.partDamageTracker.GetDetachedRatio():P0}, weakest part {aircraft.partLookup.Where(p => p != null).Min(p => p.hitPoints):0} hp";
 
     public override void EnterState(Pilot p)
     {
@@ -367,7 +434,8 @@ internal sealed class AirliftPilot : PilotBaseState
         GlobalPosition middle = gate + Right * (_side * Turn);
         Vector3 from = Level(aircraft.GlobalPosition() - middle); // round it clockwise when it lies to the right of the line
         float dist = from.magnitude;
-        if (high < 350f && Vector3.Angle(heading, Dir) < 30f && Mathf.Abs(Along() + FinalLength) < 2000f && Mathf.Abs(Across()) < 900f)
+        // A drop is flown over whatever hills there are: there, as low as they let it come is low enough. (It has 5 km to come down the rest.)
+        if (high < (Lands ? 350f : Mathf.Clamp(Hills() + 340f - FinalHeight, 350f, 750f)) && Vector3.Angle(heading, Dir) < 30f && Mathf.Abs(Along() + FinalLength) < 2000f && Mathf.Abs(Across()) < 900f)
         {
             Go(Phase.Final);
             return;
@@ -388,8 +456,18 @@ internal sealed class AirliftPilot : PilotBaseState
             left = round * Mathf.Deg2Rad * Turn;
         }
         HoldSpeed(Mathf.Clamp(140f + left * 0.004f, 155f, 230f));
-        Steer(aim, FinalHeight + Mathf.Max(0f, left - 5000f) * 0.18f, Mathf.Clamp(left * 0.05f, 220f, 800f), 50f);
+        // Round once more is no reason to climb again.
+        float height = Mathf.Min(FinalHeight + Mathf.Max(0f, left - 5000f) * 0.18f, Mathf.Max(aircraft.GlobalPosition().y, FinalHeight + 100f));
+        Steer(aim, height, Mathf.Clamp(left * 0.05f, 220f, Mathf.Clamp(aircraft.radarAlt, 220f, 800f)), 50f);
         if (Time.time - _since > 330f) GiveUp("no way in");
+    }
+
+    /// <summary>The highest ground from where it is to 4 km on, along the line.</summary>
+    private float Hills()
+    {
+        float high = 0f;
+        for (float d = 0f; d <= 4000f; d += 400f) high = Mathf.Max(high, High(aircraft.GlobalPosition() + Dir * d));
+        return high;
     }
 
     private void GoAround(string why)
@@ -557,11 +635,20 @@ internal sealed class AirliftPilot : PilotBaseState
         controlInputs.brake = 0f;
         controlInputs.customAxis1 = 1f;
         Vector3 ahead = Level(aircraft.rb.velocity).normalized;
+        if (Time.time >= _nextWay) { _nextWay = Time.time + 0.4f; ChooseWayOut(ahead); }
         float rise = Mathf.Lerp(aircraft.radarAlt < 40f ? 90f : 25f, 330f, Mathf.InverseLerp(80f, 125f, aircraft.speed)); // over 3 km: speed first
-        aircraft.autopilot.AutoAim(aircraft.GlobalPosition() + ahead * 3000f + Vector3.up * rise, aimVelocity: true, ignoreCollisions: aircraft.radarAlt < 60f, runwayAlign: false, 0.95f, 40f, followTerrain: false, 40f, Vector3.zero);
+        rise = Mathf.Max(rise, 3000f * Mathf.Min(_steep, Mathf.Lerp(0.05f, 0.14f, Mathf.InverseLerp(74f, 105f, aircraft.speed)))); // unless there is high ground ahead
+        aircraft.autopilot.AutoAim(aircraft.GlobalPosition() + (_wayOut == Vector3.zero ? ahead : _wayOut) * 3000f + Vector3.up * rise, aimVelocity: true, ignoreCollisions: aircraft.radarAlt < 60f, runwayAlign: false, 0.95f, 40f, followTerrain: false, 40f, Vector3.zero);
         if (aircraft.gearState == LandingGear.GearState.LockedExtended) aircraft.SetGear(false);
         if (aircraft.speed > 125f && aircraft.radarAlt > 250f) Finish();
     }
+
+    private float _nextWay, _steep; // how steeply it has to climb on its way out
+    private Vector3 _wayOut;
+
+    private void ChooseWayOut(Vector3 ahead) => _wayOut = Airlift.WayRound(aircraft, ahead, ahead, _wayOut, aircraft.radarAlt < 35f, out _steep);
+
+    private static float High(GlobalPosition p) => Airlift.High(p);
 
     /// <summary>Back to the ordinary AI (and Convoy's course home).</summary>
     private void Finish()

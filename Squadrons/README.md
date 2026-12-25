@@ -89,6 +89,9 @@ the message gives the line where the mistake is (often a missing or extra comma 
 | `lines` | What they say on the radio. | See below. |
 | `music` | Their own music. | See below. |
 | `voice` | Recorded radio lines. | See below. |
+| `personality` | What kind of people they are on the radio. | One of the [personalities](#who-they-are), or a list to pick from per pilot. Left out: each pilot gets one that suits the squadron. |
+| `conversations` | Exchanges between several pilots. | See [Conversations](#conversations). |
+| `radio` | What their radio may do. | See [Keeping the mod's words out](#keeping-the-mods-words-out). |
 
 **Left out or `random`?** A field you leave out follows the mod's settings (F1, NO Aces High), so you can set a
 house style there for every squadron that does not choose. `"random"` ignores those settings and picks afresh among
@@ -123,6 +126,8 @@ entry is reported in the squadron menu; if it is picked, that flight uses your s
   Leave it out to use the squadron's.
 - `role` sets that pilot's part on a ground mission: `fighter`, `escort`, `cas`, `sead` (radar hunter; `wild weasel`
   works too) or `strike` (`bomber` works too). Leave it out to let the jet, its loadouts and the mission decide.
+- `personality`, `lines` and `voice` give that pilot a character, words and recordings of their own: see
+  [Who they are](#who-they-are).
 
 ### Ground missions
 
@@ -190,8 +195,10 @@ Such a squadron always comes with every member: the setting *MaxAcesPerSquadron*
 
 ### Radio lines
 
-Give any of these keys a list of lines; one is picked at random each time. A key you give replaces the built-in lines
-for that moment; keys you leave out use the built-in ones.
+Give any of these keys a list of lines; one is picked at random each time, and one that has not been said yet goes
+first. A key you give replaces the built-in lines for that moment; keys you leave out use the built-in ones.
+
+Plain lists like this are all you need. Everything after the placeholders below is optional.
 
 | Key | When it is said |
 | --- | --- |
@@ -225,13 +232,37 @@ for that moment; keys you leave out use the built-in ones.
 | `shipKill` | A ship is destroyed. |
 | `wingmanDown` | A wingman is shot down. |
 | `leadDown` | The lead is shot down. |
+| `firstLoss` | The first loss of a squadron of three or more. |
+| `halfStrength` | Half of a squadron of four or more is gone. |
+| `severalDown` | Two or more are lost at about the same time. |
+| `lastTwo` | Two are left, of four or more. |
+| `lastMan` | One is left, of three or more. |
+| `newLead` | The next pilot takes command after the lead is lost. |
+| `memberDamaged` | An ace has been hit and flies on. |
+| `memberSaved` | An ace is rid of someone on their tail, with a squadmate's help. |
+| `failedAttack` | Four or more of their missiles in a row have missed. |
+| `extendedFight` | The fight has lasted five minutes. |
+| `playerDamaged` | The hunted pilot has been hit. |
+| `playerMultiKill` | The same pilot shot down two of them within half a minute. |
+| `playerGunsKill` | One of them was shot down with guns. |
+| `playerDisappeared` | The hunted pilot has been off their scopes for a while (`playerReacquired`: back on them). |
+| `playerEjected` | The hunted pilot has ejected. |
+| `reinforcementArrival` | AWACS: another squadron joins one that is already up. |
+| `rivalWithdraw` | The rival squadron has left (`rivalDefeated`: has been shot down). |
+| `objectiveLost` | What a ground mission was after is destroyed. |
+| `baseLost` | Their side has lost an airbase (`carrierLost`: a carrier). |
+| `nuclearDetonation` | A nuclear weapon goes off within 40 km. |
 | `vitalDown` | The aircraft marked `vital` is shot down (instead of `leadDown`). |
 | `vitalArrived` | The aircraft marked `vital` is 15 km from its objective. |
 | `defeated` | The whole squadron is shot down, or its `vital` aircraft is. |
 | `withdraw` | The squadron gives up and leaves. |
 | `chatterIngress` | Banter on the way in, now and then, with nothing in particular happening. |
-| `chatterFight` | Banter during the fight, now and then. |
+| `chatterFight` | Banter during the fight, now and then. The last one of a flight only makes small talk that was written with `conditions` (say `"lastSurvivor": true`). |
 | `chatter` | Banter for both, used when a squadron has no list of its own for that part. How often: settings, *8. Sound* (`AmbientChatter`, `ChatterMinSeconds`, `ChatterMaxSeconds`, `ChatterChance`). |
+
+A loss gets **one** call, however many of these keys it fits, and losses at about the same moment share it. The most
+telling one with lines of your own is used, in this order: `vitalDown`, `lastMan`, `leadDown`, `lastTwo`, `severalDown`,
+`halfStrength`, `firstLoss`, `wingmanDown`. So `wingmanDown` and `leadDown` are enough if you don't want to write the others.
 
 **Lines for the situation.** Any key can also be written for one situation by adding an ending, and that version is
 used first when it fits:
@@ -259,7 +290,10 @@ These words in a line are filled in when it is said:
 | `{title}` | The squadron's title. |
 | `{unit}` | The squadron's unit. |
 | `{designation}` | The squadron's designation (its name if there is none). |
-| `{callsign}` | The speaker's callsign, or in `wingmanDown` the pilot who went down. |
+| `{callsign}` | The speaker's callsign, or in the lines about a loss the pilot who went down (in `leadDown` it is the speaker). |
+| `{self}` | The speaker's callsign, always. |
+| `{lead}` | The callsign of whoever leads now. |
+| `{alive}`, `{losses}` | How many of them still fly, and how many were shot down, in words ("three"). |
 | `{pilot}` | The speaker's name. |
 | `{target}` | The pilot being hunted (for a friendly flight sent against aces: the hostile squadron). |
 | `{objective}` | A ground mission's target: an airbase's name, "the fleet (ship)", or "the fight". |
@@ -271,6 +305,182 @@ These words in a line are filled in when it is said:
 | `{country}` | The squadron's country (Boscali, Primeva). |
 | `{foe}` | The hunted side, short. |
 | `{foeLong}` | The hunted side, in full. |
+
+### Lines with conditions
+
+A line can also be written as an object, with `text` and anything else it needs. Mix them freely with plain ones:
+
+```json
+"evade": [
+  "Clear.",
+  { "text": "Getting predictable.", "weight": 2, "conditions": { "missilesEvadedMin": 3, "confidenceMin": 0.7 } },
+  { "id": "evade_last", "text": "I can't keep doing this!", "conditions": { "aliveMax": 2, "stressMin": 0.7 }, "cooldown": 45 }
+]
+```
+
+| Field | What it does |
+| --- | --- |
+| `text` | The line. |
+| `conditions` | All of them must hold, or the line is not used. |
+| `weight` | How often it is picked compared with the others (1). A line with conditions that hold is already preferred a little. |
+| `cooldown` | Seconds before the squadron says it again. |
+| `id` | A name of its own, for its [recording](#voice-lines). Use each only once. |
+| `voice` | Its recording, right here. |
+
+**Numbers** can be written three ways: `"alive": 2` (exactly two), `"aliveMin": 2`, `"aliveMax": 4`.
+
+| Number | What it is |
+| --- | --- |
+| `alive`, `strength`, `losses` | Pilots still in the fight, how many launched, how many were shot down. |
+| `elapsed` | Seconds since they launched. |
+| `meetings` | Earlier meetings with this side. |
+| `tier` | The squadron's tier. |
+| `missilesEvaded`, `kills` | What the speaker has done in this fight. |
+| `squadronEvaded`, `squadronKills`, `missedShots` | What all of them have done; `missedShots` counts misses in a row. |
+| `confidence`, `stress`, `anger`, `cohesion`, `respect` | The speaker's mood, 0 to 1 (see [Who they are](#who-they-are)). |
+| `composure`, `verbosity` | The speaker's traits, 0 to 1. |
+
+**True or false:**
+
+| Condition | True when |
+| --- | --- |
+| `isLead`, `originalLead` | The speaker leads now; the speaker is the lead they launched with. |
+| `leadLost` | The lead they launched with has been shot down. |
+| `lastSurvivor` | The speaker is the only one left (never true for a lone ace). |
+| `met`, `grudge` | They have fought this side before; they lost a pilot to it. |
+| `support` | A friendly flight sent against hostile aces. |
+| `rivalUp` | The other ace squadron is still up. |
+| `formation` | They are still in formation on the way in. |
+| `ejected` | The pilot the line is about got out. (`false` when they did not, as far as anyone saw.) |
+| `targetFlying`, `targetDamaged` | About the hunted pilot. |
+
+**Words** match any one of a list, and `"!Wolf 2"` means "not Wolf 2":
+
+| Condition | What it is compared with |
+| --- | --- |
+| `speaker`, `subject` | The callsign of the speaker; of the pilot the line is about. |
+| `flying`, `lost` | Callsigns still in the fight; shot down. Use `"flying": "Wolf 3"` on a line that talks to Wolf 3. |
+| `personality` | The speaker's personality. |
+| `role` | `lead` or `wingman`, or the job on a ground mission: `fighter`, `escort`, `cas`, `sead`, `strike`. |
+| `mission` | `hunt`, `cas` or `strike`. |
+| `aircraft` | The speaker's aircraft, or part of its name. |
+| `faction` | `BDF` or `PALA`. |
+| `rival` | The other ace squadron's name. |
+| `lastOutcome` | How the last meeting ended: `withdraw` (they left), `escaped` (you did) or `defeated`. |
+| `target` | The hunted pilot's name. |
+
+A mistake in one line is reported in the squadron menu and only that line is left out.
+
+### Who they are
+
+Every pilot has a personality. It decides how much they talk, who speaks up about what, and how the fight gets to them.
+It never changes how they fly. Give the whole squadron one, or each pilot their own:
+
+```json
+{
+  "callsign": "Wolf 2",
+  "name": "Anya Sokolova",
+  "personality": "protective",
+  "composure": 0.85,
+  "verbosity": 0.65,
+  "lines": {
+    "evade": [ { "text": "Still here, Viktor.", "conditions": { "flying": "Wolf 1" } }, "Clean." ],
+    "leadDown": [ "Viktor?!", "Wolf One, answer me!" ]
+  }
+}
+```
+
+| Personality | |
+| --- | --- |
+| `professional` | Short, clear, by the book. |
+| `cocky` | Sure of themselves, and says so. |
+| `nervous` | Good enough to be here, not sure of it. |
+| `veteran` | Has seen all of it before. |
+| `aggressive` | Here to win, now. |
+| `protective` | Counts the others before anything else. |
+| `sardonic` | Dry about everything, this included. |
+| `fanatical` | Believes in it. |
+| `analytical` | Treats it as a problem to be solved. |
+| `taciturn` | Says as little as will do. |
+| `autonomous` | A machine: no moods, and none of the mod's lines written for people. |
+
+- The traits `verbosity`, `composure`, `confidence`, `aggression`, `empathy`, `discipline`, `taunting` and
+  `sensitivity` (0 to 1) come with the personality; write one next to it to change it.
+- A pilot's own `lines` work like the squadron's and are used first; once they have been said, the squadron's join in. A pilot with lines of their own for a loss is the
+  likeliest to speak up about it.
+- **Moods** start from the personality and move with the fight: losses bring stress and anger, kills and dodged missiles
+  confidence, missed shots doubt and respect. Quiet minutes calm them. Use them as conditions, or ignore them.
+- A pilot keeps the same personality every time the squadron comes back.
+
+### Conversations
+
+Several pilots can talk to each other. Put exchanges under the key of the moment they belong to:
+
+```json
+"conversations": {
+  "chatterIngress": [
+    {
+      "id": "gun_camera",
+      "conditions": { "aliveMin": 3 },
+      "roles": { "rookie": "wingman", "veteran": "otherWingman" },
+      "turns": [
+        { "speaker": "rookie", "text": "Anybody actually seen {target} fly?" },
+        { "speaker": "veteran", "delay": 1.8, "text": "I saw the gun camera footage." },
+        { "speaker": "rookie", "delay": 1.2, "text": "And?" },
+        { "speaker": "veteran", "delay": 2.4, "text": "Keep your speed up." }
+      ],
+      "onSpeakerLost": [
+        { "speaker": "rookie", "text": "...Two?" },
+        { "speaker": "lead", "text": "Break! BREAK!" }
+      ],
+      "onCombatStarted": [ { "speaker": "lead", "text": "You're about to find out." } ]
+    }
+  ]
+}
+```
+
+- `turns`: up to 12. `delay` is the pause in seconds after the turn before has finished (its recording, or the time it takes to read).
+- `roles` give the speakers names; each is cast once, at the start, and keeps the part to the end. A turn's `speaker` can also name one directly:
+
+| Speaker | Who |
+| --- | --- |
+| `lead`, `originalLead` | Whoever leads now; only the lead they launched with. |
+| `wingman`, `otherWingman` | Any wingman; another one. |
+| `anyone` | Any pilot not yet in the conversation. |
+| `eventActor`, `eventTarget` | Who did what set this off; the pilot it happened to. |
+| `Wolf 2`, `member:2` | One pilot, by callsign or by place in the list. |
+| `AWACS`, `North Control`, `Wing Command` | A controller: any name that ends in *Control* or *Command*. |
+
+- A conversation is only held when every part can be cast, once per flight unless it says `"oncePerEncounter": false`.
+  `weight` and `conditions` work as they do for lines; a turn whose own `conditions` do not hold is skipped.
+- One under `chatterIngress`, `chatterFight` or `chatter` comes up now and then (the `ConversationChance` setting). One under any
+  other key is held whenever it fits, instead of a line.
+- **They get interrupted.** A more important call can come between two turns. When a pilot in it is lost, the rest is not said: the squadron says
+  `onSpeakerLost` instead (or `onLeadLost`, if you wrote one and it was the lead), and that takes the place of the usual call about the loss. `onCombatStarted` is for talk on
+  the way in when the fight begins, `onInterrupted` for anything else. All four are optional, up to 4 turns each.
+
+### Keeping the mod's words out
+
+The mod fills in for what you leave out. If your squadron should only ever use your words, say so:
+
+```json
+"radio": { "fallback": false }
+```
+
+| Field | `false` means |
+| --- | --- |
+| `fallback` | None of the mod's lines for its pilots. A moment you have no line for passes in silence. AWACS and command still speak. |
+| `personalityLines` | None of the mod's lines for a personality. |
+| `conversations` | None of the mod's conversations (they are only used by squadrons without small talk of their own anyway). |
+| `ambient` | No small talk at all. |
+| `emotions` | Their mood never changes. |
+
+A squadron with 12 or more keys of its own is taken to have a voice already: the mod still fills the older keys it leaves out, as it always did, but
+stays quiet about the newer events (from `firstLoss` on in the table above) and does not use personality lines unless you write a `personality`. `"fallback": true` lets them in.
+
+**Trying it out.** *ACES* on the main menu, page *Radio*: pick your squadron, set off any event or conversation and shoot its pilots down on
+paper. Tick *Show moods, waiting lines and how each line was chosen* to see why a line was picked and others were not. *Reload files* picks up your edits. For a look at the real radio in flight, turn on
+`RadioWindow` (F1, *9. Experimental and testing*).
 
 ## Loadouts
 
@@ -386,7 +596,11 @@ play:
 - Paths are looked up in the squadron folder, then in its `lines` folder, so `"intro1.ogg"` and
   `"lines/intro1.ogg"` both work.
 - A line without a recording is fine. Put `null` in its place to skip it: `[ null, "intro2.ogg" ]`.
-- Lines play one at a time: one that comes up while another is playing waits for it (up to 6 s).
+- Lines play one at a time: one that comes up while another is playing waits its turn, a much more important one cuts it
+  off, and one that has waited too long is dropped.
+- **By name instead of by place.** Lists go by the order of the lines, so moving a line moves its recording. A line with an `id` can be
+  named instead: `"byId": { "evade_last": "evade3.ogg" }`. Or write `"voice": "evade3.ogg"` in the line itself; that is how a conversation's turns get theirs.
+- **A voice per pilot.** A member can have a `voice` block too. It goes with that pilot's own lines for a key if they have any, otherwise with the squadron's lines, in that pilot's voice.
 - Settings in *8. Sound*: `VoiceLines` (on/off), `VoiceVolume`, and `VoiceRadioFilter` (on by default: thin and
   slightly crunchy, like a radio; turn it off if your recordings already sound like one).
 - In multiplayer, players hear the recordings if they have the same squadron installed.

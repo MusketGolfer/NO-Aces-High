@@ -30,7 +30,7 @@ internal static class NetSync
 
     // Packet fields are short: they ride inside every radio line.
 #pragma warning disable CS0649
-    private sealed class Packet
+    internal sealed class Packet
     {
         [JsonProperty("s")] public string Speaker;
         [JsonProperty("c")] public string Colour;
@@ -39,9 +39,12 @@ internal static class NetSync
         [JsonProperty("end")] public int EndId;
         [JsonProperty("won", DefaultValueHandling = DefaultValueHandling.Ignore)] public bool Beaten;
         [JsonProperty("x")] public bool Enemy;
+        /// <summary>Which recording goes with the line (VoiceLines), and whose squadron's; older versions leave both out.</summary>
+        [JsonProperty("v")] public string Voice;
+        [JsonProperty("n", DefaultValueHandling = DefaultValueHandling.Ignore)] public int From;
     }
 
-    private sealed class EncounterInfo
+    internal sealed class EncounterInfo
     {
         [JsonProperty("id")] public int Id;
         [JsonProperty("n")] public string Name;
@@ -60,7 +63,7 @@ internal static class NetSync
         [JsonProperty("m")] public List<MemberInfo> Members;
     }
 
-    private sealed class MemberInfo
+    internal sealed class MemberInfo
     {
         [JsonProperty("id")] public uint Id;
         [JsonProperty("cs")] public string Callsign;
@@ -76,7 +79,7 @@ internal static class NetSync
     // ---- host side ------------------------------------------------------------------------------------
 
     /// <summary>The mission message for a radio line, carrying the encounter when <paramref name="announce"/> is set.</summary>
-    internal static string Encode(string speaker, Color colour, string text, ActiveEncounter announce, int endId, bool enemy, bool beaten = false)
+    internal static string Encode(string speaker, Color colour, string text, ActiveEncounter announce, int endId, bool enemy, bool beaten = false, string voice = null, int from = 0)
     {
         var packet = new Packet
         {
@@ -87,6 +90,8 @@ internal static class NetSync
             EndId = endId,
             Beaten = beaten,
             Enemy = enemy,
+            Voice = voice,
+            From = voice != null ? from : 0,
         };
         string json = JsonConvert.SerializeObject(packet, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore });
         string data = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
@@ -129,23 +134,30 @@ internal static class NetSync
 
     private static MethodInfo _isLocalFaction, _playSound;
 
+    /// <summary>What a message carries; null when it is not one of ours.</summary>
+    internal static Packet Decode(string message)
+    {
+        int at = message.IndexOf(Marker, StringComparison.Ordinal);
+        if (at < 0) return null;
+        int end = message.IndexOf(HideClose, at, StringComparison.Ordinal);
+        string data = message.Substring(at + Marker.Length, (end > at ? end : message.Length) - at - Marker.Length);
+        return JsonConvert.DeserializeObject<Packet>(Encoding.UTF8.GetString(Convert.FromBase64String(data)));
+    }
+
     /// <summary>Takes our messages out of the feed and plays them properly; anything else goes through untouched.</summary>
     private static bool ShowMessageLocalPrefix(MissionMessages __instance, string message, bool playsound, FactionHQ filterFaction)
     {
         if (string.IsNullOrEmpty(message)) return true;
-        int at = message.IndexOf(Marker, StringComparison.Ordinal);
-        if (at < 0) return true;
+        if (message.IndexOf(Marker, StringComparison.Ordinal) < 0) return true;
         try
         {
-            int end = message.IndexOf(HideClose, at, StringComparison.Ordinal);
-            string data = message.Substring(at + Marker.Length, (end > at ? end : message.Length) - at - Marker.Length);
-            var packet = JsonConvert.DeserializeObject<Packet>(Encoding.UTF8.GetString(Convert.FromBase64String(data)));
+            var packet = Decode(message);
             if (packet == null) return true;
             if (!IsLocalFaction(filterFaction)) return false; // not for this side: same as the game's own filter
 
             if (playsound) PlaySound(__instance);
             ColorUtility.TryParseHtmlString(packet.Colour ?? "", out var colour);
-            Chatter.ShowLocal(packet.Speaker, colour.a > 0f ? colour : Color.white, packet.Text, packet.Enemy);
+            Chatter.ShowLocal(packet.Speaker, colour.a > 0f ? colour : Color.white, packet.Text, packet.Enemy, packet.Voice, packet.From);
 
             // The host already has the real encounter; clients build their copy.
             if (!Session.Authoritative)
@@ -241,7 +253,11 @@ internal static class NetSync
         if (enc.Members.Count > 0 && !enc.Members.Any(x => x.Lead)) enc.Members[0].Lead = true;
 
         Mirrors[enc.NetId] = enc;
-        if (friendly) FriendlyMirrors.Add(enc.NetId);
+        if (friendly)
+        {
+            FriendlyMirrors.Add(enc.NetId);
+            VoiceLines.Prepare(enc);
+        }
         Plugin.Log.LogInfo($"Host launched {enc.SquadronName} ({info.Side}, {enc.Members.Count} aces) {(friendly ? "for" : "at")} this side; " +
                            $"{enc.Members.Count(x => x.Aircraft != null)} aircraft found so far.");
         if (!friendly && Session.LocalAircraft != null)

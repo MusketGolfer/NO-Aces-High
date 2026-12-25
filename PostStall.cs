@@ -715,6 +715,14 @@ internal static class PostStall
         return true;
     }
 
+    /// <summary>A squadmate has gone after whoever is chasing this ace.</summary>
+    internal static bool IsCovered(Aircraft mate)
+    {
+        foreach (var run in Active.Values)
+            if (run.Cover && run.Protecting == mate) return true;
+        return false;
+    }
+
     /// <summary>A hostile within 2.5 km of a squadmate, behind it and pointing at it; the one nearest this ace (up to 7 km).</summary>
     private static Aircraft ThreatToSquadmate(Aircraft a, out Aircraft mate, out float distFromUs)
     {

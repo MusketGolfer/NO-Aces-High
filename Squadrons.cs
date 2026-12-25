@@ -67,13 +67,25 @@ internal sealed class SquadronDef
     /// <summary>Unset/"default" = the best air-to-air loadout; a loadout name (standard or saved preset); or a built one (see Loadouts).</summary>
     [JsonProperty("loadout")] public JToken Loadout;
     [JsonProperty("members")] public List<MemberDef> Members;
-    [JsonProperty("lines")] public Dictionary<string, List<string>> Lines;
+    /// <summary>Radio lines per key: texts, or objects with conditions and the rest. Read into Lines (RadioScript).</summary>
+    [JsonProperty("lines")] public JToken LinesRaw;
+    [JsonIgnore] public Dictionary<string, List<RadioLine>> Lines;
+    /// <summary>Exchanges between several of them, per key.</summary>
+    [JsonProperty("conversations")] public JToken ConversationsRaw;
+    [JsonIgnore] public Dictionary<string, List<RadioConversation>> Talks;
+    /// <summary>What their radio may do: fallback, personalityLines, ambient, emotions, conversations (all true or false).</summary>
+    [JsonProperty("radio")] public JToken RadioRaw;
+    [JsonIgnore] public RadioOptions RadioOptions;
+    /// <summary>A personality for all of them (see RadioPersonalities), or several to pick from.</summary>
+    [JsonProperty("personality")] public string Personality;
     /// <summary>Music per slot: intro, cutscene, loop, outro, escape (paths relative to the squadron folder).</summary>
     [JsonProperty("music")] public Dictionary<string, string> Music;
     /// <summary>Recorded lines per line key, in the order of "lines" (see VoiceLines).</summary>
     [JsonProperty("voice")] public JObject Voice;
 
     [JsonIgnore] public string Folder;
+    /// <summary>Whether it has recordings (VoiceLines.Any), once looked up.</summary>
+    [JsonIgnore] public bool? HasVoice;
     [JsonIgnore] public bool Handmade;
     /// <summary>A remembered random squadron coming back for a rematch (Rivals).</summary>
     [JsonIgnore] public Rivals.Rival Returning;
@@ -110,6 +122,17 @@ internal sealed class MemberDef
     [JsonProperty("loadout")] public JToken Loadout;
     /// <summary>This pilot's own livery (one or a list, like the squadron's); unset = the squadron's.</summary>
     [JsonProperty("livery")] public JToken Livery;
+    /// <summary>What kind of pilot this is on the radio (RadioPersonalities); unset: picked from the name.</summary>
+    [JsonProperty("personality")] public JToken PersonalityRaw;
+    [JsonIgnore] public string Personality;
+    /// <summary>This pilot's own lines, used before the squadron's.</summary>
+    [JsonProperty("lines")] public JToken LinesRaw;
+    [JsonIgnore] public Dictionary<string, List<RadioLine>> Lines;
+    /// <summary>This pilot's own recordings, for their own lines or the squadron's.</summary>
+    [JsonProperty("voice")] public JObject Voice;
+    /// <summary>Everything else in the file: the traits (composure, verbosity...) are among it.</summary>
+    [JsonExtensionData] public IDictionary<string, JToken> Extra;
+    [JsonIgnore] public Dictionary<string, float> Traits;
 }
 
 internal static class Squadrons
@@ -167,7 +190,10 @@ internal static class Squadrons
                     def.Folder = dir;
                     def.Handmade = true;
                     def.LoadedEmblem = Emblem.Load(def);
+                    var radio = new List<string>();
+                    RadioScript.Read(def, radio);
                     def.Problems = SquadronCheck.Validate(def, raw);
+                    def.Problems.AddRange(radio);
                     Handmade.Add(def);
                     Plugin.Log.LogInfo($"Loaded squadron '{def.Squadron ?? Path.GetFileName(dir)}' from {file}" +
                                        (def.Problems.Count > 0 ? $" with {def.Problems.Count} problem(s):\n  " + string.Join("\n  ", def.Problems) : ""));
@@ -725,7 +751,6 @@ internal static class RandomNames
             "{callsign}! ...You'll pay for that.",
             "We lost {callsign}! Stay focused, stay on the target!",
             "Damn it, {callsign} is down!",
-            "{callsign}, get out of there! ...No chute. Damn it.",
             "{callsign}'s gone. Close it up, keep fighting.",
         },
         // Squadrons built around one aircraft (Convoy).
@@ -822,47 +847,6 @@ internal static class RandomNames
     internal static string Callsign() => Pick(Callsigns);
     internal static string PilotName() => $"{Pick(FirstNames)} {Pick(LastNames)}";
     internal static string Place() => Pick(Places);
-
-    /// <summary>The squadron's own line for the key, else a default: side-flavoured ones (BDF/PALA) more often than generic.</summary>
-    /// <summary>A line key the mod says: a default key, or one with a Helo / Support / Cas / Strike / Ground ending.</summary>
-    internal static bool KnownLineKey(string key)
-    {
-        if (string.IsNullOrEmpty(key)) return false;
-        if (DefaultLines.ContainsKey(key)) return true;
-        foreach (var end in new[] { "Helo", "Support", "Cas", "Strike", "Ground", "Rematch", "Grudge" })
-            if (key.EndsWith(end, System.StringComparison.Ordinal) && key.Length > end.Length && DefaultLines.ContainsKey(key.Substring(0, key.Length - end.Length)))
-                return true;
-        return false;
-    }
-
-    internal static string Line(SquadronDef def, string key, Side aceSide = Side.Unknown) => Line(def, new[] { key }, aceSide);
-
-    /// <summary>
-    /// The first of the keys that has any line, most specific first (say "winchesterStrike", "winchesterGround",
-    /// "winchester"): for each, the squadron's own lines, then the defaults. A squadron's own lines for a general
-    /// key never win over a default written for the situation, so a strike flight doesn't taunt a player it isn't
-    /// hunting.
-    /// </summary>
-    internal static string Line(SquadronDef def, IList<string> keys, Side aceSide)
-    {
-        foreach (var key in keys)
-        {
-            string line = OneLine(def, key, aceSide);
-            if (line != null) return line;
-        }
-        return null;
-    }
-
-    private static string OneLine(SquadronDef def, string key, Side aceSide)
-    {
-        if (def?.Lines != null && def.Lines.TryGetValue(key, out var own) && own is { Count: > 0 })
-            return Pick(own);
-        string[] sided = null;
-        if (Factions.Lines.TryGetValue(aceSide, out var bySide)) bySide.TryGetValue(key, out sided);
-        DefaultLines.TryGetValue(key, out var generic);
-        if (sided is { Length: > 0 } && (generic == null || Rng.NextDouble() < 0.65)) return Pick(sided);
-        return generic is { Length: > 0 } ? Pick(generic) : null;
-    }
 
     internal static string Callsign(Side side) => side switch
     {

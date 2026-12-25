@@ -175,6 +175,7 @@ internal static class Convoy
         if (to.magnitude < 500f && mode != "BreakOffAttack") to = ahead;
         if (to.sqrMagnitude < 0.0001f) to = Vector3.forward;
         destination = new Vector3(a.transform.position.x, CruiseY(enc, a), a.transform.position.z).ToGlobalPosition() + to.normalized * 8000f;
+        if (Airlift.GoingHome(a)) destination = Airlift.Home(enc, a, CruiseY(enc, a));
         throttle = leaving ? 1f : a.GetAircraftParameters()?.cruiseThrottle ?? 0.9f;
         return true;
     }

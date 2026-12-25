@@ -26,18 +26,84 @@
     {
       "callsign": "Wolf 1",
       "name": "Viktor Halden",
-      "lead": true
+      "lead": true,
+      "personality": "veteran",
+      "composure": 0.9
     },
     {
       "callsign": "Wolf 2",
       "name": "Anya Sokolova",
-      "skill": 2.4
+      "skill": 2.4,
+      "personality": "protective",
+      "composure": 0.85,
+      "verbosity": 0.65,
+      "lines": {
+        "evade": [
+          {
+            "text": "Still here, Viktor.",
+            "conditions": {
+              "flying": "Wolf 1"
+            }
+          },
+          {
+            "text": "Clean. Where's Three?",
+            "conditions": {
+              "flying": "Wolf 3"
+            }
+          },
+          {
+            "text": "Clean. Nobody left to tell.",
+            "conditions": {
+              "lastSurvivor": true
+            }
+          }
+        ],
+        "leadDown": [
+          "Viktor?!",
+          "Wolf One, answer me!"
+        ],
+        "newLead": [
+          "All Wolves, Two has the lead. Form on me."
+        ],
+        "lastMan": [
+          {
+            "text": "Wolf flight, check in. ...Check in.",
+            "weight": 2
+          },
+          "Just me, then. I'll carry it home."
+        ]
+      }
     },
     {
       "callsign": "Wolf 3",
       "name": "Mika Venn",
       "loadout": {
         "fuel": 1.0
+      },
+      "personality": "nervous",
+      "composure": 0.45,
+      "lines": {
+        "evade": [
+          "That was my left wing. Nearly.",
+          {
+            "text": "How many of those does {target} have?",
+            "weight": 2,
+            "conditions": {
+              "lossesMin": 1
+            }
+          }
+        ],
+        "leadDown": [
+          {
+            "text": "Halden? ...Anya, there's no answer.",
+            "conditions": {
+              "flying": "Wolf 2"
+            }
+          }
+        ],
+        "lastMan": [
+          "Hello? Anya? ...Anyone?"
+        ]
       }
     }
   ],
@@ -256,6 +322,125 @@
     ],
     "alliedGrudge": [
       "North Control: The {foeLong} has seen you before. Mind your way home."
+    ]
+  },
+  "conversations": {
+    "chatterIngress": [
+      {
+        "id": "first_pass",
+        "conditions": {
+          "met": true
+        },
+        "turns": [
+          {
+            "speaker": "Wolf 2",
+            "text": "That's the one, Viktor."
+          },
+          {
+            "speaker": "Wolf 1",
+            "delay": 0.9,
+            "text": "I know."
+          },
+          {
+            "speaker": "Wolf 2",
+            "delay": 1.0,
+            "text": "Give me the first pass."
+          },
+          {
+            "speaker": "Wolf 1",
+            "delay": 1.6,
+            "text": "...Granted."
+          }
+        ],
+        "onCombatStarted": [
+          {
+            "speaker": "Wolf 1",
+            "delay": 0.2,
+            "text": "They heard you. Go."
+          }
+        ]
+      },
+      {
+        "id": "gun_camera",
+        "conditions": {
+          "met": false
+        },
+        "roles": {
+          "rookie": "Wolf 3",
+          "veteran": "Wolf 2"
+        },
+        "turns": [
+          {
+            "speaker": "rookie",
+            "text": "Anybody actually seen {target} fly?"
+          },
+          {
+            "speaker": "veteran",
+            "delay": 1.4,
+            "text": "I saw the gun camera footage."
+          },
+          {
+            "speaker": "rookie",
+            "delay": 0.9,
+            "text": "And?"
+          },
+          {
+            "speaker": "veteran",
+            "delay": 1.8,
+            "text": "Keep your speed up."
+          }
+        ],
+        "onSpeakerLost": [
+          {
+            "speaker": "rookie",
+            "delay": 0.8,
+            "text": "...Two?"
+          },
+          {
+            "speaker": "lead",
+            "delay": 0.3,
+            "text": "Three, break! BREAK!"
+          }
+        ],
+        "onCombatStarted": [
+          {
+            "speaker": "lead",
+            "delay": 0.2,
+            "text": "You're about to find out. Eyes up."
+          }
+        ]
+      }
+    ],
+    "chatterFight": [
+      {
+        "id": "count_off",
+        "conditions": {
+          "alive": 3
+        },
+        "turns": [
+          {
+            "speaker": "Wolf 1",
+            "text": "Count off."
+          },
+          {
+            "speaker": "Wolf 2",
+            "delay": 0.4,
+            "text": "Two."
+          },
+          {
+            "speaker": "Wolf 3",
+            "delay": 0.4,
+            "text": "Three. Still three."
+          }
+        ],
+        "onSpeakerLost": [
+          {
+            "speaker": "Wolf 1",
+            "delay": 0.8,
+            "text": "Say again? ...Say again."
+          }
+        ]
+      }
     ]
   }
 }

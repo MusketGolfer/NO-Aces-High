@@ -223,7 +223,7 @@ UIPlus's "Customize HUD Layout" works on fixed internal tables of its own 30 ele
 gauge and health bars join it from outside with four Harmony hooks on `UIPlus.Helpers.HudLayoutEditor`:
 - `Update` prefix: while the editor is open, a click on one of our boxes or handles (or our settings window) is ours,
   and the original is skipped for that frame; a click anywhere else goes to UIPlus and drops our selection. A click on
-  ours clears UIPlus's `_focus` so only one item shows handles. UIPlus's Reset button (`_pressedButton` 2 released
+  ours clears UIPlus's `_focus` (since 0.5.0 a list, `Selection`) so only one item shows handles. UIPlus's Reset button (`_pressedButton` 2 released
   over `ButtonAt` 2) resets ours too.
 - `Draw` postfix: sample gauge and sample four-ship drawn with the IMGUI fallbacks at the working layout, outlines
   (green, gold when selected), a gold size square and a turn handle, and a settings window (size, rotation, width for
@@ -356,7 +356,38 @@ covers the spawn, so they stay lit; in missions without AWACS or radar coverage 
 - `Strips`: one survey of the map after loading, 1.2 ms a frame, only if a squadron that lands is installed: 1,500 m of open
   ground, 48 m wide, no sharper bend than 0.5 m over 25 m points, nothing standing on it, 5 km from any airbase, open air at both
   ends. A landing package is only picked once it has found one at the right distance (`Strips.AnyFor`). On the test map:
-  47 places. A Mercator at 375 t touches down at 87 m/s and stops in about 470 m.
+  47 places. `Strip.WayOut` is the climb the ground beyond the far end asks for (up to 14 % allowed, open ones preferred), and
+  `Airlift.WayRound` looks 6 km or more ahead on the way up and all the way home (`Airlift.Home`) and goes round high ground: a light Mercator does about 5 % at 75 m/s and 14 %
+  at 105. `-noahWorstField` (`multi2.sh mods worst`) picks the field with the worst way out. A Mercator at 375 t touches down at 87 m/s and stops in about 470 m.
+- Its gate accepts being as low as the hills there allow (`Hills`), and going round again never climbs back. Test drops from cruise height
+  (`multi2.sh mods airhead`, `hills`), not only from close by.
+- The way home is flown by the stock AI on our course, aiming its velocity, not its nose: a heavy jet with a level nose sinks. In "no target" mode
+  `RunEvadeModePostfix` leaves a vital aircraft alone, or it would hold its height into the next hillside.
+- Fuel: a Mercator burns 0.6 % in an eight-minute sortie. All packages carry 7 %; a convoy's aircraft only goes home for fuel at 1 %.
 - `-noahSeconds S` and `-noahHeight M` shorten or lengthen the convoy test; `_runs/port035/one.sh`, `phases.sh`.
 - `-noahConvoy [-noahRaid N] [-noahKill S] [-noahDistance KM] [-noahBase NAME]`: a convoy against an airbase.
 - Tests: `-noahLowEntry`, `-noahLowShots`, `-noahRolls`, `-noahStealth`; `_runs/port035/multi2.sh alone|mods TEST...`.
+
+## 20. The radio (`Radio*.cs`, "Open Frequency")
+
+Gameplay asks (`Chatter.Say`, `Chatter.Taunt`, `RadioDirector.Main.Request / Casualty / Ambient`); the director decides who, what,
+when and whether; `Chatter.Send` shows it or puts it in a mission message.
+
+- `RadioCatalog`: the one list of events, conditions, speakers, placeholders and priorities. A new event is one `E(...)` line there, plus a
+  call that asks for it, plus lines in `RadioLibrary` if the mod should have words for it. The checker, the window, the self-test's
+  tables and any later editor read the same list.
+- `RadioScript`: reads `lines`, `conversations`, `radio` from a file into `RadioLine` / `RadioConversation`, which never change in play. What changes is in
+  `RadioState` (hangs on the encounter, goes with it) and in the director.
+- `RadioDirector`: one channel per audience, looked at ten times a second and only when something waits. The line is picked when it goes out, so a
+  dropped one is not used up. Announcing and closing requests always go out: clients open and close their copy of the encounter on them.
+- Clocks: game time for events, expiry, cooldowns and moods; `IRadioClock.Air` (real time, stopped by a pause) for how long a line is on the air.
+- The radio has its own `System.Random`. Never use `UnityEngine.Random` in it: that is the game's, and the aces' decisions come from it.
+- `RadioEvents` looks at each flight once a second and changes nothing. Personality and mood are read by the radio only; keep it that way.
+- Nothing is written for one squadron: Cathedral is `personality: autonomous`, `fallback: false` and conditions on `alive`.
+- Leviathan's file has to keep covering every built-in line that would say what it carries or where it goes; the self-test reads 60 fights for it.
+- Self-test: start the game with `-noahRadioTest -noahOut <folder>`; a few seconds, no mission; `radio-test.txt` and `radio-tables.md`.
+- Test bench: the Radio page of the Aces menu (`RadioDebug.DrawPage`), with a director and clock of its own. The later Radio Editor belongs there too.
+- Subtitles: UI Plus has its own reading times, which would fall behind an exchange, so `Chatter.TimeSubtitle` gives ours the radio's (by reflection; if its
+  fields change, its own times are used again). `QueueSubtitle` is found by its first four parameters and later optional ones keep their
+  defaults: UI Plus 0.5.0 added one, and an exact match had silently sent every line to the message feed. Test with UI Plus installed;
+  the log says "Radio lines go through UIPlus subtitles."

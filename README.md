@@ -79,7 +79,7 @@ The sections below it:
 | 5. Airframes | Which jets random aces may fly and which weapons they may carry, plus the **loadout editor**: every jet's standard loadouts, and your own presets built station by station. Tick "Random aces use this" on a preset and random aces flying that jet carry it. Squadron files can name a preset. |
 | 6. Intro | The cinematic and title card. |
 | 7. HUD | Threat gauge, health bars, subtitles. To move, resize or turn the gauge and bars, use UI Plus's **Customize HUD Layout**. |
-| 8. Sound | Music and recorded voice lines. |
+| 8. Sound | Music, the radio (small talk, conversations, how close together lines may come) and recorded voice lines. |
 | 9. Experimental and testing | Folded away: unfinished features and testing buttons. |
 
 ## Multiplayer
@@ -97,7 +97,7 @@ Run together with these mods during development. "Loads fine" means no errors or
 
 | Mod | Notes |
 | --- | --- |
-| UI Plus | Recommended. Its **MatchMissileIndicators** setting (on by default) changes NO Missile Indicators style and hides its indicators while UI Pluss missile arcs are showing. Turn it off if you want Missile Indicators own style. |
+| UI Plus | Recommended. Its **MatchMissileIndicators** setting (on by default) changes NO Missile Indicators' style and hides its indicators while UI Plus's missile arcs are showing. Turn it off if you want Missile Indicators' own style. |
 | ArcadeCam | Optional. |
 | NO Missile Indicators | Works. See the UI Plus note above. |
 | KR-67 Ifrit FCS, Su-30VXN FCS, Solar Su-30, Aryx F-99 Shrike, Aryx FS-41 Eclipse, F-204 Icarus II, PB-22 Trident, MRB-100 Centurion, AH-31 Kukri, UL-2 Airtrike | Modded aircraft: aces may fly the fixed-wing jets (tick them in *5. Airframes*). Tactics are worked out from each jet's stats. |

@@ -21,6 +21,12 @@
     "fuel": 1.0
   },
   "liveryStyle": "air-superiority",
+  "personality": "autonomous",
+  "radio": {
+    "fallback": false,
+    "personalityLines": false,
+    "emotions": false
+  },
   "members": [
     {
       "callsign": "Cathedral One",
@@ -146,7 +152,15 @@
     ],
     "wingmanDown": [
       "{callsign} lost. Redistributing.",
-      "{callsign} removed from solution. Solution unchanged."
+      "{callsign} removed from solution. Solution unchanged.",
+      {
+        "id": "loss_pair",
+        "text": "{callsign} lost. Two elements remain. Majority undefined.",
+        "weight": 3,
+        "conditions": {
+          "alive": 2
+        }
+      }
     ],
     "leadDown": [
       "Lead function transferred. No interruption.",
@@ -174,7 +188,30 @@
       "Replaying the last three seconds.",
       "Request independent observation.",
       "Disagreement recorded. Continue.",
-      "Human response interval variable."
+      "Human response interval variable.",
+      {
+        "id": "fight_five",
+        "text": "Five results compared. The sixth is estimated.",
+        "conditions": {
+          "alive": 5
+        }
+      },
+      {
+        "id": "fight_degraded",
+        "text": "Agreement is faster now. Confidence is lower.",
+        "weight": 2,
+        "conditions": {
+          "alive": 2
+        }
+      },
+      {
+        "id": "fight_alone",
+        "text": "No second observation available.",
+        "weight": 2,
+        "conditions": {
+          "lastSurvivor": true
+        }
+      }
     ],
     "chatterFightGrudge": [
       "Repeat failure unacceptable.",
@@ -195,6 +232,183 @@
     ],
     "chatterIngressGrudge": [
       "{fallen} absent from network. Present in model."
+    ],
+    "memberDamaged": [
+      "Damage recorded. Function retained.",
+      "{self} degraded. Contribution reduced."
+    ],
+    "failedAttack": [
+      "Solution rejected by subject. Revising."
+    ],
+    "playerDisappeared": [
+      "Observation interrupted. Prediction continues."
+    ],
+    "playerReacquired": [
+      "Observation resumed. Prediction confirmed."
+    ],
+    "extendedFight": [
+      "Trial exceeds scheduled duration. Extending."
+    ]
+  },
+  "conversations": {
+    "chatterIngress": [
+      {
+        "id": "consensus_normal",
+        "conditions": {
+          "aliveMin": 4
+        },
+        "turns": [
+          {
+            "speaker": "Cathedral One",
+            "text": "Proposed solution."
+          },
+          {
+            "speaker": "Cathedral Two",
+            "delay": 0.4,
+            "text": "Accepted."
+          },
+          {
+            "speaker": "Cathedral Three",
+            "delay": 0.2,
+            "text": "Accepted."
+          },
+          {
+            "speaker": "Cathedral Four",
+            "delay": 0.6,
+            "text": "Rejected."
+          },
+          {
+            "speaker": "Cathedral One",
+            "delay": 0.8,
+            "text": "Alternative?"
+          },
+          {
+            "speaker": "Cathedral Four",
+            "delay": 0.4,
+            "text": "Transmitting."
+          },
+          {
+            "speaker": "Cathedral One",
+            "delay": 1.6,
+            "text": "Accepted."
+          }
+        ],
+        "onSpeakerLost": [
+          {
+            "speaker": "anyone",
+            "delay": 0.8,
+            "text": "Response missing. Vote void."
+          }
+        ],
+        "onCombatStarted": [
+          {
+            "speaker": "anyone",
+            "delay": 0.2,
+            "text": "Vote suspended. Executing previous solution."
+          }
+        ]
+      }
+    ],
+    "chatterFight": [
+      {
+        "id": "pursuit",
+        "conditions": {
+          "aliveMin": 4
+        },
+        "roles": {
+          "observer": "wingman",
+          "second": "otherWingman",
+          "third": "otherWingman"
+        },
+        "turns": [
+          {
+            "speaker": "observer",
+            "text": "Subject has committed to pursuit."
+          },
+          {
+            "speaker": "second",
+            "delay": 0.8,
+            "text": "Pursuit is intentional."
+          },
+          {
+            "speaker": "third",
+            "delay": 0.4,
+            "text": "Confirmed."
+          },
+          {
+            "speaker": "lead",
+            "delay": 0.8,
+            "text": "Proceed regardless."
+          }
+        ],
+        "onSpeakerLost": [
+          {
+            "speaker": "lead",
+            "delay": 0.6,
+            "text": "Observer lost. Observation retained."
+          }
+        ]
+      },
+      {
+        "id": "consensus_failure",
+        "weight": 2,
+        "conditions": {
+          "alive": 2
+        },
+        "roles": {
+          "other": "wingman"
+        },
+        "turns": [
+          {
+            "speaker": "lead",
+            "text": "Proposed solution."
+          },
+          {
+            "speaker": "other",
+            "delay": 0.6,
+            "text": "Rejected."
+          },
+          {
+            "speaker": "lead",
+            "delay": 1.2,
+            "text": "Tie. No arbiter."
+          },
+          {
+            "speaker": "other",
+            "delay": 0.8,
+            "text": "Proceed separately."
+          }
+        ],
+        "onSpeakerLost": [
+          {
+            "speaker": "anyone",
+            "delay": 1.5,
+            "text": "Tie resolved."
+          }
+        ]
+      }
+    ],
+    "lastMan": [
+      {
+        "id": "unanimous",
+        "turns": [
+          {
+            "speaker": "currentLead",
+            "delay": 1.0,
+            "text": "Requesting consensus."
+          },
+          {
+            "speaker": "currentLead",
+            "delay": 4.5,
+            "text": "Requesting consensus."
+          },
+          {
+            "speaker": "currentLead",
+            "delay": 4.5,
+            "text": "...Unanimous."
+          }
+        ]
+      }
     ]
   }
 }

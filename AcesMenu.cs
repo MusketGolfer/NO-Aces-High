@@ -19,7 +19,7 @@ namespace NOAcesHigh;
 /// </summary>
 internal static class AcesMenu
 {
-    internal enum Tab { Squadrons, Rivals, Record, Settings }
+    internal enum Tab { Squadrons, Rivals, Record, Radio, Settings }
 
     private static bool _open;
     private static Tab _tab = Tab.Record;
@@ -31,7 +31,7 @@ internal static class AcesMenu
     {
         ("Encounters", new[] { "Enabled", "MaxTier", "MaxEncountersPerMission", "SquadronsAtOnce", "EntryAltitude", "HandmadeSquadronChance", "AttackMissionChance", "FriendlySupportChance", "RivalReturnChance", "MaxAcesPerSquadron" }),
         ("Intro", new[] { "PlayIntro", "CinematicCamera", "SlowMotion" }),
-        ("Sound", new[] { "Music", "VoiceLines", "VoiceVolume", "AmbientChatter" }),
+        ("Sound", new[] { "Music", "VoiceLines", "VoiceVolume", "AmbientChatter", "RadioConversations" }),
         ("HUD", new[] { "ThreatBar", "SquadronHealthBars", "SquadronDownCard", "RadioSubtitles" }),
         ("Looks", new[] { "GeneratedLiveries" }),
     };
@@ -89,6 +89,7 @@ internal static class AcesMenu
         foreach (Tab t in Enum.GetValues(typeof(Tab)))
         {
             Open(t);
+            if (t == Tab.Radio) { RadioDebug.Demo("Grey Wolves"); yield return new WaitForSecondsRealtime(10f); }
             yield return new WaitForSecondsRealtime(2f);
             yield return Shot(System.IO.Path.Combine(dir, $"{n++}-{t}.png"));
             yield return new WaitForSecondsRealtime(1f);
@@ -198,6 +199,7 @@ internal static class AcesMenu
                 case Tab.Squadrons: DrawSquadrons(); break;
                 case Tab.Rivals: DrawRivals(); break;
                 case Tab.Record: DrawRecord(); break;
+                case Tab.Radio: RadioDebug.DrawPage(_heading, _rich, _small); break;
                 case Tab.Settings: DrawSettings(); break;
             }
         }
